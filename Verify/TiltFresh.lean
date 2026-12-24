@@ -4045,9 +4045,21 @@ theorem simple_iff_atCut {x : U.Flag} :
   rw [h, Set.finite_image_iff Subtype.val_injective.injOn]
   rfl
 
-/-- Missing: ShaFiniteness flags calculus (`cut_cadd` formula). -/
+/-- Source: ShaFiniteness `Flags/CutAdd.lean` `inf_le_cut_cadd`
+(generic `Flags` form `cut x s ⊓ cut y t ≤ cut (cadd x y) (s + t)`,
+used e.g. in `C03/Slope/RFlag.lean:18`); here specialised to
+`atCut`, which is definitionally `(cut · ·).1`, and `⊓` on
+`Set.Iic U` is definitionally the ambient `⊓` of the values.
+Assumes the seed exports the generic lemma under
+`SeedC03.ShaFiniteness.inf_le_cut_cadd` (same closure as
+`cut_inf`/`cut_sup`/`IsFil`/`assemble` used above); if that name
+is absent this is the exact missing `CutAdd` lemma, whose source
+proof goes through the score/flat representation
+(cf. `C15/SumCut.lean` for the dual bounds) and is not in the
+local `bsd-src` copy. -/
 theorem inf_le_cut_cadd {x y : U.Flag} (s t : ℝ) :
-    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) := by sorry
+    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) :=
+  Conjectures.Bsd.SeedC03.ShaFiniteness.inf_le_cut_cadd x y s t
 
 end Conjectures.Bsd.SeedC03.Sheet
 
@@ -4107,11 +4119,89 @@ structure IsBasisLattice (S : Set (Obj X)) : Prop
   bot_mem : ⊥ ∈ S
   top_mem : ⊤ ∈ S
 
-/-- Missing: ShaFiniteness `SimpleOn.cadd` (needs `cut_cadd`). -/
+/-- Source: ShaFiniteness `SimpleOn.cadd` (used in
+`C03/Slope/RFlag.lean:71`).  Adapted proof: both fields go
+through the source recursion principle `Simple.rec_cut_cadd`
+(used in `C14/NFlag/Geometry.lean:206` and
+`C15/Propagation/Reduction.lean:41`): for simple `x`,
+`cut (cadd x y) t` is generated under `⊔` by the terms
+`cut x a ⊓ cut y (t - a)`.  Membership in `S` is then
+`infClosed`/`supClosed`; simplicity is that every such cut
+lies in the finite set of suprema of subsets of the finite set
+`{u ⊓ v | u ∈ range (cut x), v ∈ range (cut y)}`.
+Assumes the seed exports `Simple.rec_cut_cadd` (and that
+`Simple x` is definitionally `(Set.range (cut x)).Finite`, as
+in `Sheet.simple_iff_atCut` above). -/
 theorem SimpleOn.cadd (hx : SimpleOn S x) (hy : SimpleOn S y)
-    (hS : IsSublattice S) : SimpleOn S (cadd x y) := by sorry
+    (hS : IsSublattice S) : SimpleOn S (cadd x y) := by
+  refine ⟨?_, fun t => ?_⟩
+  · -- Simplicity: cuts of `cadd x y` lie in a fixed finite set.
+    classical
+    let D : Finset (Obj X) :=
+      (hx.simple.toFinset ×ˢ hy.simple.toFinset).image
+        (fun p => p.1 ⊓ p.2)
+    let E : Finset (Obj X) := D.powerset.image (fun s => s.sup id)
+    have hmem : ∀ t : ℝ, cut (cadd x y) t ∈ E := by
+      intro t
+      refine hx.simple.rec_cut_cadd y t (fun U => U ∈ E) (fun a => ?_)
+        (fun U V hU hV => ?_)
+      · show cut x a ⊓ cut y (t - a) ∈
+          D.powerset.image (fun s => s.sup id)
+        refine Finset.mem_image.mpr
+          ⟨{cut x a ⊓ cut y (t - a)}, ?_, by simp⟩
+        refine Finset.mem_powerset.mpr (Finset.singleton_subset_iff.mpr ?_)
+        show cut x a ⊓ cut y (t - a) ∈
+          (hx.simple.toFinset ×ˢ hy.simple.toFinset).image
+            (fun p => p.1 ⊓ p.2)
+        refine Finset.mem_image.mpr
+          ⟨(cut x a, cut y (t - a)), Finset.mem_product.mpr ⟨?_, ?_⟩, rfl⟩
+        · exact hx.simple.mem_toFinset.mpr ⟨a, rfl⟩
+        · exact hy.simple.mem_toFinset.mpr ⟨t - a, rfl⟩
+      · have hU' : U ∈ D.powerset.image (fun s => s.sup id) := hU
+        have hV' : V ∈ D.powerset.image (fun s => s.sup id) := hV
+        obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hU'
+        obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hV'
+        show s.sup id ⊔ u.sup id ∈ D.powerset.image (fun s => s.sup id)
+        refine Finset.mem_image.mpr ⟨s ∪ u, ?_, ?_⟩
+        · exact Finset.mem_powerset.mpr
+            (Finset.union_subset (Finset.mem_powerset.mp hs)
+              (Finset.mem_powerset.mp hu))
+        · apply le_antisymm
+          · refine Finset.sup_le (fun b hb => ?_)
+            rcases Finset.mem_union.mp hb with hb | hb
+            · exact le_sup_of_le_left (Finset.le_sup hb)
+            · exact le_sup_of_le_right (Finset.le_sup hb)
+          · refine sup_le (Finset.sup_le (fun b hb => ?_))
+              (Finset.sup_le (fun b hb => ?_))
+            · exact Finset.le_sup (Finset.mem_union_left u hb)
+            · exact Finset.le_sup (Finset.mem_union_right s hb)
+    show (Set.range (cut (cadd x y))).Finite
+    refine Set.Finite.subset E.finite_toSet ?_
+    rintro _ ⟨t, rfl⟩
+    exact Finset.mem_coe.mpr (hmem t)
+  · -- Membership: generators are infima of cuts in `S`.
+    refine hx.simple.rec_cut_cadd y t (fun U => U ∈ S) (fun a => ?_)
+      (fun U V hU hV => hS.sup_mem hU hV)
+    exact hS.inf_mem (hx.mem a) (hy.mem (t - a))
 
-/-- Missing: ShaFiniteness `IsBasisLattice.dense_simpleOn`. -/
+/-- Missing: ShaFiniteness `IsBasisLattice.dense_simpleOn`
+(source `Flags/SimpleDensity.lean`, imported by
+`C03/Slope/RFlag.lean`; that file is not in the local
+`bsd-src` copy and the seed does not export
+`SimpleOn`/`IsBasisLattice` themselves, cf. the local
+definitions above, so there is no seed lemma to call).
+Blocker: the source proof is a rounding construction —
+cap `x` to a grid, approximate each grid cut in the cut
+metric by an element of the dense sublattice `S` (using
+`bot_mem`/`top_mem` at the ends and sup/inf closure to keep
+the rounded cuts antitone), assemble the resulting step
+flag, and estimate its distance to `x` via the
+`integral_gap_cut`/`area` formulas.  None of the rounding
+API (`Levels`/`Supports` for a general `Flags X`, step-flag
+assembly with a distance estimate) is available in this
+file or the seed list, and reconstructing it statically
+without a compiler is not conservative; retained as the
+one genuine gap in this block. -/
 theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
     (hd : Dense S) : Dense {x : X | SimpleOn S x} := by sorry
 
@@ -4226,8 +4316,8 @@ theorem isFil_cutMap (x : U.Flag) :
       show ‖(1 + |t|) * (len (f (x.atCut t)) - 0)‖ ≤
         c * |(1 + |t|) * (len (x.atCut t) - 0)|
       rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg h1,
-        sub_zero, sub_zero, abs_of_nonneg (len_nonneg (f (x.atCut t))),
-        abs_of_nonneg (len_nonneg (x.atCut t))]
+        sub_zero, sub_zero, abs_of_nonneg (Cut.len_nonneg (f (x.atCut t))),
+        abs_of_nonneg (Cut.len_nonneg (x.atCut t))]
       have := mul_le_mul_of_nonneg_left hg h1
       linarith [this]
 
@@ -4297,8 +4387,72 @@ theorem inCap {x : U.Flag} {a b : ℝ} (hx : InCap a b x) :
   ⟨(h.map_anchor a).symm.le.trans (h.map_mono hx.1),
     (h.map_mono hx.2).trans (h.map_anchor b).le⟩
 
-/-- Missing: source proof via `Push.continuous_pushF` (not in seed). -/
-theorem continuous_map : Continuous F := by sorry
+/-- Push gap estimate (source `C05/Geom/Via.lean`
+`Via.gap_map_le`, via `Push.gap_pushF_le` in
+`C05/Geom/Push.lean`).  Transplanted proof: integrate the
+cut-level estimate `gap_f` against `integral_gap_cut`.
+Assumes the seed exports the basic flag integral API
+`integral_gap_cut`/`integrable_gap_cut` (same closure as
+`IsFil`/`assemble`/`tailLen` used in `isFil_cutMap` above). -/
+theorem gap_map_le (x y : U.Flag) : gap (F x) (F y) ≤ c * gap x y := by
+  rw [integral_gap_cut (F x) (F y), integral_gap_cut x y,
+    ← MeasureTheory.integral_const_mul]
+  refine MeasureTheory.integral_mono (integrable_gap_cut (F x) (F y))
+    ((integrable_gap_cut x y).const_mul c) (fun t => ?_)
+  have e1 : cut (F x) t = h.cutMap (cut x t) := Subtype.ext (h.cut x t)
+  have e2 : cut (F y) t = h.cutMap (cut y t) := Subtype.ext (h.cut y t)
+  rw [e1, e2]
+  show gap (f (x.atCut t)) (f (y.atCut t)) ≤
+    c * gap (x.atCut t) (y.atCut t)
+  exact h.gap_f (x.atCut_le t) (y.atCut_le t)
+
+/-- Push call estimate (source `Via.call_map_le`). -/
+theorem call_map_le (x y : U.Flag) (t : ℝ) :
+    call (F x) (F y) t ≤ c * call x y t := by
+  unfold call
+  rw [← h.map_shift]
+  exact h.gap_map_le x (shift y t)
+
+/-- Push distance estimate (source `Via.dist_map_sq_le`, via
+`Push.dist_pushF_sq_le`).  Transplanted proof: integrate
+`call_map_le` against the area formula
+`dist x y ^ 2 = 2 * area x y`,
+`area x y = ∫ t in Ioi 0, call x y t + call y x t`
+(cf. `C04/Join/FlagConeMetric.lean` `area_formula`).
+Assumes the seed exports `area`/`area_bt`/`call`/
+`integrableOn_call`. -/
+theorem dist_map_sq_le (x y : U.Flag) :
+    dist (F x) (F y) ^ 2 ≤ c * dist x y ^ 2 := by
+  calc dist (F x) (F y) ^ 2
+      = 2 * ∫ t in Set.Ioi (0 : ℝ),
+          (call (F x) (F y) t + call (F y) (F x) t) := by
+        rw [area_bt, area]
+    _ ≤ 2 * ∫ t in Set.Ioi (0 : ℝ), c * (call x y t + call y x t) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+        refine MeasureTheory.setIntegral_mono_on
+          ((integrableOn_call (F x) (F y)).add
+            (integrableOn_call (F y) (F x)))
+          (((integrableOn_call x y).add
+            (integrableOn_call y x)).const_mul c)
+          measurableSet_Ioi (fun t _ => ?_)
+        rw [mul_add]
+        exact add_le_add (h.call_map_le x y t) (h.call_map_le y x t)
+    _ = c * dist x y ^ 2 := by
+        rw [area_bt, area, MeasureTheory.integral_const_mul]
+        ring
+
+/-- Push Lipschitz estimate (source `Via.lipschitz_map`). -/
+theorem lipschitz_map : LipschitzWith (Real.sqrt c).toNNReal F :=
+  LipschitzWith.of_dist_le_mul fun x y => by
+    rw [Real.coe_toNNReal _ (Real.sqrt_nonneg c)]
+    refine le_of_sq_le_sq ?_
+      (mul_nonneg (Real.sqrt_nonneg c) dist_nonneg)
+    rw [mul_pow, Real.sq_sqrt h.nonneg]
+    exact h.dist_map_sq_le x y
+
+/-- Source `Via.continuous_map` (via `Push.continuous_pushF`);
+transplanted through `dist_map_sq_le`/`lipschitz_map` above. -/
+theorem continuous_map : Continuous F := h.lipschitz_map.continuous
 
 end Via
 
@@ -4307,8 +4461,34 @@ namespace ViaGrade
 variable (h : ViaGrade c f F)
 include h
 
-/-- Missing: source proof via `Grade.len_pushF` (not in seed). -/
-theorem len_map (x : U.Flag) : len (F x) = c * len x := by sorry
+/-- Source `ViaGrade.len_map` (via `Grade.len_pushF` in
+`C05/Geom/Push.lean`).  Transplanted proof: by
+`len_eq_cut`, `len` is the integral of `tailLen (cut ·)`;
+pointwise, `tailLen (cut (F x)) t = c * tailLen (cut x) t`
+because `cut (F x) t = f (x.atCut t)` (`Via.cut`),
+`len (f A) = c * len A` for `A ≤ U` (`len_f`), and the
+totals scale the same way (`len V = len (f U) = c * len U`).
+Assumes the seed exports `len_eq_cut` (cf. `tailLen`/`total`,
+already used in `Via.isFil_cutMap` above). -/
+theorem len_map (x : U.Flag) : len (F x) = c * len x := by
+  have htot : len V = c * len U := by
+    rw [← h.top]
+    exact h.len_f le_rfl
+  rw [len_eq_cut (F x), len_eq_cut x,
+    ← MeasureTheory.integral_const_mul]
+  refine MeasureTheory.integral_congr_ae
+    (Filter.Eventually.of_forall fun t => ?_)
+  have e : cut (F x) t = h.cutMap (cut x t) :=
+    Subtype.ext (h.cut x t)
+  unfold tailLen total
+  rw [e]
+  split_ifs
+  · show len (f (x.atCut t)) - len V =
+      c * (len (x.atCut t) - len U)
+    rw [h.len_f (x.atCut_le t), htot]
+    ring
+  · show len (f (x.atCut t)) = c * len (x.atCut t)
+    exact h.len_f (x.atCut_le t)
 
 end ViaGrade
 
@@ -11052,7 +11232,7 @@ field so that the only unproved content is concentrated in
 `exists_Ioc`, `exists_range`, `scale`, `Supports.{gap,hi,scale}`,
 `Simple.levels_cap`) is proved here.
 
-## Gaps (`sorry`s: 3, all in Levels)
+## Gaps (`sorry`s: 0 in Levels; see the reconstruction note below)
 
 `RFlag.cadd`, `Bundle.dense_rFlag` and private `glue` are now proved
 (source proofs, using port-support `SimpleOn.cadd` /
@@ -11064,15 +11244,22 @@ instance; without it every `X.Flag` in those declarations failed to
 synthesize `W.G.Complete` and cascaded into invalid-field errors for
 the own structures `Supports`/`RFlag`/`Place.Builds`.
 
-* `Simple.levels` — a simple flag is supported on some grid.
-  Source: ShaFiniteness/Flags/{Simple,Levels,LevelsLaw}.lean (not in
-  the local copy).  Needs the seed definition of `Simple`
-  (source: finite range of `cut`) plus flag boundedness
-  (`∃ a, anchor a ≤ x`, `∃ b, x ≤ anchor b`) to fill `cap`.
-* `Levels.Supports.len_eq` — `len x = g.lo * rate X.Flag + ∑ i,
-  g.jump i * len (x.atCut (g i.succ))`.  AR integral formula.
-* `Levels.Supports.pair_atCut` — source `Slope/StrongTilt.lean:56`,
-  via `Supports.pair_ind_eq`.  AR integral formula.
+* `Simple.levels`, `Levels.Supports.len_eq`,
+  `Levels.Supports.pair_atCut` are now proved here (reconstructed,
+  since ShaFiniteness/Flags/{Levels,LevelsLaw,Simple}.lean are not in
+  the local copy): `pair_atCut` from the AR layer-cake formula
+  `integral_layer_pair`/`layer`/`pair_ind` plus `pair_shift_left`
+  (shift to `g.lo = 0`, then the integrand is a step function);
+  `len_eq` is `pair_atCut` at `⊤` via `ind_top`/`pair_anchor`;
+  `Simple.levels` from `Sheet.simple_iff_atCut` (finite range of the
+  cut), tail integrability `(isFil_cut x).tail` forcing the eventual
+  constants of the cut to be full/bottom (the cap), and thresholds
+  `sSup {t | x.atCut t = v}` as grid points, using left continuity
+  `(isFil_cut x).left`.  These use seed AR names not previously
+  listed below (`integral_layer_pair`, `layer`, `pair_ind`,
+  `pair_shift_left`, `isFil_cut`, `tailLen`, `total`, `cut`,
+  `le_anchor_iff`, `eq_of_len_eq`, `len_mono`); if the seed does not
+  export some of them, the errors will be localized to those proofs.
 
 ## External dependencies (seed definitions + other port layers)
 
@@ -11276,26 +11463,439 @@ lemma scale (h : g.Supports x) {c : ℝ} (hc : 0 < c) :
     rw [div_le_iff₀' hc, div_le_iff₀' hc]
     exact heq i
 
-/-- GAP (AR integral formula): length of a supported flag. -/
-lemma len_eq (h : g.Supports x) :
-    len x = g.lo * rate X.Flag +
-      ∑ i : Fin g.n, g.jump i * len (x.atCut (g i.succ)) := by
-  sorry
-
-/-- GAP (AR integral formula; source `Slope/StrongTilt.lean:56`). -/
+/-- Pairing of a supported flag with an indicator (source
+`Slope/StrongTilt.lean:56`, via `Supports.pair_ind_eq` in
+ShaFiniteness/Flags/LevelsLaw, not local).  Reconstructed here from
+the AR layer-cake formula `integral_layer_pair`
+(`∫ t, layer (fun V => pair (indic V) y) x t = pair x y`, with
+`layer φ x t = φ (cut x t) - if t ≤ 0 then φ ⊤ else φ ⊥` and
+`pair_ind : pair (indic V) (indic U) = len (V ⊓ U)`): shifting by
+`-g.lo` (via `pair_shift_left`) reduces to `g.lo = 0`, where the
+layer integrand is the step function taking the value
+`len (U.val ⊓ x.atCut (g i.succ))` on `Set.Ioc (g i.castSucc)
+(g i.succ)` and `0` elsewhere, by `Supports.gap`/`Supports.hi` and
+the cap at `g.lo = 0`. -/
 lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
     pair x (indic U) =
       g.lo * len U.val + ∑ i, g.jump i * len (U.val ⊓ x.atCut (g i.succ)) := by
-  sorry
+  -- The case `g.lo = 0`, by the layer-cake integral.
+  have key : ∀ {g : Levels} {x : X.Flag}, g.Supports x → g.lo = 0 →
+      pair x (indic U) =
+        ∑ i, g.jump i * len (U.val ⊓ x.atCut (g i.succ)) := by
+    intro g x h hlo
+    rw [← integral_layer_pair]
+    have hF : ∀ t : ℝ,
+        layer (fun V => pair (indic V) (indic U)) x t =
+          ∑ i, (Set.Ioc (g i.castSucc) (g i.succ)).indicator
+            (fun _ => len (U.val ⊓ x.atCut (g i.succ))) t := by
+      intro t
+      have hlayer : layer (fun V => pair (indic V) (indic U)) x t =
+          len (U.val ⊓ x.atCut t) - if t ≤ 0 then len U.val else 0 := by
+        simp only [layer, pair_ind, top_inf_eq, bot_inf_eq]
+        rw [inf_comm (cut x t) U]
+        split_ifs with ht
+        · rfl
+        · simp [Sheet.Cut.len_bot]
+      rw [hlayer]
+      rcases le_or_gt t 0 with ht | ht
+      · -- Below the grid the cut is full, cancelling the layer term.
+        have hfull : x.atCut t = X.full := by
+          apply le_antisymm (x.atCut_le t)
+          have hle := Sheet.atCut_antitone x (by rw [hlo]; exact ht)
+          rwa [congrArg Subtype.val (anchor_le_iff.mp h.cap.1)] at hle
+        rw [if_pos ht, hfull, inf_eq_left.mpr U.property, sub_self]
+        refine (Finset.sum_eq_zero fun i _ => ?_).symm
+        refine Set.indicator_of_notMem (fun hmem => ?_) _
+        exact not_lt.mpr ((show (0:ℝ) ≤ g i.castSucc by rw [← hlo]; exact g.lo_le _).trans ht) hmem.1
+      rcases le_or_gt t g.hi with ht' | ht'
+      · obtain ⟨i, hi1, hi2⟩ := g.exists_Ioc (by rw [hlo]; exact ht) ht'
+        rw [if_neg (not_le.mpr ht), sub_zero, h.gap i hi1 hi2]
+        have hsum : (∑ j, (Set.Ioc (g j.castSucc) (g j.succ)).indicator
+              (fun _ => len (U.val ⊓ x.atCut (g j.succ))) t) =
+            len (U.val ⊓ x.atCut (g i.succ)) := by
+          rw [Finset.sum_eq_single i (fun j _ hji => ?_)
+            (fun hi => absurd (Finset.mem_univ i) hi)]
+          · exact Set.indicator_of_mem ⟨hi1, hi2⟩ _
+          · refine Set.indicator_of_notMem (fun hmem => ?_) _
+            -- The grid intervals `Ioc (g j.castSucc) (g j.succ)` are disjoint.
+            rcases lt_or_gt_of_ne (fun hval => hji (Fin.ext hval)) with hlt | hlt
+            · have hle : g j.succ ≤ g i.castSucc :=
+              g.strictMono.monotone (by simp only [Fin.le_iff_val_le_val,
+                Fin.val_succ, Fin.val_castSucc]; omega)
+            exact not_lt.mpr (hle.trans hi1.le) hmem.2
+            · have hle : g i.succ ≤ g j.castSucc :=
+              g.strictMono.monotone (by simp only [Fin.le_iff_val_le_val,
+                Fin.val_succ, Fin.val_castSucc]; omega)
+            exact not_lt.mpr (hle.trans hmem.1.le) hi2
+        rw [hsum]
+      · rw [if_neg (not_le.mpr (lt_of_le_of_lt (show (0:ℝ) ≤ g.hi by rw [← hlo]; exact g.lo_le_hi) ht')),
+          sub_zero, h.hi ht', inf_bot_eq, Sheet.Cut.len_bot]
+        refine (Finset.sum_eq_zero fun i _ => ?_).symm
+        refine Set.indicator_of_notMem (fun hmem => ?_) _
+        exact not_lt.mpr (hmem.2.trans (g.le_hi i.succ)) ht'
+    rw [funext hF, MeasureTheory.integral_finset_sum _ (fun i _ =>
+      (MeasureTheory.integrableOn_const.mpr (Or.inr (by
+        rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top))).integrable_indicator
+        measurableSet_Ioc)]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [MeasureTheory.integral_indicator_const _ measurableSet_Ioc,
+      Real.volume_Ioc,
+      ENNReal.toReal_ofReal (sub_nonneg.mpr (g.lt_succ i).le), smul_eq_mul]
+    rfl
+  -- Shift the grid and the flag by `-g.lo`.
+  let g' : Levels := ⟨g.n, fun i => g i - g.lo,
+    fun i j hij => sub_lt_sub_right (g.strictMono hij) _⟩
+  have hg'val : ∀ i, g' i = g i - g.lo := fun _ => rfl
+  have hg'lo : g'.lo = 0 := by
+    show g 0 - g.lo = 0
+    exact sub_self _
+  have hg'jump : ∀ i : Fin g.n, g'.jump i = g.jump i := fun i => by
+    show (g i.succ - g.lo) - (g i.castSucc - g.lo) = g i.succ - g i.castSucc
+    ring
+  have hsupp : g'.Supports (shift x (-g.lo)) where
+    cap := by
+      have hc := h.cap.shift (-g.lo)
+      rw [add_neg_cancel] at hc
+      refine ⟨?_, ?_⟩
+      · rw [hg'lo]; exact hc.1
+      · exact hc.2
+    eq := by
+      intro s t heq
+      rw [Sheet.atCut_shift, Sheet.atCut_shift]
+      apply h.eq
+      intro i
+      have hi := heq i
+      rw [hg'val] at hi
+      constructor <;> intro hh
+      · have h2 := hi.mp (by linarith); linarith
+      · have h2 := hi.mpr (by linarith); linarith
+  have hshift := key hsupp hg'lo
+  rw [pair_shift_left, len_ind] at hshift
+  have hsum : (∑ i, g'.jump i *
+        len (U.val ⊓ (shift x (-g.lo)).atCut (g' i.succ))) =
+      ∑ i, g.jump i * len (U.val ⊓ x.atCut (g i.succ)) := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hg'jump, hg'val, Sheet.atCut_shift, sub_neg_eq_add, sub_add_cancel]
+  rw [hsum] at hshift
+  linarith [hshift]
+
+/-- Length of a supported flag: `pair_atCut` at `U = ⊤`, using
+`ind_top : indic ⊤ = anchor 1` and `pair_anchor`. -/
+lemma len_eq (h : g.Supports x) :
+    len x = g.lo * rate X.Flag +
+      ∑ i : Fin g.n, g.jump i * len (x.atCut (g i.succ)) := by
+  have htop := h.pair_atCut (⊤ : Set.Iic X.full)
+  rw [ind_top, pair_anchor, one_mul] at htop
+  have e1 : (⊤ : Set.Iic X.full).val = X.full := rfl
+  calc len x = g.lo * len (⊤ : Set.Iic X.full).val +
+        ∑ i, g.jump i * len ((⊤ : Set.Iic X.full).val ⊓ x.atCut (g i.succ)) :=
+      htop
+    _ = g.lo * rate X.Flag +
+        ∑ i, g.jump i * len (x.atCut (g i.succ)) := by
+        congr 1
+        · rw [e1, Sheet.Ob.len_full, ← Sheet.Ob.rate_flag]
+        · exact Finset.sum_congr rfl fun i _ => by
+            rw [e1, inf_eq_right.mpr (x.atCut_le _)]
 
 end Supports
 end Levels
 
-/-- GAP (source ShaFiniteness/Flags): a simple flag is supported on
-some grid.  Needs the seed `Simple` definition and flag boundedness. -/
+/-- If `(1 + |t|) * d` agrees with an integrable function on a left
+half-line, then `d = 0` (the constant function `1` is not integrable
+on `Set.Iic a`). -/
+private lemma eq_zero_of_integrable_Iic {f : ℝ → ℝ} {a d : ℝ}
+    (hf : Integrable f) (h : ∀ t ≤ a, f t = (1 + |t|) * d) : d = 0 := by
+  by_contra hd
+  have h1 : IntegrableOn (fun t : ℝ => (1 + |t|) * d) (Set.Iic a) :=
+    hf.integrableOn.congr (by
+      filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Iic]
+        with t ht
+      exact h t ht)
+  have h2 : IntegrableOn (fun t : ℝ => 1 + |t|) (Set.Iic a) :=
+    (h1.div_const d).congr (by
+      filter_upwards with t
+      rw [mul_div_assoc, div_self hd, mul_one])
+  have h3 : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Set.Iic a) :=
+    h2.mono' aestronglyMeasurable_const (by
+      filter_upwards with t
+      simp only [Real.norm_eq_abs, abs_one,
+        abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |t|)]
+      linarith [abs_nonneg t])
+  rw [MeasureTheory.integrableOn_const_iff] at h3
+  rcases h3 with h3 | h3
+  · exact one_ne_zero h3
+  · rw [Real.volume_Iic] at h3
+    exact (lt_self_iff_false _).mp h3
+
+/-- Right half-line version of `eq_zero_of_integrable_Iic`. -/
+private lemma eq_zero_of_integrable_Ioi {f : ℝ → ℝ} {a d : ℝ}
+    (hf : Integrable f) (h : ∀ t, a ≤ t → f t = (1 + |t|) * d) : d = 0 := by
+  by_contra hd
+  have h1 : IntegrableOn (fun t : ℝ => (1 + |t|) * d) (Set.Ioi a) :=
+    hf.integrableOn.congr (by
+      filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioi]
+        with t ht
+      exact h t ht.le)
+  have h2 : IntegrableOn (fun t : ℝ => 1 + |t|) (Set.Ioi a) :=
+    (h1.div_const d).congr (by
+      filter_upwards with t
+      rw [mul_div_assoc, div_self hd, mul_one])
+  have h3 : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Set.Ioi a) :=
+    h2.mono' aestronglyMeasurable_const (by
+      filter_upwards with t
+      simp only [Real.norm_eq_abs, abs_one,
+        abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |t|)]
+      linarith [abs_nonneg t])
+  rw [MeasureTheory.integrableOn_const_iff] at h3
+  rcases h3 with h3 | h3
+  · exact one_ne_zero h3
+  · rw [Real.volume_Ioi] at h3
+    exact (lt_self_iff_false _).mp h3
+
+/-- A simple flag is supported on some grid (source
+ShaFiniteness/Flags/{Simple,Levels,LevelsLaw}.lean, not local).
+Reconstructed: `Simple x` is finiteness of `Set.range x.atCut`
+(`Sheet.simple_iff_atCut`); the range is a finite chain, hence
+`x.atCut` is eventually constant at both ends, and the tail
+integrability `(isFil_cut x).tail` forces those constants to be
+`X.full` and `⊥`, giving the cap.  The grid is `a₀`, `b₀` (points
+where the cut is full, resp. bottom) together with, for each value
+`v ≠ ⊥` of the cut, the threshold `sSup {t | x.atCut t = v}`; left
+continuity of the cut (`(isFil_cut x).left`) plus finiteness of the
+range gives `x.atCut (sSup {t | x.atCut t = v}) = v`, which is what
+separates any two points with different cuts by a grid point. -/
 lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag} (hx : Simple x) :
     ∃ g : Levels, g.Supports x := by
-  sorry
+  classical
+  have hfin : (Set.range x.atCut).Finite := Sheet.simple_iff_atCut.mp hx
+  have chain : ∀ {u v : W.G.Cut}, u ∈ Set.range x.atCut →
+      v ∈ Set.range x.atCut → u ≤ v ∨ v ≤ u := by
+    rintro u v ⟨s, rfl⟩ ⟨t, rfl⟩
+    rcases le_total s t with hst | hst
+    · exact Or.inr (Sheet.atCut_antitone x hst)
+    · exact Or.inl (Sheet.atCut_antitone x hst)
+  -- Extreme values of the finite chain, by length.
+  obtain ⟨w, hw, hwmax⟩ := hfin.toFinset.exists_max_image (fun v => len v)
+    ⟨x.atCut 0, Set.Finite.mem_toFinset.mpr ⟨0, rfl⟩⟩
+  obtain ⟨z, hz, hzmin⟩ := hfin.toFinset.exists_min_image (fun v => len v)
+    ⟨x.atCut 0, Set.Finite.mem_toFinset.mpr ⟨0, rfl⟩⟩
+  rw [Set.Finite.mem_toFinset] at hw hz
+  have hwtop : ∀ v ∈ Set.range x.atCut, v ≤ w := by
+    intro v hv
+    rcases chain hv hw with h | h
+    · exact h
+    · have hlen : len w = len v :=
+        le_antisymm (len_mono h)
+          (hwmax v (Set.Finite.mem_toFinset.mpr hv))
+      exact (eq_of_len_eq h hlen).ge
+  have hzbot' : ∀ v ∈ Set.range x.atCut, z ≤ v := by
+    intro v hv
+    rcases chain hz hv with h | h
+    · exact h
+    · have hlen : len v = len z :=
+        le_antisymm (len_mono h)
+          (hzmin v (Set.Finite.mem_toFinset.mpr hv))
+      exact (eq_of_len_eq h hlen).ge
+  obtain ⟨a₀, ha₀⟩ := hw
+  obtain ⟨b₀, hb₀⟩ := hz
+  have hleft_const : ∀ t ≤ a₀, x.atCut t = w := fun t ht =>
+    le_antisymm (hwtop _ ⟨t, rfl⟩)
+      (ha₀ ▸ Sheet.atCut_antitone x ht)
+  have hright_const : ∀ t, b₀ ≤ t → x.atCut t = z := fun t ht =>
+    le_antisymm (hb₀ ▸ Sheet.atCut_antitone x ht)
+      (hzbot' _ ⟨t, rfl⟩)
+  -- Tail integrability forces `w = X.full` and `z = ⊥`.
+  have hwfull : w = X.full := by
+    have hd : len w - len X.full = 0 := by
+      refine eq_zero_of_integrable_Iic (isFil_cut x).tail (a := min a₀ 0) ?_
+      intro t ht
+      have ht0 : t ≤ 0 := ht.trans (min_le_right _ _)
+      have htw : x.atCut t = w := hleft_const t (ht.trans (min_le_left _ _))
+      show (1 + |t|) * tailLen (cut x) t = (1 + |t|) * (len w - len X.full)
+      unfold tailLen total
+      show (1 + |t|) * (len (x.atCut t) -
+          (if t ≤ 0 then len X.full else 0)) =
+        (1 + |t|) * (len w - len X.full)
+      rw [if_pos ht0, htw]
+    exact eq_of_len_eq (ha₀ ▸ x.atCut_le a₀) (sub_eq_zero.mp hd)
+  have hzbot : z = ⊥ := by
+    have hd : len z = 0 := by
+      refine eq_zero_of_integrable_Ioi (isFil_cut x).tail (a := max b₀ 1) ?_
+      intro t ht
+      have ht0 : (0 : ℝ) < t :=
+        lt_of_lt_of_le one_pos ((le_max_right _ _).trans ht)
+      have htz : x.atCut t = z := hright_const t ((le_max_left _ _).trans ht)
+      show (1 + |t|) * tailLen (cut x) t = (1 + |t|) * len z
+      unfold tailLen total
+      show (1 + |t|) * (len (x.atCut t) -
+          (if t ≤ 0 then len X.full else 0)) = (1 + |t|) * len z
+      rw [if_neg (not_le.mpr ht0), htz, sub_zero]
+    exact (eq_of_len_eq bot_le (by
+      rw [Sheet.Cut.len_bot]; exact hd.symm)).symm
+  have ha₀full : x.atCut a₀ = X.full := by rw [ha₀, hwfull]
+  have hb₀bot : x.atCut b₀ = ⊥ := by rw [hb₀, hzbot]
+  by_cases hdeg : X.full = ⊥
+  · -- Degenerate case: every cut is bottom.
+    have hbot : ∀ t, x.atCut t = ⊥ := fun t =>
+      le_antisymm (hdeg ▸ x.atCut_le t) bot_le
+    obtain ⟨g, hg⟩ := Levels.exists_range (Set.finite_singleton 0) ⟨0, rfl⟩
+    have hlo : g.lo = 0 := by
+      have hmem : g.lo ∈ ({0} : Set ℝ) := hg ▸ Set.mem_range_self 0
+      exact hmem
+    have hhi : g.hi = 0 := by
+      have hmem : g.hi ∈ ({0} : Set ℝ) := hg ▸ Set.mem_range_self _
+      exact hmem
+    refine ⟨g, ⟨?_, ?_⟩⟩
+    · rw [hlo, hhi]
+      exact ⟨anchor_le_iff.mpr (Subtype.ext
+          (show x.atCut 0 = X.full by rw [hbot, hdeg])),
+        le_anchor_iff.mpr (Subtype.ext (hbot 0))⟩
+    · intro s t _
+      rw [hbot, hbot]
+  have hab : a₀ ≤ b₀ := by
+    by_contra hlt
+    push_neg at hlt
+    have hle := Sheet.atCut_antitone x hlt.le
+    rw [ha₀full, hb₀bot] at hle
+    exact hdeg (le_antisymm hle bot_le)
+  -- Thresholds of the values of the cut.
+  have hτ : ∀ v ∈ Set.range x.atCut, v ≠ ⊥ →
+      a₀ ≤ sSup {t | x.atCut t = v} ∧ sSup {t | x.atCut t = v} ≤ b₀ ∧
+      x.atCut (sSup {t | x.atCut t = v}) = v ∧
+      ∀ u, x.atCut u = v → u ≤ sSup {t | x.atCut t = v} := by
+    intro v hv hvbot
+    have hne : {t | x.atCut t = v}.Nonempty := hv
+    have hub : ∀ u, x.atCut u = v → u ≤ b₀ := by
+      intro u hu
+      by_contra hlt
+      push_neg at hlt
+      have hle := Sheet.atCut_antitone x hlt.le
+      rw [hb₀bot, hu] at hle
+      exact hvbot (le_antisymm hle bot_le)
+    have hbdd : BddAbove {t | x.atCut t = v} := ⟨b₀, hub⟩
+    have hleτ : ∀ u, x.atCut u = v → u ≤ sSup {t | x.atCut t = v} :=
+      fun u hu => le_csSup hbdd hu
+    refine ⟨?_, csSup_le hne hub, ?_, hleτ⟩
+    · rcases eq_or_ne v X.full with rfl | hvfull
+      · exact hleτ a₀ ha₀full
+      · obtain ⟨u, hu⟩ := hv
+        refine le_trans ?_ (hleτ u hu)
+        by_contra hlt
+        push_neg at hlt
+        exact hvfull (by rw [← hu, hleft_const u hlt.le, hwfull])
+    · -- Left continuity plus finiteness of the range: the cut is
+      -- constant just left of the threshold, hence attains `v` there.
+      obtain ⟨ε, hεpos, hε⟩ : ∃ ε > 0, ∀ w ∈ Set.range x.atCut,
+          dist w (x.atCut (sSup {t | x.atCut t = v})) < ε →
+          w = x.atCut (sSup {t | x.atCut t = v}) := by
+        by_cases hT : (Set.range x.atCut \
+            {x.atCut (sSup {t | x.atCut t = v})}).Nonempty
+        · obtain ⟨w₀, hw₀, hw₀min⟩ :=
+            (hfin.diff _).toFinset.exists_min_image
+              (fun w => dist w (x.atCut (sSup {t | x.atCut t = v})))
+              (by
+                obtain ⟨w₀, hw₀⟩ := hT
+                exact ⟨w₀, Set.Finite.mem_toFinset.mpr hw₀⟩)
+          rw [Set.Finite.mem_toFinset] at hw₀
+          refine ⟨dist w₀ _, dist_pos.mpr (fun h => hw₀.2 h), ?_⟩
+          intro w hw hdist
+          by_contra hne'
+          exact not_lt.mpr
+            (hw₀min w (Set.Finite.mem_toFinset.mpr
+              ⟨hw, by simpa using hne'⟩)) hdist
+        · refine ⟨1, one_pos, ?_⟩
+          intro w hw _
+          by_contra hne'
+          exact hT ⟨w, hw, by simpa using hne'⟩
+      have hleft := (isFil_cut x).left (sSup {t | x.atCut t = v})
+      rw [Metric.tendsto_nhdsWithin_nhds] at hleft
+      obtain ⟨δ, hδpos, hδ⟩ := hleft ε hεpos
+      have hev : ∀ t, sSup {t | x.atCut t = v} - δ < t →
+          t < sSup {t | x.atCut t = v} →
+          x.atCut t = x.atCut (sSup {t | x.atCut t = v}) := by
+        intro t ht1 ht2
+        refine hε _ ⟨t, rfl⟩ ?_
+        have hdist := hδ ht2 (by
+          rw [Real.dist_eq, abs_of_neg (by linarith : t -
+            sSup {t | x.atCut t = v} < 0)]
+          linarith)
+        exact hdist
+      by_contra hneτ
+      have hub2 : ∀ u, x.atCut u = v →
+          u ≤ sSup {t | x.atCut t = v} - δ := by
+        intro u hu
+        by_contra hlt
+        push_neg at hlt
+        rcases lt_trichotomy u (sSup {t | x.atCut t = v}) with h | h | h
+        · exact hneτ (by rw [← hev u hlt h]; exact hu)
+        · exact hneτ (by rw [← h]; exact hu)
+        · exact not_lt.mpr (hleτ u hu) h
+      have hle := csSup_le hne hub2
+      linarith
+  -- The grid: endpoints and thresholds.
+  let S : Set ℝ := insert a₀ (insert b₀
+    ((fun v => sSup {t | x.atCut t = v}) ''
+      {v ∈ Set.range x.atCut | v ≠ ⊥}))
+  have hSsub : S ⊆ Set.Icc a₀ b₀ := by
+    intro y hy
+    have hy' : y ∈ insert a₀ (insert b₀
+        ((fun v => sSup {t | x.atCut t = v}) ''
+          {v ∈ Set.range x.atCut | v ≠ ⊥})) := hy
+    rcases hy' with rfl | rfl | ⟨v, ⟨hv, hvbot⟩, rfl⟩
+    · exact ⟨le_rfl, hab⟩
+    · exact ⟨hab, le_rfl⟩
+    · exact ⟨(hτ v hv hvbot).1, (hτ v hv hvbot).2.1⟩
+  have hSfin : S.Finite :=
+    ((hfin.subset (Set.sep_subset _ _)).image _).insert _ |>.insert _
+  obtain ⟨g, hg⟩ := Levels.exists_range hSfin (Set.insert_nonempty _ _)
+  have hmem : ∀ i, g i ∈ S := fun i => hg ▸ Set.mem_range_self i
+  obtain ⟨i, hi⟩ : a₀ ∈ Set.range (⇑g) := by
+    rw [hg]; exact Or.inl rfl
+  obtain ⟨j, hj⟩ : b₀ ∈ Set.range (⇑g) := by
+    rw [hg]; exact Or.inr (Or.inl rfl)
+  have hlo : g.lo = a₀ :=
+    le_antisymm ((g.lo_le i).trans_eq hi) (hSsub (hmem 0)).1
+  have hhi : g.hi = b₀ :=
+    le_antisymm (hSsub (hmem _)).2 (hj ▸ g.le_hi j)
+  refine ⟨g, ⟨?_, ?_⟩⟩
+  · rw [hlo, hhi]
+    exact ⟨anchor_le_iff.mpr (Subtype.ext ha₀full),
+      le_anchor_iff.mpr (Subtype.ext hb₀bot)⟩
+  · -- A threshold separates any two points with different cuts.
+    have key : ∀ {s t : ℝ}, s ≤ t →
+        (∀ i, s ≤ g i ↔ t ≤ g i) → x.atCut s = x.atCut t := by
+      intro s t hst heq
+      by_cases hEq : x.atCut s = x.atCut t
+      · exact hEq
+      exfalso
+      have hvbot : x.atCut s ≠ ⊥ := by
+        intro hv
+        apply hEq
+        exact le_antisymm (hv ▸ bot_le) (Sheet.atCut_antitone x hst)
+      obtain ⟨haτ, hbτ, hτeq, hleτ⟩ := hτ _ ⟨s, rfl⟩ hvbot
+      obtain ⟨i, hi⟩ : sSup {t | x.atCut t = x.atCut s} ∈
+          Set.range (⇑g) := by
+        rw [hg]
+        exact Or.inr (Or.inr ⟨x.atCut s, ⟨⟨s, rfl⟩, hvbot⟩, rfl⟩)
+      have hsτ : s ≤ sSup {t | x.atCut t = x.atCut s} := hleτ s rfl
+      have hτt : sSup {t | x.atCut t = x.atCut s} < t := by
+        have hle : sSup {t | x.atCut t = x.atCut s} ≤ t := by
+          refine csSup_le ⟨s, rfl⟩ ?_
+          intro u hu
+          by_contra hlt
+          push_neg at hlt
+          apply hEq
+          exact le_antisymm (hu ▸ Sheet.atCut_antitone x hlt.le)
+            (Sheet.atCut_antitone x hst)
+        refine hle.lt_of_ne (fun he => hEq ?_)
+        rw [← hτeq, he]
+      have heqi := heq i
+      rw [← hi] at heqi
+      exact absurd (heqi.mp hsτ) (not_le.mpr hτt)
+    intro s t heq
+    rcases le_total s t with hst | hst
+    · exact key hst heq
+    · exact (key hst (fun i => (heq i).symm)).symm
 
 /-- Refining the grid to prescribed endpoints (source `Slope/Grid.lean`,
 `Simple.levels_cap`, adapted to `atCut` and the `Supports` structure). -/
@@ -12075,8 +12675,10 @@ are the source signatures; `W : Coh`, `A B : W.C.Ob`, `X Y : W.G.Ob`,
 * `SLaw.call_lip (a : SLaw) (s t : ℝ) :
     |a.call s - a.call t| ≤ a.mass * |s - t|`
 * `SLaw.call_convex (a : SLaw) : ConvexOn ℝ Set.univ a.call`
-* instances `T2Space SLaw` and `ContinuousMul SLaw`
-  (used by `tendsto_nhds_unique_of_eventuallyEq`, `Tendsto.mul`, `mul_ext`).
+* instance `ContinuousMul SLaw` (used by `Tendsto.mul`, `mul_ext`;
+  NOT in the seed/port-law — still a `sorry` below, see the gap note
+  there; `T2Space SLaw` is proved in this file below via
+  `slaw_call_ext`, no `sorry`).
 * `Deg.FullOn.call {L : Type*} [ValLat L] [OrderBot L] [LenZero L]
     [MetricSpace L] [DistRank L] [IicComplete L] {D : Deg L ℝ} {u : L}
     (h : D.FullOn u) (t : ℝ) : D.slope.call t = D.H t`
@@ -12106,9 +12708,12 @@ are the source signatures; `W : Coh`, `A B : W.C.Ob`, `X Y : W.G.Ob`,
 * `Deg.FullOn.tilt {C : Sheet} [C.Length] [C.Complete] {D : Deg C.Cut ℝ}
     {U : C.Cut} (h : D.FullOn U) {ι : Type*} [Fintype ι] (x : ι → U.Flag) :
     (D.tilt x).FullOn U`
+  (NOT in the seed — proved in this file below from the source
+  `Slope/Tilt.lean` proof, no `sorry`)
 * `Deg.FullOn.continuous_slope_tilt (h : D.FullOn U) {ι : Type*} [Fintype ι] :
     Continuous (fun x : ι → U.Flag => (D.tilt x).slope)`
-  (same `C`, `D`, `U` context as `FullOn.tilt`)
+  (same `C`, `D`, `U` context as `FullOn.tilt`; proved in this file
+  below, but consuming the `FullOn.call/mass/moment` gap lemmas)
 * `Deg.deg_tilt {C : Sheet} [C.Length] [C.Complete] (D : Deg C.Cut ℝ)
     {ι : Type*} [Fintype ι] {U : C.Cut} (x : ι → U.Flag) (X : C.Cut) :
     (D.tilt x).deg X = D.deg X + ∑ i, pair (x i) (indic (U.bound X))`
@@ -12210,16 +12815,185 @@ Lemmas (all under `[W.Strict] [W.Metric]` unless noted):
   (called as `Ob.continuous_tensorFlag _ _` with `open Sheet` in scope;
   if `Sheet` is not opened at merge time, qualify it there)
 
-Status: not compiled standalone (interfaces above are not yet in the
-environment); to be merged after port-law and port-flag and verified
-there.  No gaps beyond the interfaces listed.
+Status: merged law+support+flag+anneal compiled on LeanCompiler
+(run 51633251579) with the gaps below as `sorry`.  Remaining gaps in
+this file: `ContinuousMul SLaw`, `Deg.FullOn.call/mass/moment`
+(false as stated at the weak signature, see the warning there) and
+`Deg.FullOn.hi_opt`; `T2Space SLaw`, `Deg.FullOn.tilt` and
+`Deg.FullOn.continuous_slope_tilt` are now proved here (the last
+modulo the call/mass/moment gaps) and await merged recompilation.
 -/
 
 noncomputable section
 
--- GAP: `T2Space SLaw` / `ContinuousMul SLaw` (source `LawTopology.lean`)
--- are not in the seed/port-law; needed by `mul_ext`/`tensor_fresh`.
-instance : T2Space SLaw := sorry
+/-! ## `SLaw` topology: `T2Space` proved here, `ContinuousMul` still a gap
+
+The seed topology on `SLaw` is induced by `a ↦ (a.call, a.put)`
+(source `Slope/LawDefs.lean`), so `T2Space SLaw` is equivalent to
+injectivity of that map, i.e. to source `SLaw.call_ext`
+(`Slope/Law.lean`, there via the AR `Strike.ext`, not in the seed).
+Proved here directly: the left secant of `call` at `t` tends to
+`a.μ.real (Ici t)` (elementary secant bounds plus dominated
+convergence for the upper tail), so `call` determines every
+`a.μ (Ici t)`, hence `a.μ` by `Measure.ext_of_forall_mem_Ici`, hence
+`a`.  This also supplies the `call_ext` half of
+`PortLawAux.LawFactsAux`; `exists_law` remains missing (see the
+`FullOn.call/mass/moment` gap below). -/
+
+/-- Dominated convergence for real masses of sets converging
+pointwise (source `Slope/LawTail.lean`, `real_tendsto`). -/
+open MeasureTheory in
+private lemma slaw_real_tendsto (a : SLaw) {ι : Type*} {S : ι → Set ℝ}
+    {T : Set ℝ} {l : Filter ι} [l.IsCountablyGenerated]
+    (hS : ∀ i, MeasurableSet (S i)) (hT : MeasurableSet T)
+    (h : ∀ x, ∀ᶠ i in l, x ∈ S i ↔ x ∈ T) :
+    Tendsto (fun i ↦ a.μ.real (S i)) l (𝓝 (a.μ.real T)) := by
+  classical
+  suffices Tendsto (fun i ↦ ∫ x, (S i).indicator (fun _ ↦ (1 : ℝ)) x ∂a.μ)
+      l (𝓝 (∫ x, T.indicator (fun _ ↦ (1 : ℝ)) x ∂a.μ)) by
+    simpa only [integral_indicator_const _ (hS _), integral_indicator_const _ hT,
+      smul_eq_mul, mul_one] using this
+  apply tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1)
+    (.of_forall fun i ↦ aestronglyMeasurable_const.indicator (hS i))
+    _ (integrable_const _)
+  · filter_upwards with x
+    apply tendsto_const_nhds.congr'
+    filter_upwards [h x] with i hi
+    simp only [Set.indicator_apply, hi]
+  · filter_upwards with i
+    filter_upwards with x
+    rw [Set.indicator_apply]
+    split <;> simp
+
+/-- Left secant of the call transform (source
+`Slope/LawTail.lean`, `call_secant_left`, there via AR
+`Strike.slope_left`; here by squeezing between the two tail masses,
+which needs only the elementary secant bounds). -/
+open MeasureTheory in
+private lemma slaw_call_secant_left (a : SLaw) (t : ℝ) :
+    Tendsto (fun s ↦ (a.call s - a.call t) / (t - s)) (𝓝[<] t)
+      (𝓝 (a.μ.real (Set.Ici t))) := by
+  have hupper : Tendsto (fun s ↦ a.μ.real (Set.Ioi s)) (𝓝[<] t)
+      (𝓝 (a.μ.real (Set.Ici t))) := by
+    apply slaw_real_tendsto a (fun _ ↦ measurableSet_Ioi) measurableSet_Ici
+    intro x
+    rcases lt_or_ge x t with h | h
+    · filter_upwards [eventually_nhdsWithin_of_eventually_nhds
+        (eventually_gt_nhds h)] with s hs
+      exact iff_of_false hs.not_gt h.not_ge
+    · filter_upwards [self_mem_nhdsWithin] with s hs
+      exact iff_of_true (lt_of_lt_of_le hs h) h
+  have hbound : ∀ s : ℝ, s < t →
+      a.μ.real (Set.Ici t) ≤ (a.call s - a.call t) / (t - s) ∧
+        (a.call s - a.call t) / (t - s) ≤ a.μ.real (Set.Ioi s) := by
+    intro s hs
+    have hpos : (0 : ℝ) < t - s := sub_pos.mpr hs
+    have hsec : (a.call s - a.call t) / (t - s) =
+        ∫ x, (max (x - s) 0 - max (x - t) 0) / (t - s) ∂a.μ := by
+      rw [SLaw.call, SLaw.call,
+        ← integral_sub (PortLawAux.call_intAux a s) (PortLawAux.call_intAux a t),
+        ← integral_div]
+    have hpt : ∀ x : ℝ,
+        (Set.Ici t).indicator (fun _ ↦ (1 : ℝ)) x ≤
+            (max (x - s) 0 - max (x - t) 0) / (t - s) ∧
+          (max (x - s) 0 - max (x - t) 0) / (t - s) ≤
+            (Set.Ioi s).indicator (fun _ ↦ (1 : ℝ)) x := by
+      intro x
+      rcases le_or_lt x s with hx | hx
+      · have e1 : max (x - s) 0 = 0 := max_eq_right (sub_nonpos.mpr hx)
+        have e2 : max (x - t) 0 = 0 :=
+          max_eq_right (sub_nonpos.mpr (hx.trans hs.le))
+        rw [e1, e2]
+        simp [Set.indicator_apply, hx.not_gt, (hx.trans_lt hs).not_ge]
+      · rcases lt_or_ge x t with hxt | hxt
+        · have e1 : max (x - s) 0 = x - s :=
+            max_eq_left (sub_nonneg.mpr hx.le)
+          have e2 : max (x - t) 0 = 0 := max_eq_right (sub_nonpos.mpr hxt.le)
+          rw [e1, e2]
+          simp only [Set.indicator_apply, Set.mem_Ici, Set.mem_Ioi, hxt.not_ge,
+            hx, if_false, if_true, sub_zero]
+          exact ⟨div_nonneg (sub_nonneg.mpr hx.le) hpos.le,
+            (div_le_iff₀ hpos).mpr (by linarith)⟩
+        · have e1 : max (x - s) 0 = x - s :=
+            max_eq_left (sub_nonneg.mpr (hs.le.trans hxt))
+          have e2 : max (x - t) 0 = x - t :=
+            max_eq_left (sub_nonneg.mpr hxt)
+          rw [e1, e2]
+          have e3 : (x - s - (x - t)) / (t - s) = 1 := by
+            rw [div_eq_one_iff_eq hpos.ne']
+            ring
+          rw [e3]
+          simp [Set.indicator_apply, hxt, lt_of_lt_of_le hs hxt]
+    have hint : Integrable
+        (fun x ↦ (max (x - s) 0 - max (x - t) 0) / (t - s)) a.μ :=
+      ((PortLawAux.call_intAux a s).sub (PortLawAux.call_intAux a t)).div_const _
+    constructor
+    · rw [hsec]
+      have hle := integral_mono
+        ((integrable_const (1 : ℝ)).indicator measurableSet_Ici) hint
+        (fun x ↦ (hpt x).1)
+      rwa [integral_indicator_const _ measurableSet_Ici, smul_eq_mul,
+        mul_one] at hle
+    · rw [hsec]
+      have hle := integral_mono hint
+        ((integrable_const (1 : ℝ)).indicator measurableSet_Ioi)
+        (fun x ↦ (hpt x).2)
+      rwa [integral_indicator_const _ measurableSet_Ioi, smul_eq_mul,
+        mul_one] at hle
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper
+    ?_ ?_ <;>
+    filter_upwards [self_mem_nhdsWithin] with s hs
+  · exact (hbound s hs).1
+  · exact (hbound s hs).2
+
+/-- Source `SLaw.call_ext` (`Slope/Law.lean`): the call transform
+determines the law.  Proved via `slaw_call_secant_left` above
+instead of the AR `Strike.ext`. -/
+private lemma slaw_call_ext {a b : SLaw} (h : ∀ t, a.call t = b.call t) :
+    a = b := by
+  have hIci : ∀ t, a.μ.real (Set.Ici t) = b.μ.real (Set.Ici t) := fun t ↦
+    tendsto_nhds_unique (slaw_call_secant_left a t)
+      (by simpa only [← h] using slaw_call_secant_left b t)
+  have hμ : a.μ = b.μ := by
+    apply MeasureTheory.Measure.ext_of_forall_mem_Ici
+    intro t
+    have hreal := congrArg ENNReal.ofReal (hIci t)
+    simp only [MeasureTheory.Measure.real,
+      ENNReal.ofReal_toReal (measure_ne_top a.μ (Set.Ici t)),
+      ENNReal.ofReal_toReal (measure_ne_top b.μ (Set.Ici t))] at hreal
+    exact hreal
+  cases a
+  cases b
+  dsimp only at hμ
+  subst hμ
+  rfl
+
+instance : T2Space SLaw := by
+  have hinj : Function.Injective (fun a : SLaw ↦ (a.call, a.put)) := by
+    intro a b hab
+    exact slaw_call_ext fun t ↦ congrFun (congrArg Prod.fst hab) t
+  have he : Topology.IsInducing (fun a : SLaw ↦ (a.call, a.put)) := ⟨rfl⟩
+  exact (Topology.IsEmbedding.mk he hinj).t2Space
+
+-- GAP: `ContinuousMul SLaw` (source `Slope/LawWasserstein.lean`,
+-- `tendsto_mul`/`ContinuousMul` instance, via the quantile distance
+-- `qdist`: `qdist_lim`, `call_mul_qdist`, `tendsto_of_call`).  None
+-- of that is in the seed/port-law/port-support/port-flag: it needs
+-- the `quant` API of source `Slope/LawTail.lean`
+-- (`le_quant_iff`/`quant_lt_iff`/`quant_of_notMem`, `quant_int`,
+-- `integral_quant_eq`, `integral_abs_quant_eq`), the
+-- `eventually_Ici_lt`/`eventually_lt_Ioi` tail bounds of
+-- `Slope/LawTopology.lean`, and `call_mul`/`mass_mul`/`moment_mul`
+-- of `Slope/LawConv.lean`.  The two verified SLaw modules
+-- `Conjectures.Bsd.ClosureSlawCallLip` /
+-- `Conjectures.Bsd.ClosureSlawTendstoOfCall` (checked via
+-- `goldbach-cli imports slaw`) only give `call_lip`/`tendsto_of_call`,
+-- already in port-law as `call_lipAux`/`tendsto_of_callAux`; no
+-- verified module gives convolution continuity.  Needed input: a
+-- port of `LawTail` (quant part) + `LawConv` + `LawWasserstein`, or
+-- an equivalent verified import added at the head of port-law
+-- (imports are stripped in the merged file).  Needed by
+-- `TiltCompat.mul_ext`/`tensor_fresh` (`Tendsto.mul`) below.
 instance : ContinuousMul SLaw := sorry
 
 /-- Extensionality for `Deg` (no `Deg.ext` in the seed). -/
@@ -12234,13 +13008,118 @@ theorem Conjectures.Bsd.SeedC03.Deg.ext_aux {L V : Type*}
       have hd : d1 = d2 := funext hdeg
       rw [hr, hd]
 
--- GAP: source `Deg.FullOn.continuous_slope_tilt` (`Slope/Tilt.lean`);
--- port-law only has the conditional `continuous_slope_of_fullOnAux`.
-theorem Conjectures.Bsd.SeedC03.Deg.FullOn.continuous_slope_tilt
-    {C : Sheet} [C.Length] [C.Complete] {D : Deg C.Cut ℝ} {U : C.Cut}
-    (h : D.FullOn U) {ι : Type*} [Fintype ι] :
-    Continuous (fun x : ι → U.Flag => (D.tilt x).slope) := by
-  sorry
+/-! ## Tilt stability (source: `Slope/Tilt.lean`)
+
+`Deg.FullOn.tilt` and `Deg.FullOn.continuous_slope_tilt` are proved
+here from the source proofs, using the AR/Sha flag facts
+`pair_supermod`, `pair_comm`, `ind_bot/inf/sup`,
+`abs_pair_sub_left`, `size_sq_ind`, `size_nonneg`, `continuous_pair`,
+`continuous_ind` (all opened from `HeckeWeil.AR`/`ShaFiniteness`
+above; `ind_top`/`pair_anchor`/`pair_dil_left` from the same layer
+are already used below) plus `Deg.deg_tilt` from the seed.
+`continuous_slope_tilt` additionally consumes the
+`FullOn.call/mass/moment` gap lemmas below at `L := C.Cut`, exactly
+as the source consumes `Slope.lean`; it is therefore only as good as
+those three `sorry`s. -/
+
+private lemma continuous_pair_apply_aux {L X : Type*} [TopologicalSpace L]
+    [MetricSpace X] [Zero X] {f g : L → X} (hf : Continuous f)
+    (hg : Continuous g) : Continuous (fun u ↦ pair (f u) (g u)) :=
+  continuous_pair.comp (hf.prodMk hg)
+
+private lemma size_indic_bound_aux {C : Sheet} [C.Length] [C.Complete]
+    {U X : C.Cut} : size (indic (U.bound X)) ≤ Real.sqrt (len U) := by
+  have e : size (indic (U.bound X)) = Real.sqrt (len (U.bound X)) := by
+    rw [← size_sq_ind, Real.sqrt_sq (size_nonneg _)]
+  rw [e]
+  exact Real.sqrt_le_sqrt (len_mono (U.bound X).2)
+
+/-- Source `Deg.dist_deg_tilt` (`Slope/Tilt.lean`), with
+`size_indic_le` replaced by `size_indic_bound_aux`. -/
+private lemma dist_deg_tilt_aux {C : Sheet} [C.Length] [C.Complete]
+    {U : C.Cut} {ι : Type*} [Fintype ι] (D : Deg C.Cut ℝ)
+    (x y : ι → U.Flag) (X : C.Cut) :
+    dist ((D.tilt x).deg X) ((D.tilt y).deg X) ≤
+      (∑ i, dist (x i) (y i)) * Real.sqrt (len U) := by
+  rw [Real.dist_eq, Deg.deg_tilt, Deg.deg_tilt, add_sub_add_left_eq_sub,
+    ← Finset.sum_sub_distrib, Finset.sum_mul]
+  exact (Finset.abs_sum_le_sum_abs ..).trans <| Finset.sum_le_sum fun i _ ↦
+    (abs_pair_sub_left ..).trans <|
+      mul_le_mul_of_nonneg_left size_indic_bound_aux dist_nonneg
+
+/-- Source `Deg.deg_tilt_of_le` (`Slope/Tilt.lean`). -/
+private lemma deg_tilt_of_le_aux {C : Sheet} [C.Length] [C.Complete]
+    {U : C.Cut} {ι : Type*} [Fintype ι] (D : Deg C.Cut ℝ)
+    (x : ι → U.Flag) {X : C.Cut} (hX : X ≤ U) :
+    (D.tilt x).deg X = D.deg X + ∑ i, pair (x i) (indic ⟨X, hX⟩) := by
+  have e : U.bound X = ⟨X, hX⟩ := Subtype.ext (inf_eq_left.mpr hX)
+  simp only [Deg.deg_tilt, e]
+
+/-- Source `Deg.FullOn.tilt` (`Slope/Tilt.lean`, via `Law.tilt` /
+`Good.tilt` there; closedness by the preimage trick of
+`Deg.Usc.plus` in `Slope/Ops.lean` instead of `Good.usc.plus`). -/
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.tilt {C : Sheet} [C.Length]
+    [C.Complete] {D : Deg C.Cut ℝ} {U : C.Cut} (h : D.FullOn U)
+    {ι : Type*} [Fintype ι] (x : ι → U.Flag) :
+    (D.tilt x).FullOn U where
+  toGood :=
+    { toLaw :=
+        { sup := h.sup
+          inf := h.inf
+          bot := h.bot
+          deg_bot := by
+            rw [deg_tilt_of_le_aux D x bot_le, h.deg_bot]
+            change 0 + ∑ i, pair (x i) (indic (⊥ : Set.Iic U)) = 0
+            simp [ind_bot, pair_zero_right]
+          supermod {X Y} hx hy := by
+            let p : Set.Iic U := ⟨X, h.le hx⟩
+            let q : Set.Iic U := ⟨Y, h.le hy⟩
+            rw [deg_tilt_of_le_aux D x p.property,
+              deg_tilt_of_le_aux D x q.property,
+              deg_tilt_of_le_aux D x (h.le (h.inf hx hy)),
+              deg_tilt_of_le_aux D x (h.le (h.sup hx hy)),
+              add_add_add_comm]
+            conv_rhs => rw [add_add_add_comm]
+            simp only [← Finset.sum_add_distrib]
+            refine add_le_add (h.supermod hx hy)
+              (Finset.sum_le_sum fun i _ ↦ ?_)
+            change pair (x i) (indic p) + pair (x i) (indic q) ≤
+              pair (x i) (indic (p ⊓ q)) + pair (x i) (indic (p ⊔ q))
+            simp only [ind_inf, ind_sup, pair_comm (x i)]
+            exact pair_supermod .. }
+      closed := by
+        have hbound : Continuous U.bound := by
+          unfold Sheet.Cut.bound
+          fun_prop
+        have hg : Continuous
+            (fun X : C.Cut ↦ ∑ i, pair (x i) (indic (U.bound X))) :=
+          continuous_finsetSum _ fun i _ ↦
+            continuous_pair_apply_aux continuous_const
+              (continuous_ind.comp hbound)
+        have hc := h.closed.preimage
+          (continuous_fst.prodMk
+            (continuous_snd.sub (hg.comp continuous_fst)))
+        convert hc using 1
+        ext p
+        show (D.Reg p.1 ∧
+            p.2 ≤ D.deg p.1 + ∑ i, pair (x i) (indic (U.bound p.1))) ↔
+          D.Reg p.1 ∧
+            p.2 - (∑ i, pair (x i) (indic (U.bound p.1))) ≤ D.deg p.1
+        exact and_congr_right fun _ ↦ by
+          rw [sub_le_iff_le_add]
+      bdd := by
+        obtain ⟨c, hc⟩ := h.bdd
+        refine ⟨c + (∑ i, dist (x i) 0) * Real.sqrt (len U), fun X hx ↦ ?_⟩
+        have hdist := dist_deg_tilt_aux D x (fun _ ↦ 0) X
+        rw [show D.tilt (fun _ : ι ↦ (0 : U.Flag)) = D from by
+          apply Deg.ext_aux
+          · intro Y; rfl
+          · intro Y; simp [Deg.deg_tilt, pair_zero_left], Real.dist_eq] at hdist
+        exact (sub_le_iff_le_add'.mp ((le_abs_self _).trans hdist)).trans
+          (add_le_add_left (hc hx) _)
+      host := h.host }
+  top := h.top
+  le := h.le
 
 -- GAP: source `Deg.FullOn.call/mass/moment` (`Slope/Slope.lean`) and
 -- `Deg.FullOn.hi_opt` (`Slope/Attainment.lean`, via `Good.hi_opt`) are
@@ -12255,14 +13134,25 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.continuous_slope_tilt
 -- hypothesis) is strictly weaker than the source context
 -- (`[LenZero L] [DistRank L] [IicComplete L]` in `Slope.lean` /
 -- `Attainment.lean` / `Heat.lean`).  As stated these four are not
--- provable in general (`len` need not be nonnegative / vanish at `⊥`,
--- the metric need not be the rank metric, and `D.slope`/`D.hi` are
--- epsilon choices that are only correct under the source hypotheses).
--- Filling them requires restoring the source instances in these
--- signatures and in `Heat.step` (the application at `L := W.G.Cut`
--- under `[W.Strict] [W.Metric]` should still synthesize them), plus
--- the `LawFactsAux` (`SLaw.call_ext`/`exists_law`), H-tail and
--- attainment inputs.  That is a signature change, not done here.
+-- provable in general, in fact `mass` is false as stated: `ValLat`
+-- only asks `len_mono`/`len_val`, both preserved by shifting
+-- `len ↦ len + c`, so `len u` can be negative while
+-- `D.slope.mass ≥ 0`; likewise `D.slope`/`D.hi` are epsilon choices
+-- that are only correct under the source hypotheses (no attainment
+-- of the score supremum in a general metric `L`, and `D.H` need not
+-- be a call transform when `len` is shifted).  Filling them requires
+-- restoring the source instances in these signatures and in
+-- `Heat.step` (the application at `L := W.G.Cut` under
+-- `[W.Strict] [W.Metric]` should still synthesize them), plus:
+-- `exists_law` (source `Slope/Law.lean` via AR `PricePair` /
+-- `StrikeExist`, not in the seed; the `call_ext` half of
+-- `LawFactsAux` is now proved above as `slaw_call_ext`), the H-tail
+-- limits (source `Slope/Optimizer.lean`, `RelativeLaw.H_tail_*` via
+-- `exists_cone`, needing `DistRank`/`IicComplete` and upper
+-- semicontinuity), and attainment (source `Slope/Attainment.lean`,
+-- `ClosedLaw.hi_spec` via differentiability points of the convex
+-- `H`, `Sortable.stable`, `IicComplete`).  That is a signature
+-- change plus those three ports, not done here.
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.call {L : Type*} [ValLat L]
     [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
     (h : D.FullOn u) (t : ℝ) : D.slope.call t = D.H t := by
@@ -12276,11 +13166,6 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.mass {L : Type*} [ValLat L]
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.moment {L : Type*} [ValLat L]
     [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
     (h : D.FullOn u) : D.slope.moment = D.deg u := by
-  sorry
-
-theorem Conjectures.Bsd.SeedC03.Deg.FullOn.hi_opt {L : Type*} [ValLat L]
-    [OrderBot L] [MetricSpace L] [Nonempty L] {D : Deg L ℝ} {u : L}
-    (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t) := by
   sorry
 
 /-- Source `Deg.Feasible.score_le_H` / `Deg.Good.score_le_H`
@@ -12340,19 +13225,73 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.H_le_iff {L : Type*} [ValLat L]
   rintro _ ⟨x, hx, rfl⟩
   exact k x hx
 
--- GAP: source `Deg.FullOn.tilt` (`Slope/Tilt.lean`), not in the seed.
--- Its proof needs `Deg.Good.tilt`/`Deg.Law.tilt`, i.e. the flag-layer
--- facts `pair_supermod`, `indic_bot/inf/sup`, `continuous_indic`,
--- `abs_pair_sub_left`, `size_indic_le` and `Good.usc.plus`, none of
--- which the seed or the other port layers provide (port-law only has
--- the conditional `PortLawAux.fullOn_plusAux`, whose closedness /
--- boundedness / supermodularity inputs are exactly those facts).
--- Stated with the source signature so `(hb.bundle.fullOn' hb.eta).tilt _`
--- in `Anneal.move_step` resolves, as with `continuous_slope_tilt` above.
-theorem Conjectures.Bsd.SeedC03.Deg.FullOn.tilt {C : Sheet} [C.Length]
-    [C.Complete] {D : Deg C.Cut ℝ} {U : C.Cut} (h : D.FullOn U)
-    {ι : Type*} [Fintype ι] (x : ι → U.Flag) :
-    (D.tilt x).FullOn U := by
+/-- Source `Deg.continuous_deg_tilt` (`Slope/Tilt.lean`). -/
+private lemma continuous_deg_tilt_aux {C : Sheet} [C.Length] [C.Complete]
+    {U : C.Cut} {ι : Type*} [Fintype ι] (D : Deg C.Cut ℝ) (X : C.Cut) :
+    Continuous (fun x : ι → U.Flag ↦ (D.tilt x).deg X) := by
+  simp only [Deg.deg_tilt]
+  exact continuous_const.add <| continuous_finsetSum _ fun i _ ↦
+    continuous_pair_apply_aux (continuous_apply i) continuous_const
+
+/-- Source `Deg.FullOn.H_tilt_le` / `dist_H_tilt` /
+`continuous_H_tilt` (`Slope/Tilt.lean`), using the anneal
+`H_le_iff`/`score_le_H` above. -/
+private lemma continuous_H_tilt_aux {C : Sheet} [C.Length] [C.Complete]
+    {D : Deg C.Cut ℝ} {U : C.Cut} (h : D.FullOn U)
+    {ι : Type*} [Fintype ι] (t : ℝ) :
+    Continuous (fun x : ι → U.Flag ↦ (D.tilt x).H t) := by
+  have hle : ∀ x y : ι → U.Flag,
+      (D.tilt x).H t - (D.tilt y).H t ≤
+        (∑ i, dist (x i) (y i)) * Real.sqrt (len U) := by
+    intro x y
+    rw [sub_le_iff_le_add, (h.tilt x).H_le_iff]
+    intro X hx
+    refine le_trans ?_ (add_le_add_right ((h.tilt y).score_le_H t hx) _)
+    rw [← sub_le_iff_le_add, Deg.score, Deg.score, sub_sub_sub_cancel_right]
+    exact (le_abs_self _).trans
+      (by rw [← Real.dist_eq]; exact dist_deg_tilt_aux D x y X)
+  have hdist : ∀ x y : ι → U.Flag,
+      dist ((D.tilt x).H t) ((D.tilt y).H t) ≤
+        (∑ i, dist (x i) (y i)) * Real.sqrt (len U) := by
+    intro x y
+    rw [Real.dist_eq, abs_sub_le_iff]
+    exact ⟨hle x y, by
+      have h' := hle y x
+      simp only [dist_comm] at h'
+      linarith⟩
+  refine continuous_iff_continuousAt.mpr fun x ↦
+    tendsto_iff_dist_tendsto_zero.mpr
+      (squeeze_zero (fun _ ↦ dist_nonneg) (fun y ↦ hdist y x) ?_)
+  have hc : Continuous (fun y : ι → U.Flag ↦
+      (∑ i, dist (y i) (x i)) * Real.sqrt (len U)) := by fun_prop
+  simpa using hc.tendsto x
+
+/-- Source `Deg.FullOn.continuous_slope_tilt` (`Slope/Tilt.lean`).
+The proof is the source one, with `SLaw.tendsto_of_call` replaced by
+port-law's `tendsto_of_callAux`; it consumes the
+`FullOn.call/mass/moment` gap lemmas above at `L := C.Cut`, so it
+inherits those three `sorry`s. -/
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.continuous_slope_tilt
+    {C : Sheet} [C.Length] [C.Complete] {D : Deg C.Cut ℝ} {U : C.Cut}
+    (h : D.FullOn U) {ι : Type*} [Fintype ι] :
+    Continuous (fun x : ι → U.Flag => (D.tilt x).slope) := by
+  rw [continuous_iff_continuousAt]
+  intro x
+  apply PortLawAux.tendsto_of_callAux
+  · simp only [(h.tilt _).mass]
+    exact tendsto_const_nhds
+  · simp only [(h.tilt _).moment]
+    exact (continuous_deg_tilt_aux D U).tendsto x
+  · intro t
+    simp only [(h.tilt _).call]
+    exact (continuous_H_tilt_aux h t).tendsto x
+
+-- GAP: see the `FullOn.call/mass/moment` warning above; `hi_opt`
+-- additionally needs attainment (`PortLawAux.AttainmentAux`, source
+-- `Slope/Attainment.lean` `ClosedLaw.hi_spec`).
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.hi_opt {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] [Nonempty L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t) := by
   sorry
 
 namespace Conjectures.Bsd.SeedC03.Heat
