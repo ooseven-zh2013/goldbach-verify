@@ -49,15 +49,23 @@ suffix / live in `PortLawAux` to avoid clashing with seed names.
 6. `len` API (`len_nonneg`, `len_mono`, `len_bot`, `len_val`) — taken as
    explicit hypotheses `hlen_*` throughout the Deg section; for
    `L = W.G.Cut` these should come from the seed AR/Sheet layer.
-7. Seed-name assumptions (unverified, no local Lean): `SLaw.μ/integrable/
-   mass/moment/call/put` and its topology instance is the induced
-   `(call, put)` topology; `Deg.Reg/deg/plus/score/H/slope/hi/Opt` and
+   (Verified by LeanCompiler run 51608768743: `len`/`Len` live in
+   `HeckeWeil.AR` under the seed namespace, and `Deg.score/H/Opt/slope/hi`
+   each require a `[HeckeWeil.AR.Len L]` instance, hence the `open` and
+   the instance variable below.  The `hlen_*` are explicit hypotheses of
+   each lemma: as section `variable`s they were not in scope in proofs
+   whose statements do not mention them.)
+7. Seed-name assumptions: `SLaw.μ/integrable/mass/moment/call/put` and its
+   topology instance is the induced `(call, put)` topology
+   (`Topology.IsInducing`, as in source `LawTopology.lean` under
+   `open Topology`); `Deg.Reg/deg/plus/score/H/slope/hi/Opt` and
    `Deg.Law/Good/FullOn` fields as in source `DegDefs.lean`;
    `Coh.Bundle/Metric/Reg/deg/η/D` as in source `Coh/Defs.lean`+`CohDefs.lean`
    (`W.D A = ⟨W.Reg A, W.deg A⟩`, `Reg` extends `Host` with field `le`).
 -/
 
 open Conjectures.Bsd.SeedC03
+open HeckeWeil.AR
 open MeasureTheory Set Filter
 open scoped Topology
 
@@ -104,7 +112,7 @@ theorem put_eqAux (t : ℝ) : a.put t = a.call t - (a.moment - a.mass * t) := by
 the AR strike secant bounds. -/
 theorem call_lipAux (s t : ℝ) : |a.call s - a.call t| ≤ a.mass * |s - t| := by
   wlog h : s ≤ t generalizing s t
-  · rw [abs_sub_comm, abs_sub_comm s]; exact this a _ _ (le_of_not_ge h)
+  · rw [abs_sub_comm, abs_sub_comm s]; exact this _ _ (le_of_not_ge h)
   rw [abs_of_nonneg (sub_nonneg.mpr (call_antitoneAux a h)), abs_sub_comm s,
     abs_of_nonneg (sub_nonneg.mpr h)]
   have hp := put_monotoneAux a h
@@ -114,7 +122,7 @@ theorem call_lipAux (s t : ℝ) : |a.call s - a.call t| ≤ a.mass * |s - t| := 
 
 theorem put_lipAux (s t : ℝ) : |a.put s - a.put t| ≤ a.mass * |s - t| := by
   wlog h : s ≤ t generalizing s t
-  · rw [abs_sub_comm, abs_sub_comm s]; exact this a _ _ (le_of_not_ge h)
+  · rw [abs_sub_comm, abs_sub_comm s]; exact this _ _ (le_of_not_ge h)
   rw [abs_of_nonpos (sub_nonpos.mpr (put_monotoneAux a h)), abs_sub_comm s,
     abs_of_nonneg (sub_nonneg.mpr h)]
   have hc := call_antitoneAux a h
@@ -139,7 +147,7 @@ theorem call_convexAux : ConvexOn ℝ univ a.call := by
       p * max (x - s) 0 + q * max (x - t) 0 := by
     intro x
     have e : x - (p * s + q * t) = p * (x - s) + q * (x - t) := by
-      linear_combination x * hpq
+      linear_combination -x * hpq
     rw [e]
     exact max_le (add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) hp)
       (mul_le_mul_of_nonneg_left (le_max_left _ _) hq))
@@ -161,7 +169,7 @@ theorem put_convexAux : ConvexOn ℝ univ a.put := by
       p * max (s - x) 0 + q * max (t - x) 0 := by
     intro x
     have e : p * s + q * t - x = p * (s - x) + q * (t - x) := by
-      linear_combination -x * hpq
+      linear_combination x * hpq
     rw [e]
     exact max_le (add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) hp)
       (mul_le_mul_of_nonneg_left (le_max_left _ _) hq))
@@ -183,9 +191,10 @@ variable {ι : Type*} {l : Filter ι} {f : ι → SLaw} {a₀ : SLaw}
 theorem tendsto_iffAux : Tendsto f l (𝓝 a₀) ↔
     (∀ t, Tendsto (fun i ↦ (f i).call t) l (𝓝 (a₀.call t))) ∧
     (∀ t, Tendsto (fun i ↦ (f i).put t) l (𝓝 (a₀.put t))) := by
-  have he : IsInducing (fun a : SLaw ↦ (a.call, a.put)) := ⟨rfl⟩
+  have he : Topology.IsInducing (fun a : SLaw ↦ (a.call, a.put)) := ⟨rfl⟩
   rw [he.tendsto_nhds_iff]
-  exact ⟨fun h ↦ ⟨tendsto_pi_nhds.mp h.fst_nhds, tendsto_pi_nhds.mp h.snd_nhds⟩,
+  exact ⟨fun h ↦ ⟨tendsto_pi_nhds.mp (h.fst_nhds : _),
+      tendsto_pi_nhds.mp (h.snd_nhds : _)⟩,
     fun h ↦ (tendsto_pi_nhds.mpr h.1).prodMk_nhds (tendsto_pi_nhds.mpr h.2)⟩
 
 /-- Source `SLaw.tendsto_of_call` — the exact interface Heat's limit and
@@ -218,7 +227,7 @@ theorem tendsto_momentAux (h : Tendsto f l (𝓝 a₀)) :
   have h1 := (tendsto_iffAux.mp h).1
   have h2 := (tendsto_iffAux.mp h).2
   have e : ∀ b : SLaw, b.moment = b.call 0 - b.put 0 := by
-    intro b; have p0 := parityAux b 0; simpa using p0
+    intro b; have p0 := parityAux b 0; simpa using p0.symm
   simp only [e]
   exact (h1 0).sub (h2 0)
 
@@ -236,11 +245,8 @@ structure LawFactsAux : Prop where
 
 section DegSection
 
-variable {L : Type*} [Lattice L] [OrderBot L] [TopologicalSpace L]
+variable {L : Type*} [Lattice L] [OrderBot L] [TopologicalSpace L] [Len L]
   {D : Deg L ℝ} {u x y : L} {s t c : ℝ}
-  (hlen_nonneg : ∀ z : L, 0 ≤ len z)
-  (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
-  (hlen_bot : len (⊥ : L) = 0)
 
 /-- Source `Deg.Feasible` (not in seed). -/
 structure FeasibleAux (D : Deg L ℝ) : Prop where
@@ -251,7 +257,8 @@ structure FeasibleAux (D : Deg L ℝ) : Prop where
 theorem good_feasibleAux (h : D.Good) : FeasibleAux D :=
   ⟨⟨⊥, h.bot⟩, h.bdd, h.host⟩
 
-theorem feasible_score_bddAux (h : FeasibleAux D) (t : ℝ) :
+theorem feasible_score_bddAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) (t : ℝ) :
     ∃ c : ℝ, ∀ ⦃x⦄, D.Reg x → D.score t x ≤ c := by
   obtain ⟨u, hu⟩ := h.host
   obtain ⟨c, hc⟩ := h.bdd
@@ -261,29 +268,34 @@ theorem feasible_score_bddAux (h : FeasibleAux D) (t : ℝ) :
     (mul_le_mul (neg_le_abs t) (hlen_mono (hu hx)) (hlen_nonneg _)
       (abs_nonneg _))
 
-theorem feasible_score_le_HAux (h : FeasibleAux D) (t : ℝ) (hx : D.Reg x) :
+theorem feasible_score_le_HAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) (t : ℝ) (hx : D.Reg x) :
     D.score t x ≤ D.H t := by
   obtain ⟨c, hc⟩ := feasible_score_bddAux hlen_nonneg hlen_mono h t
   refine le_csSup ⟨c, ?_⟩ (mem_image_of_mem _ hx)
   rintro _ ⟨y, hy, rfl⟩
   exact hc hy
 
-theorem feasible_H_le_iffAux (h : FeasibleAux D) :
+theorem feasible_H_le_iffAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) :
     D.H t ≤ c ↔ ∀ x, D.Reg x → D.score t x ≤ c := by
   refine ⟨fun k x hx ↦ (feasible_score_le_HAux hlen_nonneg hlen_mono h t hx).trans k,
     fun k ↦ ?_⟩
-  refine csSup_le (Nonempty.image _ h.nonempty) ?_
+  obtain ⟨x₀, hx₀⟩ := h.nonempty
+  refine csSup_le ⟨D.score t x₀, x₀, hx₀, rfl⟩ ?_
   rintro _ ⟨x, hx, rfl⟩
   exact k x hx
 
-theorem feasible_antitone_HAux (h : FeasibleAux D) : Antitone D.H := by
+theorem feasible_antitone_HAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) : Antitone D.H := by
   intro s t hst
   rw [feasible_H_le_iffAux hlen_nonneg hlen_mono h]
   intro x hx
   exact (sub_le_sub_left (mul_le_mul_of_nonneg_right hst (hlen_nonneg x)) _).trans
     (feasible_score_le_HAux hlen_nonneg hlen_mono h s hx)
 
-theorem feasible_convexOn_HAux (h : FeasibleAux D) :
+theorem feasible_convexOn_HAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) :
     ConvexOn ℝ univ D.H := by
   refine ⟨convex_univ, fun s _ t _ p q hp hq hpq ↦ ?_⟩
   simp only [smul_eq_mul]
@@ -299,52 +311,66 @@ theorem feasible_convexOn_HAux (h : FeasibleAux D) :
           (mul_le_mul_of_nonneg_left
             (feasible_score_le_HAux hlen_nonneg hlen_mono h t hx) hq)
 
-theorem feasible_opt_iffAux (h : FeasibleAux D) :
+theorem feasible_opt_iffAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) :
     D.Opt t x ↔ D.Reg x ∧ ∀ y, D.Reg y → D.score t y ≤ D.score t x := by
   rw [Deg.Opt, ← feasible_H_le_iffAux hlen_nonneg hlen_mono h]
   exact and_congr_right fun hx ↦
     (feasible_score_le_HAux hlen_nonneg hlen_mono h t hx).ge_iff_eq.symm
 
-theorem feasible_tangent_atAux (h : FeasibleAux D) (hx : D.Reg x) (t s : ℝ) :
+theorem feasible_tangent_atAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) (hx : D.Reg x) (t s : ℝ) :
     D.score t x + (t - s) * len x ≤ D.H s := by
   have k := feasible_score_le_HAux hlen_nonneg hlen_mono h s hx
   unfold Deg.score at k ⊢
   linarith
 
-theorem feasible_tangent_of_optAux (h : FeasibleAux D) (hx : D.Opt t x)
-    (s : ℝ) : D.H t + (t - s) * len x ≤ D.H s :=
-  hx.2 ▸ feasible_tangent_atAux hlen_nonneg hlen_mono h hx.1 t s
+theorem feasible_tangent_of_optAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : FeasibleAux D) (hx : D.Opt t x)
+    (s : ℝ) : D.H t + (t - s) * len x ≤ D.H s := by
+  rw [← hx.2]
+  exact feasible_tangent_atAux hlen_nonneg hlen_mono h hx.1 t s
 
 /-! Good/FullOn projections of the above (source: `Transform.lean`
 `Deg.Good.*`, `Slope.lean` uses these through `FullOn`). -/
 
-theorem good_score_le_HAux (h : D.Good) (t : ℝ) (hx : D.Reg x) :
+theorem good_score_le_HAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : D.Good) (t : ℝ) (hx : D.Reg x) :
     D.score t x ≤ D.H t :=
   feasible_score_le_HAux hlen_nonneg hlen_mono (good_feasibleAux h) t hx
 
-theorem good_H_le_iffAux (h : D.Good) :
+theorem good_H_le_iffAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : D.Good) :
     D.H t ≤ c ↔ ∀ x, D.Reg x → D.score t x ≤ c :=
   feasible_H_le_iffAux hlen_nonneg hlen_mono (good_feasibleAux h)
 
-theorem good_antitone_HAux (h : D.Good) : Antitone D.H :=
+theorem good_antitone_HAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : D.Good) : Antitone D.H :=
   feasible_antitone_HAux hlen_nonneg hlen_mono (good_feasibleAux h)
 
-theorem good_convexOn_HAux (h : D.Good) : ConvexOn ℝ univ D.H :=
+theorem good_convexOn_HAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : D.Good) : ConvexOn ℝ univ D.H :=
   feasible_convexOn_HAux hlen_nonneg hlen_mono (good_feasibleAux h)
 
-theorem good_H_nonnegAux (h : D.Good) (t : ℝ) : 0 ≤ D.H t := by
+theorem good_H_nonnegAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
+    (hlen_bot : len (⊥ : L) = 0) (h : D.Good) (t : ℝ) : 0 ≤ D.H t := by
   have k := good_score_le_HAux hlen_nonneg hlen_mono h t h.bot
   rwa [Deg.score, h.deg_bot, hlen_bot, mul_zero, sub_zero] at k
 
-theorem fullOn_score_le_HAux (h : D.FullOn u) (t : ℝ) (hx : D.Reg x) :
+theorem fullOn_score_le_HAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : D.FullOn u) (t : ℝ) (hx : D.Reg x) :
     D.score t x ≤ D.H t :=
   good_score_le_HAux hlen_nonneg hlen_mono h.toGood t hx
 
-theorem fullOn_H_le_iffAux (h : D.FullOn u) :
+theorem fullOn_H_le_iffAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w) (h : D.FullOn u) :
     D.H t ≤ c ↔ ∀ x, D.Reg x → D.score t x ≤ c :=
   good_H_le_iffAux hlen_nonneg hlen_mono h.toGood
 
-theorem fullOn_H_nonnegAux (h : D.FullOn u) (t : ℝ) : 0 ≤ D.H t :=
+theorem fullOn_H_nonnegAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
+    (hlen_bot : len (⊥ : L) = 0) (h : D.FullOn u) (t : ℝ) : 0 ≤ D.H t :=
   good_H_nonnegAux hlen_nonneg hlen_mono hlen_bot h.toGood t
 
 /-- Source `Deg.Law.score_supermod`; needs the valuation identity
@@ -354,7 +380,7 @@ theorem law_score_supermodAux
     (h : D.Law) (hx : D.Reg x) (hy : D.Reg y) (t : ℝ) :
     D.score t x + D.score t y ≤ D.score t (x ⊔ y) + D.score t (x ⊓ y) := by
   unfold Deg.score
-  linear_combination h.supermod hx hy + t * hlen_val x y
+  linear_combination h.supermod hx hy - t * hlen_val x y
 
 theorem fullOn_score_supermodAux
     (hlen_val : ∀ z w : L, len z + len w = len (z ⊓ w) + len (z ⊔ w))
@@ -362,7 +388,8 @@ theorem fullOn_score_supermodAux
     D.score t x + D.score t y ≤ D.score t (x ⊔ y) + D.score t (x ⊓ y) :=
   law_score_supermodAux hlen_val h.toLaw hx hy t
 
-theorem good_opt_supAux
+theorem good_opt_supAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
     (hlen_val : ∀ z w : L, len z + len w = len (z ⊓ w) + len (z ⊔ w))
     (h : D.Good) (hx : D.Opt t x) (hy : D.Opt t y) : D.Opt t (x ⊔ y) := by
   refine ⟨h.sup hx.1 hy.1, ?_⟩
@@ -372,7 +399,8 @@ theorem good_opt_supAux
   rw [hx.2, hy.2] at k
   exact s1.antisymm (by linarith)
 
-theorem good_opt_infAux
+theorem good_opt_infAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
     (hlen_val : ∀ z w : L, len z + len w = len (z ⊓ w) + len (z ⊔ w))
     (h : D.Good) (hx : D.Opt t x) (hy : D.Opt t y) : D.Opt t (x ⊓ y) := by
   refine ⟨h.inf hx.1 hy.1, ?_⟩
@@ -390,7 +418,9 @@ theorem slope_eqAux (hlaw : LawFactsAux) {a : SLaw}
   have ex : ∃ b : SLaw, b.call = D.H := ⟨a, (funext h).symm⟩
   exact hlaw.call_ext fun t ↦ (congrFun (Classical.epsilon_spec ex) t).trans (h t)
 
-theorem fullOn_dataAux (hlaw : LawFactsAux) (h : D.FullOn u)
+theorem fullOn_dataAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
+    (hlen_bot : len (⊥ : L) = 0) (hlaw : LawFactsAux) (h : D.FullOn u)
     (ct : Tendsto D.H atTop (𝓝 0))
     (pt : Tendsto (fun t ↦ D.H t - D.score t u) atBot (𝓝 0)) :
     (∀ t, D.slope.call t = D.H t) ∧
@@ -415,19 +445,25 @@ theorem fullOn_dataAux (hlaw : LawFactsAux) (h : D.FullOn u)
   rw [slope_eqAux hlaw (fun t ↦ congrFun hc.symm t)]
   exact ⟨congrFun hc, congrFun hp, hm, hm'⟩
 
-theorem fullOn_callAux (hlaw : LawFactsAux) (h : D.FullOn u)
+theorem fullOn_callAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
+    (hlen_bot : len (⊥ : L) = 0) (hlaw : LawFactsAux) (h : D.FullOn u)
     (ct : Tendsto D.H atTop (𝓝 0))
     (pt : Tendsto (fun t ↦ D.H t - D.score t u) atBot (𝓝 0)) (t : ℝ) :
     D.slope.call t = D.H t :=
   (fullOn_dataAux hlen_nonneg hlen_mono hlen_bot hlaw h ct pt).1 t
 
-theorem fullOn_massAux (hlaw : LawFactsAux) (h : D.FullOn u)
+theorem fullOn_massAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
+    (hlen_bot : len (⊥ : L) = 0) (hlaw : LawFactsAux) (h : D.FullOn u)
     (ct : Tendsto D.H atTop (𝓝 0))
     (pt : Tendsto (fun t ↦ D.H t - D.score t u) atBot (𝓝 0)) :
     D.slope.mass = len u :=
   (fullOn_dataAux hlen_nonneg hlen_mono hlen_bot hlaw h ct pt).2.2.1
 
-theorem fullOn_momentAux (hlaw : LawFactsAux) (h : D.FullOn u)
+theorem fullOn_momentAux (hlen_nonneg : ∀ z : L, 0 ≤ len z)
+    (hlen_mono : ∀ {z w : L}, z ≤ w → len z ≤ len w)
+    (hlen_bot : len (⊥ : L) = 0) (hlaw : LawFactsAux) (h : D.FullOn u)
     (ct : Tendsto D.H atTop (𝓝 0))
     (pt : Tendsto (fun t ↦ D.H t - D.score t u) atBot (𝓝 0)) :
     D.slope.moment = D.deg u :=
@@ -539,13 +575,13 @@ theorem bundle_goodAux [W.Metric] (hf : BundleLawFactsAux W A)
   toLaw := bundle_lawAux hf h
   closed := Coh.Metric.closed h
   bdd := Coh.Metric.bdd h
-  host := ⟨(W.η.ob A).full, fun hx ↦ hx.le⟩
+  host := ⟨(W.η.ob A).full, fun _ hx ↦ (show W.Reg A _ from hx).le⟩
 
 theorem bundle_fullOnAux [W.Metric] (hf : BundleLawFactsAux W A)
     (h : W.Bundle A) : (W.D A).FullOn (W.η.ob A).full where
   toGood := bundle_goodAux hf h
   top := hf.reg_full h
-  le hx := hx.le
+  le hx := (show W.Reg A _ from hx).le
 
 end BundleSection
 
