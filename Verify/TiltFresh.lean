@@ -788,6 +788,34 @@ the Sum/Coprime fixes above are preemptive and unverified, as is
 the duplicate-declaration risk on the newly stated API if the
 seed exports any of it.
 
+Round 8 (LeanCompiler run 51627179755, merged
+law590+support6198+flag+anneal, 91 errors total, 28 in support
+at merged lines 2323 and 5418-6788): root causes were
+(1) `eta_iso_of_mono`/`Isogeny.r_eq` simpa missing
+`η.src_arr/tgt_arr` (goal/hypothesis mention `(η.arr f).src`,
+not `f.src`); (2) `epi_reduce` seed shape mismatch -- replaced
+by stated `Place.epi_reduce_aux` (`sorry`, source
+`Loc/Reduction.lean`); (3) `Killed.tape_mul/reduce_eq` had
+explicit section variable `v` before the `Killed` argument, so
+dot notation fed the following argument into `v` -- `v` is now
+implicit in both; (4) missing `Reg.map_sat_le` (proved from
+`le_sat`/`eta_map_sat`) and `Tor.strict`/`Charge.Strict.mono_le`
+(no seed `Charge.Strict` API; proved as `Tor.charge_mono_le`
+from `charge_le`/`Tor.cut`, uses updated); (5) `rw` side goals
+supplied (`latticeOf_im_winUp` `map_full`/`latticeOf_full`
+arguments, `cutDefect_full_bot` `map_full` endpoints +
+`charge.zero`, `cutDefect_id` the `On` hypothesis,
+`defect_eq_ker` ker bounds against `(red h A).full` /
+`(η.ob A).full` instead of `src.full`); (6) `Isogeny.mul`
+split/natural proof replaced by `η.arr_mulT` + `Iso.mul`
+(the `let s := η.splits.split` form did not match
+`Sym.natural`'s `instSymη.split`, and the final rank step was
+missing); (7) `Arr.map_mul_cut` bounds in `Dom.spec_mul`
+need `simpa [src_reduce]`; (8) `Loc/Coprime` block moved
+before `Loc/Loss/Sum` (`Coprime.crt` was used before its
+declaration, so dot notation unfolded `Coprime` to a Pi type).
+Remaining errors in run 51627179755 are in flag/anneal.
+
 Merge notes: this layer is meant to precede `port-flag`. It therefore
 provides `Coh.Place.panel`, `Coh.deg_full`, `Coh.Comm.eta`,
 `Coh.Comm.r`, `Coh.Below.comm`, `Coh.Bundle.comm`, `Coh.Comm.trans`
@@ -2320,13 +2348,20 @@ theorem charge_mul_full (hu : U ≤ A.full) (b : W.Bundle B) :
 theorem eta_iso_of_mono (hf : Conjectures.Bsd.SeedC03.Sheet.Arr.On f A B)
     (m : f.Mono) (h : W.r B ≤ W.r A) :
     (W.η.arr f).Iso :=
-  (W.η.mono_arrT m).iso_of_le (by simpa [hf.src, hf.tgt] using h)
+  (W.η.mono_arrT m).iso_of_le
+    (by simpa [W.η.src_arr, W.η.tgt_arr, hf.src, hf.tgt] using h)
 
 namespace Tor
 variable {W}
 theorem r_eq (h : W.Tor A) : W.r A = 0 := h
 /-- Missing: source `Coh/Basic.lean` `Tor.cut` (needs `tor_sub`). -/
 theorem cut (h : W.Tor A) (hu : U ≤ A.full) : W.η.cut U = ⊥ := by sorry
+/-- Source `Coh/Basic.lean` `Tor.strict` + `Cat/LocLen/Charge.lean`
+`Charge.Strict.mono_le`, proved here from `charge_le`/`Tor.cut`
+(the seed exports no `Charge.Strict` API). -/
+theorem charge_mono_le {U V : W.C.Cut} (h : W.Tor A)
+    (hu : U ≤ A.full) (hle : V ≤ U) : W.charge V ≤ W.charge U :=
+  W.charge_le hle hu (by rw [h.cut (hle.trans hu), h.cut hu])
 end Tor
 
 namespace Tor
@@ -2660,6 +2695,15 @@ theorem deg_map_of_iso (h : W.Reg A X) (hf : Arr.On f A B) (i : f.Iso) :
 theorem ker_le_sat_iff (h : W.Reg A X) (s : f.src = A) :
     f.ker ≤ W.sat A X ↔ (W.η.arr f).ker ≤ X := by
   rw [h.le_sat_iff (by rw [← s]; exact Arr.ker_le_full f), W.η.cut_kerT]
+
+/-- Source `Coh/Saturation.lean` `Reg.map_sat_le` (via
+`map_sat_le_iff`), proved from `le_sat`/`eta_map_sat`. -/
+theorem map_sat_le (h : W.Reg A X) (k : W.Reg B Y)
+    (hf : Conjectures.Bsd.SeedC03.Sheet.Arr.On f A B)
+    (le : (W.η.arr f).map X ≤ Y) :
+    f.map (W.sat A X) ≤ W.sat B Y :=
+  k.le_sat (by rw [← hf.tgt]; exact Arr.map_le_full f _)
+    (by rw [h.eta_map_sat hf.src]; exact le)
 
 end Reg
 /-- Exact balance with unsaturated sum. -/
@@ -5047,9 +5091,9 @@ theorem red_eq_right (h : ℝ) (A : W.C.Ob) :
 is not in the seed, so the cut form is stated directly. -/
 theorem tape_full_comm (h : ℝ) (U : W.C.Cut) :
     (v.tape h).full * U = U * (v.tape h).full := by sorry
-theorem Killed.reduce_eq {h : ℝ} (a : v.Killed h A) :
+theorem Killed.reduce_eq {v : W.Place} {h : ℝ} (a : v.Killed h A) :
     v.reduce h A = A.id := by sorry
-theorem Killed.tape_mul {h : ℝ} (a : v.Killed h A)
+theorem Killed.tape_mul {v : W.Place} {h : ℝ} (a : v.Killed h A)
     {U : W.C.Cut} (u : U ≤ A.full) :
     (v.tape h).full * U = U := by
   rw [← v.map_reduce h u, a.reduce_eq, Ob.map_id, inf_of_le_left u]
@@ -5088,6 +5132,13 @@ theorem winUp_winProj (i j k : ℝ) (A : W.C.Ob) :
       v.winProj i k A ⊚ v.step j k A := by sorry
 theorem epi_winProj (l u : ℝ) (A : W.C.Ob) :
     (v.winProj l u A).Epi := by sorry
+/-- Missing: source `Loc/Reduction.lean` `epi_reduce`
+(needs `tapeProj`/`Epi.mul_id`, not in seed; the seed name
+`epi_reduce`, if present, does not have the source
+`(v) (h) (A)` shape -- `(v.epi_reduce (h := h) (A := A)).map_comap`
+elaborated to a metavariable in run 51627179755). -/
+theorem epi_reduce_aux (h : ℝ) (A : W.C.Ob) :
+    (v.reduce h A).Epi := by sorry
 theorem src_winDown (i j k : ℝ) (A : W.C.Ob) :
     (v.winDown i j k A).src = v.win i k A := by sorry
 @[simp] theorem src_winProj (l u : ℝ) (A : W.C.Ob) :
@@ -5415,7 +5466,7 @@ theorem bound_modif (U) :
 theorem modifCut_modif (u : U ≤ (v.red h A).full) :
     v.modifCut h A (v.modif h A U) = U := by
   rw [modifCut, v.im_modif p a,
-    (v.epi_reduce (h := h) (A := A)).map_comap (V := U) (by simpa [tgt_reduce] using u)]
+    (v.epi_reduce_aux h A).map_comap (V := U) (by simpa [tgt_reduce] using u)]
 
 end
 theorem below_modif_iff (p : 0 ≤ h) (b : W.Below B A) (U) :
@@ -5438,7 +5489,7 @@ theorem integral_modif_iff {g} (p : 0 ≤ h) (i : W.Integral A B g)
       (U := (W.lift A B g).map ((v.reduce h A).comap U)) (V := V)
       (by simpa [src_reduce] using Arr.map_le_full (W.lift A B g) ((v.reduce h A).comap U)),
     ← v.map_redArr_reduce h (W.lift_on ..),
-    (v.epi_reduce (h := h) (A := A)).map_comap (by simpa [tgt_reduce] using u)]
+    (v.epi_reduce_aux h A).map_comap (by simpa [tgt_reduce] using u)]
 
 theorem modif_mul_le (p : 0 ≤ h) (a : W.Bundle A) (b : W.Bundle B)
     (u : U ≤ (v.red h A).full) (w : V ≤ (v.red h B).full) :
@@ -5706,7 +5757,8 @@ theorem spec_mul (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom B Y) :
   have s := b.ok.resolve_left e
   rw [(r.mul s).spec_eq_reduce v p, r.spec_eq_reduce v p,
     s.spec_eq_reduce v p, r.sat_mul s, ← v.reduce_mul_reduce h A B,
-    Arr.map_mul_cut r.sat_le s.sat_le]
+    Arr.map_mul_cut (by simpa [src_reduce] using r.sat_le)
+      (by simpa [src_reduce] using s.sat_le)]
 
 theorem exchange (a : v.Dom A X) (p : 0 ≤ h) (b : W.Bundle B)
     (u : U ≤ (v.red h B).full) :
@@ -5767,7 +5819,7 @@ theorem gap_spec_le (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom A Y) :
   rw [Charge.gap, gap, mul_sub, ← a.charge_spec p,
     ← (a.inf b).charge_spec p]
   exact sub_le_sub_left
-    ((v.tor_red p A).strict.mono_le
+    ((v.tor_red p A).charge_mono_le
       (inf_le_left.trans (a.spec_le p)) (a.spec_inf_le p b)) _
 
 theorem spec_inf_le (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom A Y) :
@@ -6034,7 +6086,7 @@ include p q a
 theorem latticeOf_im_winUp :
     v.latticeOf l u A (v.winUp l m u A).im = v.shift m A := by
   have e := v.latticeOf_winUp p q a le_rfl
-  rw [map_full, latticeOf_full] at e
+  rw [Arr.map_full (v.src_winUp l m u A), v.latticeOf_full p a] at e
   exact e
 
 variable (s : U ≤ (v.win l u A).full)
@@ -6440,7 +6492,7 @@ theorem iso (h : W.Isogeny A B f) (e : W.d B ≤ W.d A) : f.Iso :=
   h.source.iso h.on h.generic e
 
 theorem r_eq (h : W.Isogeny A B f) : W.r A = W.r B := by
-  simpa [h.on.src, h.on.tgt] using h.generic.rk_eq
+  simpa [W.η.src_arr, W.η.tgt_arr, h.on.src, h.on.tgt] using h.generic.rk_eq
 
 theorem of_mono (hf : Conjectures.Bsd.SeedC03.Sheet.Arr.On (f) (A) (B)) (hb : W.Bundle B)
     (hm : f.Mono) (hr : W.r B ≤ W.r A) : W.Isogeny A B f :=
@@ -6466,20 +6518,8 @@ theorem plus (hf : W.Isogeny A B f) (hg : W.Isogeny D E g) :
 theorem mul (hf : W.Isogeny A B f) (hg : W.Isogeny D E g) :
     W.Isogeny (A * D) (B * E) (f * g) := by
   refine ⟨hf.source.mul hg.source, hf.target.mul hg.target, hf.on.mul hg.on, ?_⟩
-  let s := W.η.splits.split
-  have i₁ := W.η.splits.split_iso f.src g.src
-    (W.η.dom_all _) (W.η.dom_all _)
-  have i₂ := W.η.splits.split_iso f.tgt g.tgt
-    (W.η.dom_all _) (W.η.dom_all _)
-  have e₁ := W.η.splits.split_on f.src g.src
-  have e₂ := W.η.splits.split_on f.tgt g.tgt
-  have h : (s f.tgt g.tgt ⊚ W.η.arr (f * g)).Iso := by
-    rw [show s f.tgt g.tgt ⊚ W.η.arr (f * g) = W.η.arr f * W.η.arr g ⊚ s f.src g.src from
-      (Sheet.Map.Sym.natural f g (W.η.dom_all _) (W.η.dom_all _)
-        (W.η.dom_all _) (W.η.dom_all _)).symm]
-    exact (hf.generic.mul hg.generic).comp i₁ (by simp [s, e₁.tgt])
-  refine h.mono.of_comp.iso_of_le ?_
-  rw [show (W.η.arr (f * g)).tgt = (s f.tgt g.tgt).src by simp [s, e₂.src]]
+  rw [W.η.arr_mulT]
+  exact hf.generic.mul hg.generic
 
 theorem map {V : Coh} [W.Strict] [V.Strict] (hf : W.Isogeny A B f) (F : W.Map V) :
     V.Isogeny (F.c.ob A) (F.c.ob B) (F.c.arr f) := by
@@ -6546,7 +6586,7 @@ theorem cutDefect_inf_le :
 
 theorem cutDefect_nonneg : 0 ≤ v.cutDefect h f X Y := by
   rw [v.cutDefect_eq_inf p hf a b, sub_nonneg]
-  exact (v.tor_red p A).strict.mono_le
+  exact (v.tor_red p A).charge_mono_le
     (inf_le_left.trans (a.spec_le p)) (v.cutDefect_inf_le p hf a b)
 
 end
@@ -6565,7 +6605,7 @@ private theorem charge_map_bound {A} {U V : W.C.Cut} (t : W.Tor A)
     W.charge.map_eq_gap (f := f) (U := V) (by rw [s]; exact l.trans u),
     Charge.gap, Charge.gap,
     sub_sub_sub_comm, sub_le_self_iff, sub_nonneg]
-  exact t.strict.mono_le
+  exact t.charge_mono_le
     (inf_le_right.trans (by rw [← s]; exact Arr.ker_le_full f))
     (inf_le_inf l le_rfl)
 
@@ -6582,13 +6622,16 @@ theorem cutDefect_mono (p : 0 ≤ h) (le : h ≤ k) (hf : Conjectures.Bsd.SeedC0
 
 theorem cutDefect_full_bot (p : 0 ≤ h) (hf : Conjectures.Bsd.SeedC03.Sheet.Arr.On (f) (A) (B)) (a : W.Bundle A) (b : W.Bundle B) :
     v.cutDefect h f (W.η.ob A).full ⊥ = v.defect h f := by
-  rw [v.cutDefect_eq h hf, v.spec_full p a, v.spec_bot p b, map_full, map_full]
-  simp [defect, gap, Charge.gap]
+  rw [v.cutDefect_eq h hf, v.spec_full p a, v.spec_bot p b,
+    Arr.map_full (show (W.η.arr f).src = W.η.ob A by
+      rw [W.η.src_arr, hf.src]),
+    Arr.map_full (v.redArr_on h hf).src]
+  simp [defect, gap, Charge.gap, W.charge.zero]
 
 theorem cutDefect_id (p : 0 ≤ h) (a : v.Dom A X) (Y : W.G.Cut) :
     v.cutDefect h A.id X Y =
       v.weight * h * gap X Y - W.charge.gap (v.spec h A X) (v.spec h A Y) := by
-  rw [v.cutDefect_eq h (A := A) (B := A), W.η.arr_idT, Ob.map_id,
+  rw [v.cutDefect_eq h (A := A) (B := A) ⟨rfl, rfl⟩, W.η.arr_idT, Ob.map_id,
     v.redArr_id, Ob.map_id,
     inf_of_le_left a.le, inf_of_le_left (a.spec_le p)]
 
@@ -6601,8 +6644,12 @@ theorem defect_eq_ker :
     v.defect h f = W.charge (v.redArr h f).ker - W.charge (v.spec h A (W.η.arr f).ker) := by
   rw [← v.cutDefect_full_bot p hf a b, v.cutDefect_eq_inf p hf (a.dom_full v) (b.dom_bot v),
     v.spec_full p a, v.spec_bot p b, Arr.comap_bot, Arr.comap_bot,
-    inf_of_le_right (Arr.ker_le_full _),
-    inf_of_le_right (Arr.comap_le_full _ _)]
+    inf_of_le_right (show (v.redArr h f).ker ≤ (v.red h A).full from by
+      have hker := Arr.ker_le_full (v.redArr h f)
+      rwa [(v.redArr_on h hf).src] at hker),
+    inf_of_le_right (show (W.η.arr f).ker ≤ (W.η.ob A).full from by
+      have hker := Arr.ker_le_full (W.η.arr f)
+      rwa [W.η.src_arr, hf.src] at hker)]
 
 theorem defect_of_eta_mono (m : (W.η.arr f).Mono) :
     v.defect h f = W.charge (v.redArr h f).ker := by
@@ -6644,6 +6691,53 @@ theorem cutLoss_eq_sub {X Y : W.G.Cut}
         W.charge (f.map (W.sat A X) ⊔ W.sat B Y) := by sorry
 
 end Conjectures.Bsd.SeedC03.Coh
+
+/-! ### Source: `C03/Loc/Coprime.lean` -/
+
+namespace Conjectures.Bsd.SeedC03.Coh.Place
+open Sheet Sheet.Arr Sheet.Ob Cut
+set_option linter.unusedSectionVars false
+variable {W : Coh} [W.Strict] {v w : W.Place}
+  {A B : W.C.Ob} {U : W.C.Cut} {h k : ℝ}
+namespace Coprime
+@[symm] theorem symm (c : v.Coprime w) : w.Coprime v := by
+  intro _ _ p q
+  rw [sup_comm, c q p]
+
+theorem sup_mul (c : v.Coprime w) (p : 0 ≤ h) (q : 0 ≤ k) (U : W.C.Cut) :
+    v.power h 1 * U ⊔ w.power k 1 * U = U := by
+  rw [← sup_mul_cut, c p q, full_one, one_mul]
+
+theorem sup (c : v.Coprime w) (p : 0 ≤ h) (q : 0 ≤ k) (A : W.C.Ob) :
+    v.power h A ⊔ w.power k A = A.full := by
+  rw [← power_one_mul, ← power_one_mul w, c.sup_mul p q]
+
+theorem crt (c : v.Coprime w) (p : 0 ≤ h) (q : 0 ≤ k) (u : U ≤ A.full) :
+    U ⊓ (v.reduce h A).ker ⊔ U ⊓ (w.reduce k A).ker = U := by
+  rw [ker_reduce, ker_reduce, ← power_one_mul, ← power_one_mul w]
+  refine le_antisymm (sup_le inf_le_left inf_le_left) ((c.sup_mul p q U).symm.trans_le ?_)
+  exact sup_le_sup
+    (le_inf (v.power_one_mul_le ..) (mul_le_mul_right u _))
+    (le_inf (w.power_one_mul_le ..) (mul_le_mul_right u _))
+
+theorem eq_zero (c : v.Coprime w) (a : v.Local A) (b : w.Local A) : A = 0 := by
+  obtain ⟨h, a⟩ := a
+  obtain ⟨k, b⟩ := b
+  rw [← Ob.full_eq_bot, ← c.sup a.nonneg b.nonneg, a.power, b.power, sup_idem]
+
+theorem ne (c : v.Coprime w) : v ≠ w := by
+  rintro rfl
+  have a := v.local_red (show (0:ℝ) ≤ 1 by norm_num) 1
+  have d := v.d_red (h := 1) (by norm_num) W.bundle_one
+  rw [c.eq_zero a a, W.d_zero, W.r_one, mul_one, mul_one] at d
+  exact v.pos.ne d
+
+end Coprime
+end Conjectures.Bsd.SeedC03.Coh.Place
+
+/- (Moved before `Loc/Loss/Sum`: Sum uses `Coprime.crt`, which
+was declared after its use in run 51627179755, so dot notation
+unfolded `Coprime` to a Pi type and failed.) -/
 
 /-! ### Source: `C03/Loc/Loss/Sum.lean` -/
 
@@ -6742,48 +6836,6 @@ theorem summable_totalCutDefect : Summable (fun i => (v i).totalCutDefect f X Y)
 end
 end Conjectures.Bsd.SeedC03.Coh
 
-/-! ### Source: `C03/Loc/Coprime.lean` -/
-
-namespace Conjectures.Bsd.SeedC03.Coh.Place
-open Sheet Sheet.Arr Sheet.Ob Cut
-set_option linter.unusedSectionVars false
-variable {W : Coh} [W.Strict] {v w : W.Place}
-  {A B : W.C.Ob} {U : W.C.Cut} {h k : ℝ}
-namespace Coprime
-@[symm] theorem symm (c : v.Coprime w) : w.Coprime v := by
-  intro _ _ p q
-  rw [sup_comm, c q p]
-
-theorem sup_mul (c : v.Coprime w) (p : 0 ≤ h) (q : 0 ≤ k) (U : W.C.Cut) :
-    v.power h 1 * U ⊔ w.power k 1 * U = U := by
-  rw [← sup_mul_cut, c p q, full_one, one_mul]
-
-theorem sup (c : v.Coprime w) (p : 0 ≤ h) (q : 0 ≤ k) (A : W.C.Ob) :
-    v.power h A ⊔ w.power k A = A.full := by
-  rw [← power_one_mul, ← power_one_mul w, c.sup_mul p q]
-
-theorem crt (c : v.Coprime w) (p : 0 ≤ h) (q : 0 ≤ k) (u : U ≤ A.full) :
-    U ⊓ (v.reduce h A).ker ⊔ U ⊓ (w.reduce k A).ker = U := by
-  rw [ker_reduce, ker_reduce, ← power_one_mul, ← power_one_mul w]
-  refine le_antisymm (sup_le inf_le_left inf_le_left) ((c.sup_mul p q U).symm.trans_le ?_)
-  exact sup_le_sup
-    (le_inf (v.power_one_mul_le ..) (mul_le_mul_right u _))
-    (le_inf (w.power_one_mul_le ..) (mul_le_mul_right u _))
-
-theorem eq_zero (c : v.Coprime w) (a : v.Local A) (b : w.Local A) : A = 0 := by
-  obtain ⟨h, a⟩ := a
-  obtain ⟨k, b⟩ := b
-  rw [← Ob.full_eq_bot, ← c.sup a.nonneg b.nonneg, a.power, b.power, sup_idem]
-
-theorem ne (c : v.Coprime w) : v ≠ w := by
-  rintro rfl
-  have a := v.local_red (show (0:ℝ) ≤ 1 by norm_num) 1
-  have d := v.d_red (h := 1) (by norm_num) W.bundle_one
-  rw [c.eq_zero a a, W.d_zero, W.r_one, mul_one, mul_one] at d
-  exact v.pos.ne d
-
-end Coprime
-end Conjectures.Bsd.SeedC03.Coh.Place
 
 end
 
@@ -6897,6 +6949,8 @@ class, `RFlag.line`, `RFlag.flagMod_line`, `Place.flagMod_indic`,
 -/
 
 open Conjectures.Bsd.SeedC03
+open Conjectures.Bsd.SeedC03.HeckeWeil.AR
+open Conjectures.Bsd.SeedC03.ShaFiniteness
 open Filter Topology
 
 namespace Conjectures.Bsd.SeedC03
@@ -6946,8 +7000,8 @@ lemma exists_Ioc {t : ℝ} (hlo : g.lo < t) (hhi : t ≤ g.hi) :
   have hmpos : 0 < m := by
     rcases Nat.eq_zero_or_pos m with h | h
     · exfalso
-      subst h
-      rw [Fin.mk_zero] at htm
+      have h0 : (⟨m, hmn⟩ : Fin (g.n + 1)) = 0 := Fin.ext h
+      rw [h0] at htm
       exact not_le.mpr hlo htm
     · exact h
   refine ⟨⟨m - 1, by omega⟩, ?_, ?_⟩
@@ -7021,7 +7075,7 @@ lemma gap (h : g.Supports x) (i : Fin g.n) {t : ℝ}
       by_contra hc
       push_neg at hc
       have : i.succ ≤ j := hc
-      exact not_le.mpr (g.strictMono this) (le_of_lt hlt)
+      exact not_le.mpr hlt (g.strictMono.monotone this)
     exact not_le.mpr lo (hj.trans (g.strictMono.monotone hji))
   · intro hj
     exact hi.trans hj
@@ -7030,7 +7084,7 @@ lemma gap (h : g.Supports x) (i : Fin g.n) {t : ℝ}
 lemma hi (h : g.Supports x) {t : ℝ} (ht : g.hi < t) :
     x.atCut t = ⊥ := by
   have hle := (Sheet.le_iff_atCut.mp h.cap.2) t
-  rw [atCut_anchor, if_neg (not_le.mpr ht)] at hle
+  rw [Sheet.atCut_anchor, if_neg (not_le.mpr ht)] at hle
   exact le_antisymm hle bot_le
 
 /-- Scaling a supported flag (source `Slope/Grid.lean`, `Supports.scale`;
@@ -7040,7 +7094,7 @@ lemma scale (h : g.Supports x) {c : ℝ} (hc : 0 < c) :
   cap := h.cap.dil hc.le
   eq := by
     intro s t heq
-    rw [atCut_dil hc, atCut_dil hc]
+    rw [Sheet.atCut_dil hc, Sheet.atCut_dil hc]
     apply h.eq
     intro i
     have := heq i
@@ -7064,16 +7118,16 @@ end Levels
 
 /-- GAP (source ShaFiniteness/Flags): a simple flag is supported on
 some grid.  Needs the seed `Simple` definition and flag boundedness. -/
-lemma Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag} (hx : Simple x) :
+lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag} (hx : Simple x) :
     ∃ g : Levels, g.Supports x := by
   sorry
 
 /-- Refining the grid to prescribed endpoints (source `Slope/Grid.lean`,
 `Simple.levels_cap`, adapted to `atCut` and the `Supports` structure). -/
-lemma Simple.levels_cap {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
+lemma ShaFiniteness.Simple.levels_cap {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     (hx : Simple x) {a b : ℝ} (hab : a ≤ b) (h : InCap a b x) :
     ∃ g : Levels, g.lo = a ∧ g.hi = b ∧ g.Supports x := by
-  obtain ⟨g, hg⟩ := hx.levels
+  obtain ⟨g, hg⟩ := ShaFiniteness.Simple.levels hx
   let S := insert a (insert b (Set.range (⇑g) ∩ Set.Icc a b))
   have sub : S ⊆ Set.Icc a b :=
     Set.insert_subset_iff.mpr ⟨Set.left_mem_Icc.mpr hab,
@@ -7104,11 +7158,11 @@ lemma Simple.levels_cap {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     swap
     · have e1 : x.atCut s = ⊥ := by
         have hle := (Sheet.le_iff_atCut.mp h.2) s
-        rw [atCut_anchor, if_neg (not_le.mpr (not_le.mp lb))] at hle
+        rw [Sheet.atCut_anchor, if_neg (not_le.mpr (not_le.mp lb))] at hle
         exact le_antisymm hle bot_le
       have e2 : x.atCut t = ⊥ := by
         have hle := (Sheet.le_iff_atCut.mp h.2) t
-        rw [atCut_anchor,
+        rw [Sheet.atCut_anchor,
           if_neg (not_le.mpr (not_le.mp (mt high.mpr lb)))] at hle
         exact le_antisymm hle bot_le
       rw [e1, e2]
@@ -7127,20 +7181,14 @@ lemma Simple.levels_cap {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
 open Sheet
 
 /-- Source `Slope/RFlag.lean:13` (outside `Coh` so the name is
-`Sheet.Ob.mul_le_tensorFlag`).  GAP: `inf_le_cut_cadd` (source
-ShaFiniteness/Flags/CutAdd) is not exported by the seed (log: unknown
-identifier), so it is stated here with `sorry`. -/
-lemma inf_le_cut_cadd {C : Sheet} [C.Tensor] [C.Rectangle] [C.Length]
-    [C.ProductLength] [C.Complete] {X : C.Ob} (x y : X.Flag) (s t : ℝ) :
-    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) := by
-  sorry
-
+`Sheet.Ob.mul_le_tensorFlag`).  Uses `Sheet.inf_le_cut_cadd` from
+port-support (flags implicit, `s t` explicit). -/
 theorem Sheet.Ob.mul_le_tensorFlag {C : Sheet} [C.Tensor] [C.Rectangle] [C.Length]
     [C.ProductLength] [C.Complete] (X Y : C.Ob) (x : X.Flag) (y : Y.Flag) (s t : ℝ) :
     x.atCut s * y.atCut t ≤ (X.tensorFlag Y x y).atCut (s+t) := by
   have h : (X.lFlag Y x).atCut s ⊓ (X.rFlag Y y).atCut t ≤
       (X.tensorFlag Y x y).atCut (s+t) :=
-    inf_le_cut_cadd (X.lFlag Y x) (X.rFlag Y y) s t
+    Sheet.inf_le_cut_cadd s t
   rw [Ob.atCut_lFlag, Ob.atCut_rFlag] at h
   apply le_trans _ h
   exact le_inf (mul_le_mul' le_rfl (y.atCut_le _)) (mul_le_mul' (x.atCut_le _) le_rfl)
@@ -7174,73 +7222,11 @@ def Place.flagMod (v : W.Place) (A : W.C.Ob) (x : X.Flag) : W.C.Ob :=
     ∀ ⦃l s : ℝ⦄, anchor l ≤ x → l ≤ s →
       W.Below (v.latticeOf l s A (v.winSpec l s A (x.atCut s))) B
 
-/-! ## Seed gaps (source lemmas not exported; `sorry` bodies)
-
-The seed exports definitions only, so the following source lemmas
-(`Coh/Domain.lean`, `Coh/Forms.lean`, `Coh/Saturation.lean`,
-`Coh/Basic.lean`) do not exist in the environment (LeanCompiler log:
-invalid field `rational`/`comp`/`meet_left`, unknown `sat_full`).
-They are stated here with the source signatures so downstream names
-resolve; each `sorry` is a genuine gap to port, not a proof. -/
-
-section SeedGaps
-variable {A B C : W.C.Ob} {f g : W.G.Arr}
-
-theorem Integral.rational (h : W.Integral A B f) : W.Rational A B f := by
-  sorry
-
-theorem Rational.comp (h : W.Rational B C f) (k : W.Rational A B g) :
-    W.Rational A C (f ⊚ g) := by
-  sorry
-
-theorem Comm.meet_left [W.Strict] (h : W.Comm A B) :
-    W.Below (W.meet A B) A := by
-  sorry
-
-theorem Comm.meet_right [W.Strict] (h : W.Comm A B) :
-    W.Below (W.meet A B) B := by
-  sorry
-
-theorem sat_full (A : W.C.Ob) : W.sat A (W.η.ob A).full = A.full := by
-  sorry
-
-theorem charge_full (A : W.C.Ob) : W.charge A.full = W.d A := by
-  sorry
-
-end SeedGaps
-
-/-! ## Comm basics (source `Coh/Forms.lean`, excerpts) -/
-
-section CommBasics
-
-variable {A B C : W.C.Ob} {X' : W.G.Cut}
-
-theorem Comm.eta (h : W.Comm A B) : W.η.ob A = W.η.ob B := h.on.tgt
-
-theorem Comm.r (h : W.Comm A B) : W.r A = W.r B := by rw [Coh.r, Coh.r, h.eta]
-
-/-- Source `Coh/Saturation.lean:300`. -/
-@[simp] theorem deg_full (A : W.C.Ob) : W.deg A (W.η.ob A).full = W.d A := by
-  rw [deg, sat_full, charge_full]
-
-variable [W.Strict]
-
-theorem Below.comm (h : W.Below A B) : W.Comm A B := ⟨h.toIntegral.rational⟩
-
-theorem Bundle.comm (a : W.Bundle A) : W.Comm A A := by
-  -- GAP: source `a.below.comm`; `Bundle.below` is not exported by the
-  -- seed (log: invalid field notation on `a : W.Bundle A`).
-  sorry
-
-theorem Comm.trans (h : W.Comm A B) (k : W.Comm B C) : W.Comm A C := by
-  have r := k.toRational.comp h.toRational
-  rw [Arr.id_comp h.on.tgt] at r
-  exact ⟨r⟩
-
-theorem Comm.reg_iff (h : W.Comm A B) : W.Reg A X' ↔ W.Reg B X' :=
-  h.meet_left.reg_iff.symm.trans h.meet_right.reg_iff
-
-end CommBasics
+-- `Coh.Integral.rational`, `Coh.Rational.comp`, `Coh.Comm.meet_left/right`,
+-- `Coh.sat_full`, `Coh.charge_full`, `Coh.Comm.eta/r/trans/reg_iff`,
+-- `Coh.deg_full`, `Coh.Below.comm`, `Coh.Bundle.comm` are provided by
+-- port-support; the duplicate copies formerly here were deleted
+-- (run 51627179755: already declared).
 
 /-! ## Rational flags (source `Slope/RFlag.lean`) -/
 
@@ -7331,11 +7317,8 @@ lemma Comm.rFlag (c : W.Comm A B) (h : W.RFlag A x) : W.RFlag B x where
 
 /-! ## Modification by a rational flag (source `Slope/FlagMod.lean`) -/
 
-/-- Specialization as a lattice in the chosen window
-(source `Loc/PanelDefs.lean`; delete if the seed/port-law provides it). -/
-noncomputable def Place.panel (v : W.Place) (l u : ℝ)
-    (A : W.C.Ob) (X : W.G.Cut) : W.C.Ob :=
-  v.latticeOf l u A (v.winSpec l u A X)
+-- `Coh.Place.panel` is provided by port-support (same definition);
+-- the duplicate copy formerly here was deleted (already declared).
 
 -- (variables {W} [W.Strict] [W.Metric] {X} {A} already in scope)
 
@@ -7442,7 +7425,7 @@ private lemma contains_base {t : ℝ} (le : g.lo ≤ t) :
   rcases le_or_gt t g.hi with ht' | ht'
   · obtain ⟨i,lo,hi⟩ := g.exists_Ioc ht ht'
     have eq : x.atCut t = x.atCut (g i.succ) :=
-      congrArg Subtype.val (h.supports.gap i lo hi)
+      h.supports.gap i lo hi
     rw [eq]
     exact (((h.dom _).panel_upper le hi).trans (h.generated _)).trans
       (h.mono (Fin.le_last _))
@@ -7501,24 +7484,24 @@ variable (h : W.RFlag A x) (v : W.Place) {l u : ℝ}
 include h
 
 lemma bound (le : l ≤ u) (cap : InCap l u x) : v.Bound l u A (v.flagMod A x) := by
-  obtain ⟨g,rfl,rfl,hg⟩ := h.simple.levels_cap le cap
+  obtain ⟨g,rfl,rfl,hg⟩ := ShaFiniteness.Simple.levels_cap h.simple le cap
   obtain ⟨B,b⟩ := v.builds_exists h hg
   rw [← b.last]
   exact b.bound _
 
 lemma lattice : v.Lat A (v.flagMod A x) := by
-  obtain ⟨g,hg⟩ := h.simple.levels
+  obtain ⟨g,hg⟩ := ShaFiniteness.Simple.levels h.simple
   exact (h.bound v g.lo_le_hi hg.cap).lat
 
 lemma d : W.d (v.flagMod A x) = W.d A + v.weight * len x := by
-  obtain ⟨g,hg⟩ := h.simple.levels
+  obtain ⟨g,hg⟩ := ShaFiniteness.Simple.levels h.simple
   obtain ⟨B,b⟩ := v.builds_exists h hg
   rw [← b.last]
   exact b.d_last
 
 lemma contains (lo : anchor l ≤ x) {t : ℝ} (le : l ≤ t) :
     W.Below (v.panel l t A (x.atCut t)) (v.flagMod A x) := by
-  obtain ⟨g,hg⟩ := h.simple.levels
+  obtain ⟨g,hg⟩ := ShaFiniteness.Simple.levels h.simple
   obtain ⟨B,b⟩ := v.builds_exists h hg
   rw [← b.last]
   exact b.contains lo le
@@ -7528,7 +7511,7 @@ lemma join_closure (le : l ≤ u) (cap : InCap l u x)
     (gen : ∀ t, l ≤ t → t ≤ u → P (v.panel l t A (x.atCut t)))
     (join : ∀ ⦃C D⦄, W.Comm C D → P C → P D → P (W.join C D)) :
     P (v.flagMod A x) := by
-  obtain ⟨g,rfl,rfl,hg⟩ := h.simple.levels_cap le cap
+  obtain ⟨g,rfl,rfl,hg⟩ := ShaFiniteness.Simple.levels_cap h.simple le cap
   obtain ⟨B,b⟩ := v.builds_exists h hg
   rw [← b.last]
   exact b.join_closure P (fun i => gen _ (g.lo_le i) (g.le_hi i)) join _
@@ -7573,8 +7556,8 @@ omit [W.Strict] in
 lemma rk : X.rk = W.r A := by rw [← h.eta]; rfl
 
 lemma score_shift (t : ℝ) :
-    v.flagMod A (shift x t) = v.shift t (v.flagMod A x) := by
-  obtain ⟨g,hg⟩ := h.simple.levels
+    v.flagMod A (ShaFiniteness.shift x t) = v.shift t (v.flagMod A x) := by
+  obtain ⟨g,hg⟩ := ShaFiniteness.Simple.levels h.simple
   symm
   refine Below.eq_of_d ?_ ?_
   · refine h.join_closure v g.lo_le_hi hg.cap
@@ -7593,8 +7576,8 @@ include k
 
 omit [W.Strict] in
 private lemma caps : ∃ l u, l ≤ u ∧ InCap l u x ∧ InCap l u y := by
-  obtain ⟨g,hg⟩ := h.simple.levels
-  obtain ⟨g',hg'⟩ := k.simple.levels
+  obtain ⟨g,hg⟩ := ShaFiniteness.Simple.levels h.simple
+  obtain ⟨g',hg'⟩ := ShaFiniteness.Simple.levels k.simple
   exact ⟨_, _, (min_le_left ..).trans (g.lo_le_hi.trans (le_max_left ..)),
     hg.cap.mono (min_le_left ..) (le_max_left ..),
     hg'.cap.mono (min_le_right ..) (le_max_right ..)⟩
@@ -7755,7 +7738,7 @@ lemma excess_bound (h : W.RFlag A x) (u : W.Reg A U)
 
 lemma excess_nonneg (h : W.RFlag A x) (u : W.Reg A U) :
     0 ≤ v.excess A x U := by
-  obtain ⟨_,hg⟩ := h.simple.levels
+  obtain ⟨_,hg⟩ := ShaFiniteness.Simple.levels h.simple
   exact (v.excess_bound h u hg).1
 
 lemma excess_scale (h : W.RFlag A x) (u : W.Reg A U)
@@ -7764,13 +7747,16 @@ lemma excess_scale (h : W.RFlag A x) (u : W.Reg A U)
       ∑ i : Fin g.n, v.totalCutDefect A.id U (x.atCut (g i.succ)) := by
   refine (v.excess_bound (h.dil hc.le) u (hg.scale hc)).2.trans_eq ?_
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [atCut_dil hc, Levels.scale_val, mul_div_cancel_left₀ _ hc.ne']
+  rw [atCut_dil hc]
+  have hscale : (g.scale hc).val i.succ / c = g.val i.succ :=
+    mul_div_cancel_left₀ _ hc.ne'
+  rw [hscale]
 
 lemma excess_fresh (h : W.RFlag A x) (u : W.Reg A U)
     {v : ℕ → W.Place} (fresh : Pairwise fun i j => (v i).Coprime (v j))
     {c : ℕ → ℝ} (hc : ∀ i, 0 < c i) :
     Tendsto (fun i => (v i).excess A (dil (c i) x) U) atTop (𝓝 0) := by
-  obtain ⟨g,hg⟩ := h.simple.levels
+  obtain ⟨g,hg⟩ := ShaFiniteness.Simple.levels h.simple
   refine squeeze_zero (fun i => (v i).excess_nonneg (h.dil (hc i).le) u)
     (fun i => (v i).excess_scale h u hg (hc i)) ?_
   have hs (t : ℝ) := (summable_totalCutDefect v fresh (f := A.id)
@@ -7826,6 +7812,8 @@ end Conjectures.Bsd.SeedC03
 
 
 open Conjectures.Bsd.SeedC03
+open Conjectures.Bsd.SeedC03.HeckeWeil.AR
+open Conjectures.Bsd.SeedC03.ShaFiniteness
 open Filter Topology
 
 /-!
@@ -8014,6 +8002,31 @@ there.  No gaps beyond the interfaces listed.
 
 noncomputable section
 
+-- GAP: `T2Space SLaw` / `ContinuousMul SLaw` (source `LawTopology.lean`)
+-- are not in the seed/port-law; needed by `mul_ext`/`tensor_fresh`.
+instance : T2Space SLaw := sorry
+instance : ContinuousMul SLaw := sorry
+
+/-- Extensionality for `Deg` (no `Deg.ext` in the seed). -/
+theorem Conjectures.Bsd.SeedC03.Deg.ext_aux {L V : Type*}
+    {d e : Deg L V} (hreg : ∀ x, d.Reg x ↔ e.Reg x)
+    (hdeg : ∀ x, d.deg x = e.deg x) : d = e := by
+  cases d with
+  | mk r1 d1 =>
+    cases e with
+    | mk r2 d2 =>
+      have hr : r1 = r2 := funext fun x => propext (hreg x)
+      have hd : d1 = d2 := funext hdeg
+      rw [hr, hd]
+
+-- GAP: source `Deg.FullOn.continuous_slope_tilt` (`Slope/Tilt.lean`);
+-- port-law only has the conditional `continuous_slope_of_fullOnAux`.
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.continuous_slope_tilt
+    {C : Sheet} [C.Length] [C.Complete] {D : Deg C.Cut ℝ} {U : C.Cut}
+    (h : D.FullOn U) {ι : Type*} [Fintype ι] :
+    Continuous (fun x : ι → U.Flag => (D.tilt x).slope) := by
+  sorry
+
 namespace Conjectures.Bsd.SeedC03.Heat
 
 /-! ## One annealing step (source: `Heat.Step`, `Heat.midpoint`, `Heat.step`) -/
@@ -8030,7 +8043,7 @@ structure Step (δ : ℝ) (a : SLaw) (b : ℕ → SLaw) : Prop where
 private lemma midpoint (a : SLaw) (t δ : ℝ) :
     a.call (t - δ) + a.call (t + δ) ≤
       a.call t + (a.call (t - 2 * δ) + a.call (t + 2 * δ)) / 2 := by
-  have m (s : ℝ) := a.call_convex.2 (Set.mem_univ t) (Set.mem_univ s)
+  have m (s : ℝ) := (PortLawAux.call_convexAux a).2 (Set.mem_univ t) (Set.mem_univ s)
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
   simp only [smul_eq_mul] at m
   have x := m (t - 2 * δ)
@@ -8039,8 +8052,7 @@ private lemma midpoint (a : SLaw) (t δ : ℝ) :
   rw [show 1 / 2 * t + 1 / 2 * (t + 2 * δ) = t + δ by ring] at y
   linear_combination x + y
 
-theorem step {L : Type*} [ValLat L] [OrderBot L] [LenZero L] [MetricSpace L]
-    [DistRank L] [IicComplete L]
+theorem step {L : Type*} [ValLat L] [OrderBot L] [MetricSpace L]
     {u : L} {D : Deg L ℝ} {E : ℕ → Deg L ℝ}
     (hd : D.FullOn u) (he : ∀ i, (E i).FullOn u)
     (reg : ∀ i x, (E i).Reg x ↔ D.Reg x)
@@ -8048,7 +8060,8 @@ theorem step {L : Type*} [ValLat L] [OrderBot L] [LenZero L] [MetricSpace L]
     (g : ℕ → L → ℝ) (diff : ∀ i x, D.Reg x → (E i).deg x - D.deg x = g i x)
     (nn : ∀ i x, D.Reg x → 0 ≤ g i x)
     {δ : ℝ} (lip : ∀ i x y, D.Reg x → D.Reg y → |g i x - g i y| ≤ δ * dist x y)
-    (fresh : ∀ x, D.Reg x → Tendsto (fun i => g i x) atTop (𝓝 0)) :
+    (fresh : ∀ x, D.Reg x → Tendsto (fun i => g i x) atTop (𝓝 0))
+    (hdist : ∀ x y : L, dist x y = len (x ⊔ y) - len (x ⊓ y)) :
     Step δ D.slope (fun i => (E i).slope) where
   mass i := by rw [(he i).mass, hd.mass]
   moment i := by rw [(he i).moment, hd.moment, top]
@@ -8066,7 +8079,7 @@ theorem step {L : Type*} [ValLat L] [OrderBot L] [LenZero L] [MetricSpace L]
     intro y hy
     have y' := (reg i y).mp hy
     have l := (abs_le.mp (lip i x y hx.1 y')).1
-    rw [DistRank.eq, d1_eq_sub] at l
+    rw [hdist] at l
     have v := hd.score_supermod hx.1 y' t
     rw [hx.2] at v
     have m := midpoint D.slope t δ
@@ -8165,7 +8178,7 @@ private lemma error (t : ℝ) {ε : ℝ} (he : 0 < ε) :
       field_simp
       linear_combination sq_nonneg (2 * ε - a.mass * |s - t|)
     rw [sq_abs] at g
-    linear_combination g + (abs_le.mp (a.call_lip s t)).2
+    linear_combination g + (abs_le.mp (PortLawAux.call_lipAux a s t)).2
   refine ⟨4 * M * C ^ 2 + 1, ?_⟩
   intro N hn
   filter_upwards [p.quadratic hn h le_rfl t] with l hl
@@ -8175,7 +8188,7 @@ private lemma error (t : ℝ) {ε : ℝ} (he : 0 < ε) :
   ring
 
 theorem limit : Tendsto (fun l : List ℕ => f l.length l) schedule (𝓝 a) := by
-  refine SLaw.tendsto_of_call (tendsto_const_nhds.congr' ?_)
+  refine PortLawAux.tendsto_of_callAux (tendsto_const_nhds.congr' ?_)
     (tendsto_const_nhds.congr' ?_) ?_
   · exact schedule_length_pos.mono fun _ hp => (p.invariant hp le_rfl).1.symm
   · exact schedule_length_pos.mono fun _ hp => (p.invariant hp le_rfl).2.1.symm
@@ -8205,6 +8218,8 @@ open Sheet
 
 variable {W : Coh} [W.Strict] [W.Metric] {A B : W.C.Ob} {X Y : W.G.Ob}
     {x : X.Flag} {y : Y.Flag}
+
+-- `Coh.Comm.rFlag` is provided by port-flag; duplicate deleted here.
 
 /-! ## Anneal: simulating a tilt by lattice modifications -/
 
@@ -8276,9 +8291,10 @@ lemma start (h : 0 < N) : atStep z N 0 A = (W.D A).tilt z := by
 omit [W.Strict] in
 lemma final_step :
     atStep z N N A = (W.D A).tilt (fun i : Fin n => z i.succ) := by
-  ext U
-  · rfl
-  · rw [atStep, Deg.deg_tilt, Deg.deg_tilt, Fin.sum_univ_succ]
+  apply Deg.ext_aux
+  · intro U; rfl
+  · intro U
+    rw [atStep, Deg.deg_tilt, Deg.deg_tilt, Fin.sum_univ_succ]
     simp [residual, frac]
 
 omit [W.Strict] [W.Metric] in
@@ -8324,7 +8340,7 @@ lemma move_step (h : W.RFlag A (z 0)) {l u : ℝ} (le : l ≤ u)
   refine Heat.step (valid _ _ h) (fun i => valid _ _ ((c i).rFlag h))
     (fun i _ => (c i).reg_iff.symm) ?_
     (fun i => (v i).excess A (dil (scale (v i) N) (z 0)))
-    (fun i U _ => diff z (v i) lt U) ?_ ?_ ?_
+    (fun i U _ => diff z (v i) lt U) ?_ ?_ ?_ ?_
   · intro i
     rw [← sub_eq_zero, diff z (v i) lt, excess_full (hd i)]
   · exact fun i _ r => (v i).excess_nonneg (hd i) r
@@ -8340,13 +8356,15 @@ lemma move_step (h : W.RFlag A (z 0)) {l u : ℝ} (le : l ≤ u)
       have : 0 < N := by omega
       unfold scale
       positivity
+  · intro x y
+    rw [Cut.dist_eq, d1_eq_sub]
 
 theorem limit (h : W.RFlag A (z 0)) :
     Tendsto (fun l : List ℕ =>
       ((W.D (walk A (z 0) v l.length l)).tilt
         (fun i : Fin n => z i.succ)).slope)
       Heat.schedule (𝓝 ((W.D A).tilt z).slope) := by
-  obtain ⟨g, hg⟩ := h.simple.levels
+  obtain ⟨g, hg⟩ := ShaFiniteness.Simple.levels h.simple
   have p : Heat.Proc ((W.D A).tilt z).slope
       (fun N l => (atStep z N l.length (walk A (z 0) v N l)).slope)
       (g.hi - g.lo) := by
@@ -8363,6 +8381,11 @@ end Anneal
 /-! ## TiltCompat.of_dense (source: `TiltCompat.lean`) -/
 
 namespace Bundle
+
+-- GAP: source `Coh.Bundle.fullOn` (`Coh/CohLaw.lean`); port-law only has
+-- the conditional `PortLawAux.bundle_fullOnAux`.
+theorem fullOn (ha : W.Bundle A) : (W.D A).FullOn (W.η.ob A).full := by
+  sorry
 
 theorem fullOn' (ha : W.Bundle A) (he : W.η.ob A = X) :
     (W.D A).FullOn X.full :=
