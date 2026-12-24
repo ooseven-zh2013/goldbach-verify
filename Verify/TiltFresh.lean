@@ -1005,6 +1005,25 @@ before `Tor.d_shift`; `up_spec` drops the spurious `Ne.symm` and
 pins `charge_lt`'s object to `shift (h-k) (red h A)` with
 `← up_on.src` conversions; `sum_gap_map_le` uses
 `Sheet.Arr.map_ker`. No new sorries (still 5).
+
+Round 13 (LeanCompiler run 51649062112, merged law590+support+
+flag+anneal, 11 errors all in support merged lines 4204-9048;
+static fixes only, NOT compile-verified): (1) `Via.isFil_cutMap`
+tail: unqualified `len_bot` resolved to a lemma whose `len ⊥`
+pattern matches neither sheet; use `Cut.len_bot (C := D)` and
+`Cut.len_bot (C := C)` (the two `⊥`s live in different sheets,
+so one rewrite cannot clear both). (2) `Via.cut`: `assemble _`
+in the `show`s left the flag type a metavariable (`Obj ?m`
+expected, `.1` projection invalid); pin `assemble V.Flag`
+(source `assemble (F L) u`). (3) `Cut.gap_mul_right/left`
+carried the section `[C.Length]`/`[C.Complete]` (linter: unused,
+overlapping), so `Cut.dist_mul_right/left` (no `Complete`, as in
+source `Cat/Length/Product.lean`, and as `Visible.mul` needs)
+could not synthesize `C.Complete`; `omit [C.Length] [C.Complete]`
+on both `gap_mul` lemmas. (4) `Place.shiftArr_comp` was missing
+from the port; added from source `C03/Loc/Shift.lean`
+(`Arr.id_mul_comp _ e`), closing `up_down`'s rewrite chain.
+No new sorries (still 5).
 -/
 
 open Conjectures.Bsd.SeedC03
@@ -4201,7 +4220,8 @@ theorem isFil_cutMap (x : U.Flag) :
       have := mul_le_mul_of_nonneg_left hg h1
       linarith [this]
     · have hg := h.gap_f hA bot_le
-      rw [h.bot, gap_eq, gap_eq, inf_bot_eq, inf_bot_eq, len_bot,
+      rw [h.bot, gap_eq, gap_eq, inf_bot_eq, inf_bot_eq,
+        Cut.len_bot (C := D), Cut.len_bot (C := C),
         sub_zero, sub_zero] at hg
       show ‖(1 + |t|) * (len (f (x.atCut t)) - 0)‖ ≤
         c * |(1 + |t|) * (len (x.atCut t) - 0)|
@@ -4212,20 +4232,20 @@ theorem isFil_cutMap (x : U.Flag) :
       linarith [this]
 
 theorem cut (x : U.Flag) (t : ℝ) : (F x).atCut t = f (x.atCut t) := by
-  have e : F x = assemble _ fun s =>
+  have e : F x = assemble V.Flag fun s =>
       h.cutMap (Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut x s) := by
     rw [h.eq]
     apply Cut.ofCuts_eq
     intro s
     show f (x.atCut s) =
       (Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut
-        (assemble _ fun s =>
+        (assemble V.Flag fun s =>
           h.cutMap (Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut x s)) s).1
     rw [cut_assemble (h.isFil_cutMap x)]
     rfl
   rw [e]
   show (Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut
-      (assemble _ fun s =>
+      (assemble V.Flag fun s =>
         h.cutMap (Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut x s)) t).1 =
     f (x.atCut t)
   rw [cut_assemble (h.isFil_cutMap x)]
@@ -4292,6 +4312,7 @@ theorem len_map (x : U.Flag) : len (F x) = c * len x := by sorry
 
 end ViaGrade
 
+omit [C.Length] [C.Complete] in
 theorem Cut.gap_mul_right [C.Tensor] [C.Rectangle] [C.Length]
     [C.ProductLength] {X Y : C.Ob} {U V W : C.Cut}
     (hu : U ≤ X.full) (hv : V ≤ X.full) (hw : W ≤ Y.full) :
@@ -4299,6 +4320,7 @@ theorem Cut.gap_mul_right [C.Tensor] [C.Rectangle] [C.Length]
   rw [gap_eq_sup, ← Cut.sup_mul_cut, Cut.len_mul (sup_le hu hv) hw,
     Cut.len_mul hv hw, gap_eq_sup, sub_mul]
 
+omit [C.Length] [C.Complete] in
 theorem Cut.gap_mul_left [C.Tensor] [C.Rectangle] [C.Length]
     [C.ProductLength] {X Y : C.Ob} {U V W : C.Cut}
     (hu : U ≤ X.full) (hv : V ≤ Y.full) (hw : W ≤ Y.full) :
@@ -8171,6 +8193,10 @@ theorem shiftArr_add (f) :
 @[simp] theorem shiftArr_neg_shift (f) :
     v.shiftArr (-t) (v.shiftArr t f) = f := by
   rw [← shiftArr_add, neg_add_cancel, shiftArr_zero]
+
+theorem shiftArr_comp (e : f.tgt = g.src) :
+    v.shiftArr t (g ⊚ f) = v.shiftArr t g ⊚ v.shiftArr t f :=
+  Arr.id_mul_comp _ e
 
 @[simp] theorem shiftCut_zero (U) : v.shiftCut 0 U = U := by
   rw [shiftCut, v.zero, full_one, one_mul]
