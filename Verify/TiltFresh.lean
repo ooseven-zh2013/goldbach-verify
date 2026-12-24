@@ -2273,7 +2273,7 @@ theorem Arr.iso_into {f i : C.Arr} (a : f.Mono) (m : i.Mono)
     rw [sq]; exact a
   · rw [Arr.Epi, Arr.tgt_into]
     apply (m.map_inj (U := (f.into i).im) (V := i.src.full)
-      (by rw [Arr.tgt_into]; exact Arr.im_le_full _) le_rfl).mp
+      (Arr.im_le_full _) le_rfl).mp
     rw [← Arr.im_comp, sq, h, Arr.map_full rfl]
 
 theorem Arr.exists_comp_eq_iff (m : g.Mono) (t : f.tgt = g.tgt) :
@@ -3230,7 +3230,7 @@ theorem Ob.Flat.comap_mul_id (s : Y.Flat) (hu : U ≤ f.tgt.full) :
     Arr.map_comp, Arr.ker_comp (by simp),
     (Ob.epi_plusMul ..).map_comap (by
       simpa only [Ob.tgt_plusMul, Arr.src_copair, Arr.src_mul,
-        Ob.src_id] using Arr.ker_le_full _),
+        Ob.src_id] using Arr.ker_le_full ((f * Y.id).copair (g * Y.id))),
     Arr.comap_im_via_ker (by simp [t])]
   rw [Arr.src_mul, Arr.src_mul, Ob.src_id]
 
@@ -3239,10 +3239,12 @@ theorem Ob.Flat.comap_id_mul (s : X.Flat) (hu : U ≤ f.tgt.full) :
   apply ((Ob.mono_swap X f.src).map_inj
     (U := (X.id * f).comap (X.full * U)) (V := X.full * f.comap U)
     (by simpa using Arr.comap_le_full (X.id * f) (X.full * U))
-    (by rw [Arr.src_swap, Ob.full_mul]
+    (by rw [Ob.src_swap, Ob.full_mul]
         exact mul_le_mul le_rfl (Arr.comap_le_full ..))).mp
-  rw [Arr.swap_map_comap_mul, Ob.map_swap_mul le_rfl hu,
-    s.comap_mul_id hu,
+  rw [show (X.swap f.src).map ((X.id * f).comap (X.full * U)) =
+        (X.id.src.swap f.src).map ((X.id * f).comap (X.full * U)) from rfl,
+    Arr.swap_map_comap_mul, show X.id.tgt = X from rfl,
+    Ob.map_swap_mul le_rfl hu, s.comap_mul_id hu,
     Ob.map_swap_mul le_rfl (Arr.comap_le_full ..)]
 
 theorem Ob.Flat.inf_mul_full (s : Y.Flat) (hu : U ≤ X.full)
@@ -4120,8 +4122,12 @@ def cutMap (A : Set.Iic U) : Set.Iic V := ⟨f A.1, h.le A.2⟩
 
 theorem dist_cutMap_le (A B : Set.Iic U) :
     dist (h.cutMap A) (h.cutMap B) ≤ c * dist A B := by
-  rw [dist_eq, d1_eq, dist_eq, d1_eq, mul_add]
-  exact add_le_add (h.gap_f A.2 B.2) (h.gap_f B.2 A.2)
+  show dist (f A.1) (f B.1) ≤ c * dist A.1 B.1
+  calc dist (f A.1) (f B.1)
+      = gap (f A.1) (f B.1) + gap (f B.1) (f A.1) := rfl
+    _ ≤ c * gap A.1 B.1 + c * gap B.1 A.1 :=
+        add_le_add (h.gap_f A.2 B.2) (h.gap_f B.2 A.2)
+    _ = c * dist A.1 B.1 := (mul_add c _ _).symm
 
 theorem isFil_cutMap (x : U.Flag) :
     IsFil (fun t => h.cutMap (cut x t)) where
@@ -4137,40 +4143,56 @@ theorem isFil_cutMap (x : U.Flag) :
       fun s t hst =>
         len_mono (h.mono_f (atCut_antitone x hst) (x.atCut_le s))
     have hmeas : AEStronglyMeasurable
-        (tailLen fun t => h.cutMap (cut x t)) MeasureTheory.volume := by
-      unfold tailLen
-      refine AEStronglyMeasurable.if
-        (measurableSet_le measurable_id measurable_const) ?_ ?_
-      · exact (measurable_const.sub hlen.measurable).aestronglyMeasurable
-      · exact hlen.measurable.aestronglyMeasurable
-    refine ((isFil_cut x).tail.const_mul c).mono' hmeas
+        (fun t => (1 + |t|) * tailLen (fun t => h.cutMap (cut x t)) t)
+        MeasureTheory.volume := by
+      have htail : AEStronglyMeasurable
+          (tailLen fun t => h.cutMap (cut x t)) MeasureTheory.volume := by
+        unfold tailLen
+        exact (hlen.measurable.sub
+          ((measurable_const).ite measurableSet_Iic
+            measurable_const)).aestronglyMeasurable
+      exact ((measurable_const.add measurable_id.abs).aestronglyMeasurable).mul
+        htail
+    refine ((isFil_cut x).tail.abs.const_mul c).mono' hmeas
       (Filter.Eventually.of_forall fun t => ?_)
     have hA : x.atCut t ≤ U := x.atCut_le t
+    have h1 : (0 : ℝ) ≤ 1 + |t| := by linarith [abs_nonneg t]
     unfold tailLen total
     split_ifs with ht
     · have hg := h.gap_f le_rfl hA
-      rw [h.top, gap_eq, gap_eq, sup_eq_left.mpr (h.le hA),
-        sup_eq_left.mpr hA] at hg
-      rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr
-        (len_mono (h.le hA)))]
-      exact hg
+      rw [h.top, gap_eq, gap_eq, inf_eq_right.mpr (h.le hA),
+        inf_eq_right.mpr hA] at hg
+      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg h1,
+        abs_of_nonpos (sub_nonpos.mpr (len_mono (h.le hA))),
+        abs_of_nonpos (sub_nonpos.mpr (len_mono hA))]
+      have := mul_le_mul_of_nonneg_left hg h1
+      linarith [this]
     · have hg := h.gap_f hA bot_le
-      rw [h.bot, gap_eq, gap_eq, sup_bot_eq, sup_bot_eq, len_bot,
+      rw [h.bot, gap_eq, gap_eq, inf_bot_eq, inf_bot_eq, len_bot,
         len_bot, sub_zero, sub_zero] at hg
-      rw [Real.norm_eq_abs, abs_of_nonneg len_nonneg]
-      exact hg
+      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg h1,
+        sub_zero, sub_zero, abs_of_nonneg len_nonneg,
+        abs_of_nonneg len_nonneg]
+      have := mul_le_mul_of_nonneg_left hg h1
+      linarith [this]
 
 theorem cut (x : U.Flag) (t : ℝ) : (F x).atCut t = f (x.atCut t) := by
-  have e : F x = assemble _ fun s => h.cutMap (cut x s) := by
+  have e : F x = assemble _ fun s =>
+      h.cutMap (Conjectures.Bsd.SeedC03.ShaFiniteness.cut x s) := by
     rw [h.eq]
     apply Cut.ofCuts_eq
     intro s
     show f (x.atCut s) =
-      (cut (assemble _ fun s => h.cutMap (cut x s)) s).1
+      (Conjectures.Bsd.SeedC03.ShaFiniteness.cut
+        (assemble _ fun s =>
+          h.cutMap (Conjectures.Bsd.SeedC03.ShaFiniteness.cut x s)) s).1
     rw [cut_assemble (h.isFil_cutMap x)]
     rfl
   rw [e]
-  show (cut (assemble _ fun s => h.cutMap (cut x s)) t).1 = f (x.atCut t)
+  show (Conjectures.Bsd.SeedC03.ShaFiniteness.cut
+      (assemble _ fun s =>
+        h.cutMap (Conjectures.Bsd.SeedC03.ShaFiniteness.cut x s)) t).1 =
+    f (x.atCut t)
   rw [cut_assemble (h.isFil_cutMap x)]
   rfl
 
@@ -4451,14 +4473,14 @@ theorem Map.arr_enterT [C.Tensor] [D.Tensor] [C.Tag] [D.Tag]
   Map.StrictTag.enter (F := F) X r (F.dom_all X)
 
 theorem Cut.dist_mul_right [C.Tensor] [C.Rectangle] [C.Length]
-    [C.ProductLength] (hu : U ≤ X.full) (hv : V ≤ X.full)
+    [C.Complete] [C.ProductLength] (hu : U ≤ X.full) (hv : V ≤ X.full)
     {W : C.Cut} {Y : C.Ob} (hw : W ≤ Y.full) :
     dist (U * W) (V * W) = dist U V * len W := by
   rw [dist_eq, d1_eq, Cut.gap_mul_right hu hv hw,
     Cut.gap_mul_right hv hu hw, dist_eq, d1_eq, add_mul]
 
 theorem Cut.dist_mul_left [C.Tensor] [C.Rectangle] [C.Length]
-    [C.ProductLength] (hu : U ≤ X.full) {W : C.Cut} {Y : C.Ob}
+    [C.Complete] [C.ProductLength] (hu : U ≤ X.full) {W : C.Cut} {Y : C.Ob}
     (hv : V ≤ Y.full) (hw : W ≤ Y.full) :
     dist (U * V) (U * W) = len U * dist V W := by
   rw [dist_eq, d1_eq, Cut.gap_mul_left hu hv hw,
@@ -4834,6 +4856,14 @@ theorem d_iso (hf : Conjectures.Bsd.SeedC03.Sheet.Arr.On f A B)
   exact W.charge.obj_iso i
 theorem d_im (hf : f.src = A) (m : f.Mono) : W.charge f.im = W.d A := by
   rw [← hf]; exact W.charge.arr_mono m
+theorem d_epi_eq (hf : Conjectures.Bsd.SeedC03.Sheet.Arr.On f A B)
+    (e : f.Epi) : W.d A = W.d B + W.charge f.ker := by
+  have h1 := W.charge.arr_add_ker f
+  have h2 := W.charge.arr_epi e
+  rw [hf.src] at h1
+  rw [hf.tgt] at h2
+  show W.charge.obj A = W.charge.obj B + W.charge f.ker
+  linarith [h1, h2]
 theorem d_sub_aux (h : U ≤ A.full) : W.d (A.sub U) = W.charge U :=
   W.charge.obj_sub h
 theorem tor_sub_aux (h : U ≤ A.full) :
@@ -6727,9 +6757,9 @@ private theorem ker_copair_id {S : Sheet} (f : S.Arr) :
       ((f.src.snd f.tgt).apply_mem z)]
   constructor
   · rintro ⟨hz, h⟩
-    exact ⟨hz, by rw [← neg_eq_iff_add_eq_zero]; exact h.symm⟩
+    exact ⟨hz, neg_eq_of_add_eq_zero_left h⟩
   · rintro ⟨hz, h⟩
-    exact ⟨hz, by rw [← h]; exact neg_add_cancel _⟩
+    exact ⟨hz, by rw [← h]; exact add_neg_cancel _⟩
 
 namespace Rational
 variable (h : W.Rational A B f)
@@ -6797,7 +6827,6 @@ namespace Conjectures.Bsd.SeedC03.Coh
 open Sheet
 variable {W : Coh} {A B : W.C.Ob} {U V : W.C.Cut}
 namespace Saturated
-variable {W}
 theorem mul_full (h : W.Saturated A U) (b : W.Bundle B) :
     W.Saturated (A * B) (U * B.full) := by
   have k := (h.bundle.mul b).saturated_ker
@@ -7784,7 +7813,7 @@ theorem force_enter {r : ℝ} {p : W.C.Arr} (hp : Arr.On p A B)
     obtain ⟨sB, eq⟩ := s hA
     obtain ⟨sA, eqA⟩ := W.roof_tag A r
     apply (Ob.epi_enter (W.roof A).src r).cancel
-      (by rw [Ob.tgt_enter, sB]) (by rw [Ob.tgt_enter, Arr.src_comp, sA])
+      (by rw [Ob.tgt_enter, Arr.src_comp, sA]) (by rw [Ob.tgt_enter, sB])
     rw [Arr.comp_assoc, eqA, ← Arr.comp_assoc, sq, eq]
 
 end Conjectures.Bsd.SeedC03.Coh
@@ -7863,7 +7892,7 @@ theorem mul_full_le_mul_full [W.Strict] (hu : U ≤ A.full)
       Arr.map_mul_id (by rw [Ob.src_proj]; exact hv) le_rfl,
       Ob.map_proj_self, Cut.bot_mul_cut, le_bot_iff,
       W.mul_full_eq_bot (A := A.quot V) (Arr.map_le_full _ _) p,
-      Arr.map_eq_bot_iff hv, Ob.ker_proj hv] at e
+      Arr.map_eq_bot_iff (by rw [Ob.src_proj]; exact hu), Ob.ker_proj hv] at e
     exact e
   · exact fun h => mul_le_mul_left h _
 
@@ -8012,7 +8041,7 @@ theorem mulPlus_id [W.Strict] (h : W.Line L) (A B : W.C.Ob) :
     ⟨by simp [Ob.src_mulPlus], by simp [Ob.tgt_mulPlus]⟩
     (Ob.iso_mulPlus L A B) (h.eta_mulPlus A B) fun _ => ?_
   rw [h.roof_mul, W.roof_plus,
-    Ob.mulPlus_nat_on (W.roof_on A) (W.roof_on B) ⟨rfl, rfl⟩,
+    Ob.mulPlus_nat_on (W.roof_on A) (W.roof_on B) (show Arr.On L.id L L from ⟨rfl, rfl⟩),
     h.mulPlus_bundle (W.roof_src A) (W.roof_src B),
     Arr.comp_id (by simp [Arr.src_plus]), W.roof_plus, h.roof_mul,
     h.roof_mul]
@@ -8050,7 +8079,7 @@ private theorem mul_incl_of [W.Strict] (h : W.Line L) {U : W.C.Cut}
       h.bundle.flat.comap_id_mul (by rw [W.roof_tgt]; exact u),
       ← r hnb,
       ← Arr.id_mul_comp (X := L) (f := A.incl U)
-        (g := W.roof (A.sub U)) (by rw [W.roof_tgt, Ob.tgt_incl]),
+        (g := W.roof (A.sub U)) (by rw [W.roof_tgt, Ob.src_incl]),
       ← Arr.id_mul_comp (X := L) (f := W.roof A)
         (g := (W.roof A).src.incl ((W.roof A).comap U))
         (by rw [Ob.tgt_incl]),
@@ -8283,8 +8312,14 @@ theorem eta_incoming {h : ℝ} (p : 0 ≤ h) (A : W.C.Ob) :
   rw [v.zero] at e
   rw [W.η.arr_mulT, e, W.η.arr_idT, v.eta_line, Ob.id_one, one_mul]
 theorem incoming_eq_incl {h : ℝ} (p : 0 ≤ h) (a : W.Bundle A) :
-    v.incoming h A = W.incl (v.shift (-h) A) A :=
-  (W.lift_eq ((v.bundle_line (-h)).mul a) a (v.incoming_on h A)
+    v.incoming h A = W.incl (v.shift (-h) A) A := by
+  have eη : W.η.ob (v.shift (-h) A) = W.η.ob A := by
+    show W.η.ob (v.line (-h) * A) = _
+    rw [W.η.ob_mulT, v.eta_line, one_mul]
+  show v.incoming h A =
+    W.lift (v.shift (-h) A) A (W.η.ob (v.shift (-h) A)).id
+  rw [eη]
+  exact (W.lift_eq ((v.bundle_line (-h)).mul a) a (v.incoming_on h A)
     (v.eta_incoming p A)).symm
 theorem mono_incoming {h : ℝ} (p : 0 ≤ h) (a : W.Bundle A) :
     (v.incoming h A).Mono := by
@@ -8454,7 +8489,7 @@ theorem d_tape {h : ℝ} (p : 0 ≤ h) : W.d (v.tape h) = v.weight * h := by
         Ob.quot_full], W.d_zero, mul_zero]
   · have hpos : 0 < h := p.lt_of_ne (Ne.symm hh)
     have hband : v.tape h = W.band (v.line (-h)) 1 := rfl
-    rw [hband, (v.mono (neg_nonpos.mpr p)).d_band, v.d_line, W.d_one]
+    rw [hband, ← v.zero, (v.mono (neg_nonpos.mpr p)).d_band, v.d_line, v.d_line]
     ring
 theorem roof_tape {h : ℝ} (p : 0 < h) :
     W.roof (v.tape h) = v.tapeProj h := by
@@ -8635,7 +8670,7 @@ theorem ker_reduce (h : ℝ) (A : W.C.Ob) :
     (v.reduce h A).ker = v.power h A := by
   show (v.tapeProj h * A.id).ker = _
   rw [(v.epi_tapeProj h).ker_mul_id, v.ker_tapeProj,
-    ← v.power_one_mul]
+    v.power_one_mul]
 theorem killed_red {h : ℝ} (p : 0 ≤ h) (A : W.C.Ob) :
     v.Killed h (v.red h A) := (v.killed_tape p).mul_right A
 theorem tor_red {h : ℝ} (p : 0 ≤ h) (A : W.C.Ob) :
@@ -8719,7 +8754,7 @@ theorem red_red_of_le {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
     show v.tape h * (v.tape k * A) = v.tape k * (v.tape h * A)
     rw [← mul_assoc, ← mul_assoc, (v.central_tape h).mul_comm]
   rw [hcomm]
-  exact ((v.killed_tape p).mul_right A).of_le le |>.red_eq'
+  exact (Killed.of_le v ((v.killed_tape p).mul_right A) le).red_eq'
 theorem tgt_down {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k) (A : W.C.Ob) :
     (v.down k h A).tgt = v.red h A := by
   show (v.reduce h (v.red k A)).tgt = v.red h A
@@ -8730,9 +8765,8 @@ theorem tgt_down {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k) (A : W.C.Ob) :
 theorem map_reduce (h : ℝ) {U : W.C.Cut} (u : U ≤ A.full) :
     (v.reduce h A).map U = (v.tape h).full * U := by
   show (v.tapeProj h * A.id).map U = _
-  conv_lhs => rw [← one_mul U, ← Ob.full_one]
-  rw [Arr.map_mul_id (by rw [v.src_tapeProj];
-      exact le_of_eq Ob.full_one.symm) u, Arr.map_full
+  rw [show U = (1 : W.C.Cut) * U from (one_mul U).symm, ← Ob.full_one,
+    Arr.map_mul_id (by simp [v.src_tapeProj]) u, Arr.map_full
     (v.src_tapeProj h), v.tgt_tapeProj]
 theorem im_redArr (h : ℝ) {f : W.C.Arr} (t : f.tgt = B) :
     (v.redArr h f).im = (v.reduce h B).map f.im := by
@@ -8749,8 +8783,9 @@ theorem tape_full_mul_mul {h : ℝ} (p : 0 ≤ h) {U V : W.C.Cut}
   calc (v.tape h).full * (U * V)
       = ((v.tape h).full * (v.tape h).full) * (U * V) := by rw [hid]
     _ = ((v.tape h).full * U) * ((v.tape h).full * V) := by
-        rw [mul_assoc, ← mul_assoc (v.tape h).full U V,
-          (v.central_tape h).full_comm U, mul_assoc U, ← mul_assoc]
+        conv_lhs => rw [mul_assoc, ← mul_assoc (v.tape h).full U V,
+          (v.central_tape h).full_comm U,
+          mul_assoc U (v.tape h).full V, ← mul_assoc]
 
 /-- Missing: source `Loc/{Red,Reduction,Killed}.lean` (needs
 `tapeProj`/central tape/`power` API, not in seed). -/
@@ -8771,9 +8806,9 @@ theorem redArr_reduce (h : ℝ) {f : W.C.Arr}
   show ((v.tape h).id * f) ⊚ (v.tapeProj h * A.id) =
     (v.tapeProj h * B.id) ⊚ f
   rw [Arr.mul_comp_mul (by rw [v.tgt_tapeProj, Ob.src_id])
-    (by rw [Ob.tgt_id, hf.src]), Arr.comp_id (v.src_tapeProj h),
-    Arr.mul_eq_comp (v.tapeProj h) f, v.src_tapeProj, Ob.id_one,
-    one_mul]
+    (by rw [Ob.tgt_id, hf.src]), Arr.id_comp (v.tgt_tapeProj h),
+    Arr.comp_id hf.src, Arr.mul_eq_comp (v.tapeProj h) f,
+    v.src_tapeProj, Ob.id_one, one_mul, hf.tgt]
 theorem down_reduce {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
     (A : W.C.Ob) :
     v.down k h A ⊚ v.reduce k A = v.reduce h A := by
@@ -8783,7 +8818,7 @@ theorem down_reduce {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
     rw [Ob.id_mul, ← mul_assoc, ← mul_assoc, (v.central_tape h).id_comm]
   show v.reduce h (v.red k A) ⊚ v.reduce k A = v.reduce h A
   rw [← v.redArr_reduce h (v.reduce_on k A), e2,
-    ((v.killed_red p A).of_le le).reduce_eq',
+    (Killed.of_le v (v.killed_red p A) le).reduce_eq',
     Arr.id_comp (v.tgt_reduce h A)]
 
 theorem map_redArr_reduce (h : ℝ) {f : W.C.Arr}
@@ -8809,8 +8844,8 @@ theorem redArr_redArr_of_le {h k : ℝ} (p : 0 ≤ k) (le : k ≤ h)
       (v.tape h).id * ((v.tape k).id * f)
     rw [← mul_assoc, ← mul_assoc, (v.central_tape k).id_comm]
   rw [hcomm]
-  exact (((v.killed_tape p).mul_right f.src).of_le le).redArr_eq
-    (((v.killed_tape p).mul_right f.tgt).of_le le)
+  exact (Killed.of_le v ((v.killed_tape p).mul_right f.src) le).redArr_eq
+    (Killed.of_le v ((v.killed_tape p).mul_right f.tgt) le)
     (v.redArr_on k ⟨rfl, rfl⟩)
 theorem reduce_reduce_of_le {h k : ℝ} (p : 0 ≤ k) (le : k ≤ h)
     (A : W.C.Ob) :
@@ -8886,11 +8921,9 @@ theorem winProj_eq_bandProj {l u : ℝ} (p : l ≤ u)
     v.winProj l u A = W.bandProj (v.shift l A) (v.shift u A) := by
   rw [v.winProj_eq_reduce,
     v.reduce_eq_bandProj (sub_nonneg.mpr p) ((v.bundle_shift u).mpr a)]
-  congr 2
+  congr 1
   show v.shift (-(u - l)) (v.shift u A) = v.shift l A
-  rw [← v.shift_add]
-  congr 2
-  ring
+  rw [← v.shift_add, show -(u - l) + u = l by ring]
 theorem win_eq_band {l u : ℝ} (p : l ≤ u) (a : W.Bundle A) :
     v.win l u A = W.band (v.shift l A) (v.shift u A) := by
   have e : v.win l u A = (v.winProj l u A).tgt := by
@@ -8936,13 +8969,15 @@ theorem up_rule (h k : ℝ) (A : W.C.Ob) :
     ⟨_, ⟨by
         rw [Arr.src_outOf]
         show ((v.line (h - k)).id * v.reduce h A).tgt = _
-        rw [Arr.tgt_mul, Ob.tgt_id, v.tgt_reduce],
+        rw [Arr.tgt_mul, Ob.tgt_id, v.tgt_reduce]
+        rfl,
       by rw [Arr.tgt_outOf, Arr.tgt_comp, v.tgt_reduce]⟩,
       Arr.outOf_comp (by
         show (v.shiftArr (h - k) (v.reduce h A)).Epi
         exact (v.epi_reduce h A).id_mul _)
         (by
-          rw [Arr.src_comp, v.src_incoming, d, v.src_shiftArr,
+          rw [Arr.src_comp, v.src_incoming,
+            show -(k - h) = h - k by ring, v.src_shiftArr,
             v.src_reduce]) (v.up_ker h k A)⟩)
 theorem up_on (h k : ℝ) (A : W.C.Ob) :
     Arr.On (v.up h k A) (v.shift (h - k) (v.red h A))
@@ -8955,21 +8990,26 @@ theorem incoming_nat (h : ℝ) {f : W.C.Arr}
     v.incoming h B ⊚ v.shiftArr (-h) f = f ⊚ v.incoming h A := by
   show (W.incl (v.line (-h)) 1 * B.id) ⊚ ((v.line (-h)).id * f) =
     f ⊚ (W.incl (v.line (-h)) 1 * A.id)
-  rw [Arr.mul_comp_mul (by rw [Ob.tgt_id, W.src_lift])
-    (by rw [Ob.src_id, hf.tgt]), Arr.comp_id (W.src_lift _ _),
-    Arr.mul_eq_comp (W.incl (v.line (-h)) 1) f, W.src_lift,
+  rw [Arr.mul_comp_mul (by rw [Ob.tgt_id, W.incl_src])
+    (by rw [Ob.src_id, hf.tgt]), Arr.comp_id (W.incl_src _ _),
+    Arr.mul_eq_comp (W.incl (v.line (-h)) 1) f, W.incl_src,
     Ob.id_one, one_mul, Arr.mul_eq_comp f (W.incl (v.line (-h)) 1),
     hf.tgt]
   congr 1
   exact (W.incl (v.line (-h)) 1).mul_comm_of_central
-    (by rw [W.src_lift]; exact v.central_line (-h))
-    (by rw [W.tgt_lift]; exact Ob.central_one) f |>.symm
+    (by rw [W.incl_src]; exact v.central_line (-h))
+    (by rw [W.incl_tgt]; exact Ob.central_one) f |>.symm
 theorem up_down {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k) (A : W.C.Ob) :
     v.up h k A ⊚ v.shiftArr (h - k) (v.down k h A) =
       v.incoming (k - h) (v.red k A) := by
   have d : -(k - h) = h - k := neg_sub k h
-  apply ((v.epi_reduce k A).mul_id (v.line (h - k))).cancel
-    (by simp [Arr.src_mul, v.src_reduce]) (by simp)
+  apply ((v.epi_reduce k A).id_mul (v.line (h - k))).cancel
+    (by rw [Arr.tgt_mul, Ob.tgt_id, v.tgt_reduce, Arr.src_comp,
+        Arr.src_mul, Ob.src_id, v.src_down]
+        rfl)
+    (by rw [Arr.tgt_mul, Ob.tgt_id, v.tgt_reduce, v.src_incoming,
+        show -(k - h) = h - k by ring]
+        rfl)
   show v.up h k A ⊚ v.shiftArr (h - k) (v.down k h A) ⊚
       v.shiftArr (h - k) (v.reduce k A) =
     v.incoming (k - h) (v.red k A) ⊚ v.shiftArr (h - k)
@@ -8981,8 +9021,9 @@ theorem im_up {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k) (A : W.C.Ob) :
     (v.up h k A).im = v.power (k - h) (v.red k A) := by
   show (v.up h k A).im = (v.incoming (k - h) (v.red k A)).im
   rw [← v.up_down p le]
-  exact ((v.epi_reduce h A).mul_id (v.line (h - k))).im_comp
-    (by simp [Arr.tgt_mul, v.tgt_reduce, v.src_down]) |>.symm
+  exact ((v.epi_reduce h (v.red k A)).id_mul (v.line (h - k))).im_comp
+    (by rw [Arr.tgt_mul, Ob.tgt_id, v.tgt_reduce,
+        (v.up_on h k A).src, v.red_red_of_le p le]) |>.symm
 theorem ker_down (h k : ℝ) (A : W.C.Ob) :
     (v.down h k A).ker = v.power k (v.red h A) := v.ker_reduce k _
 theorem exact_up_down {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
@@ -8992,8 +9033,10 @@ theorem exact_up_down {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
     (v.im_up p le A).trans (v.ker_down k (k - h) A).symm⟩
 theorem mul_up (h k : ℝ) (A B : W.C.Ob) :
     v.up h k (A * B) = A.id * v.up h k B := by
-  apply ((v.epi_reduce h (A * B)).mul_id (v.line (h - k))).cancel
-    (by simp [Arr.src_mul, v.src_reduce]) (by
+  apply ((v.epi_reduce h (A * B)).id_mul (v.line (h - k))).cancel
+    (by rw [Arr.tgt_mul, Ob.tgt_id, v.tgt_reduce,
+        (v.up_on h k (A * B)).src]
+        rfl) (by
       rw [Arr.tgt_mul, Ob.tgt_id, v.tgt_reduce, Arr.src_mul,
         Ob.src_id, (v.up_on h k B).src]
       show v.shift (h - k) (v.red h (A * B)) =
@@ -9034,11 +9077,28 @@ theorem step_eq_incoming (j k : ℝ) (A : W.C.Ob) :
       (v.line k).id * W.incl (v.line (-(k - j))) 1 := by
     have e1 : v.line j = v.line k * v.line (-(k - j)) := by
       rw [← v.add]; congr 1; ring
-    have e2 : v.line k = v.line k * 1 := (mul_one _).symm
-    conv_lhs => rw [e1, e2]
-    rw [(Below.refl (v.bundle_line k)).incl_mul
-      (v.mono (by linarith : -(k - j) ≤ 0)), W.incl_self
-      (v.bundle_line k)]
+    rcases le_or_gt j k with hjk | hjk
+    · calc W.incl (v.line j) (v.line k)
+          = W.incl (v.line k * v.line (-(k - j))) (v.line k * 1) := by
+            rw [e1, mul_one]
+        _ = W.incl (v.line k) (v.line k) *
+              W.incl (v.line (-(k - j))) 1 :=
+            (Below.refl (v.bundle_line k)).incl_mul
+              (v.mono (by linarith : -(k - j) ≤ 0))
+        _ = (v.line k).id * W.incl (v.line (-(k - j))) 1 := by
+            rw [W.incl_self (v.bundle_line k)]
+    · have h1 : ¬ W.Below (v.line j) (v.line k) := by
+        rw [v.line_le_line_iff]; exact not_le.mpr hjk
+      have h2 : ¬ W.Below (v.line (-(k - j))) 1 := by
+        rw [← v.zero, v.line_le_line_iff]
+        exact not_le.mpr (by linarith)
+      have z1 : W.incl (v.line j) (v.line k) =
+          (v.line j).zero (v.line k) := by
+        rw [Coh.incl, Coh.lift, dite_eq_right (fun i => h1 ⟨i⟩)]
+      have z2 : W.incl (v.line (-(k - j))) 1 =
+          (v.line (-(k - j))).zero 1 := by
+        rw [Coh.incl, Coh.lift, dite_eq_right (fun i => h2 ⟨i⟩)]
+      rw [z1, z2, Arr.mul_zero_arr, Ob.src_id, Ob.tgt_id, e1, mul_one]
   rw [hincl, show (v.shift k A).id = (v.line k).id * A.id from
     Ob.id_mul _ _, ← mul_assoc,
     (v.central_line k).id_comm (W.incl (v.line (-(k - j))) 1),
@@ -9047,13 +9107,14 @@ theorem winUp_winProj (i j k : ℝ) (A : W.C.Ob) :
     v.winUp i j k A ⊚ v.winProj i j A =
       v.winProj i k A ⊚ v.step j k A := by
   have e := v.up_reduce (j - i) (k - i) (v.shift k A)
-  rw [v.reduce_shift, v.winUp_eq_up, v.winProj_eq_reduce,
-    v.winProj_eq_reduce, v.step_eq_incoming]
-  convert e using 2
-  · congr 2
-    ring_nf
-  · congr 2
-    ring_nf
+  rw [v.winUp_eq_up, v.winProj_eq_reduce, v.winProj_eq_reduce,
+    v.step_eq_incoming,
+    show v.reduce (j - i) (v.shift j A) =
+        v.shiftArr (j - i - (k - i)) (v.reduce (j - i) (v.shift k A)) from by
+      rw [← v.reduce_shift, ← v.shift_add,
+        show j - i - (k - i) + k = j by ring],
+    show k - j = k - i - (j - i) by ring]
+  exact e
 theorem epi_winProj (l u : ℝ) (A : W.C.Ob) :
     (v.winProj l u A).Epi := by
   rw [v.winProj_eq_reduce]
@@ -9076,22 +9137,17 @@ theorem src_winDown (i j k : ℝ) (A : W.C.Ob) :
   rw [v.winProj_eq_reduce, v.tgt_reduce, v.win_eq_red]
 @[simp] theorem src_winUp (i j k : ℝ) (A : W.C.Ob) :
     (v.winUp i j k A).src = v.win i j A := by
-  show (v.shiftArr k (v.up (j - i) (k - i) A)).src = _
-  rw [Arr.src_mul, Ob.src_id, (v.up_rule ..).1.src, v.win_eq_red]
-  congr 1
-  · show v.line k * v.shift (j - i - (k - i)) (v.red (j - i) A) =
-      v.shift k (v.red (j - i) A)
-    rw [show v.shift (j - i - (k - i)) (v.red (j - i) A) =
-        v.line (j - k) * v.red (j - i) A from rfl,
-      ← mul_assoc, ← v.add]
-    congr 2
-    ring
-  · ring_nf
+  show ((v.line k).id * v.up (j - i) (k - i) A).src =
+    v.shift j (v.red (j - i) A)
+  rw [Arr.src_mul, Ob.src_id, (v.up_on (j - i) (k - i) A).src]
+  show v.line k * (v.line (j - i - (k - i)) * v.red (j - i) A) =
+    v.line j * v.red (j - i) A
+  rw [← mul_assoc, ← v.add, show k + (j - i - (k - i)) = j by ring]
 @[simp] theorem tgt_winUp (i j k : ℝ) (A : W.C.Ob) :
     (v.winUp i j k A).tgt = v.win i k A := by
-  show (v.shiftArr k (v.up (j - i) (k - i) A)).tgt = _
-  rw [Arr.tgt_mul, Ob.tgt_id, (v.up_rule ..).1.tgt, v.win_eq_red]
-  rfl
+  show ((v.line k).id * v.up (j - i) (k - i) A).tgt =
+    v.shift k (v.red (k - i) A)
+  rw [Arr.tgt_mul, Ob.tgt_id, (v.up_on (j - i) (k - i) A).tgt]
 theorem exact_winUp_winDown {i j k : ℝ} (p : i ≤ j) (q : j ≤ k)
     (A : W.C.Ob) :
     Exact (v.winUp i j k A) (v.winDown i j k A) := by
@@ -9113,8 +9169,11 @@ theorem Bundle.shift (a : W.Bundle A) : W.Bundle (v.shift t A) :=
   (v.bundle_shift t).mpr a
 
 namespace Place
-@[simp] theorem tor_shift : W.Tor (v.shift t A) ↔ W.Tor A :=
-  (v.isLine t).tor_mul
+@[simp] theorem tor_shift : W.Tor (v.shift t A) ↔ W.Tor A := by
+  show W.r (v.shift t A) = 0 ↔ W.r A = 0
+  rw [← W.rk_eta, ← W.rk_eta]
+  show (W.η.ob (v.line t * A)).rk = 0 ↔ (W.η.ob A).rk = 0
+  rw [W.η.ob_mulT, v.eta_line, one_mul]
 
 theorem d_shift (A) :
     W.d (v.shift t A) = W.d A + v.weight * t * W.r A := by
@@ -9370,10 +9429,11 @@ theorem modifCut_mul (h) (b : W.Below B A) (d : W.Below D C) :
   unfold modifCut
   rw [b.incl_mul d, Arr.im_mul, v.map_reduce h (by
       rw [Ob.full_mul]
-      exact mul_le_mul b.im_le d.im_le), v.map_reduce h b.im_le,
-    v.map_reduce h d.im_le]
+      exact mul_le_mul (Below.im_le B A) (Below.im_le D C)),
+    v.map_reduce h (Below.im_le B A),
+    v.map_reduce h (Below.im_le D C)]
   by_cases hp : 0 ≤ h
-  · exact v.tape_full_mul_mul hp b.im_le d.im_le
+  · exact v.tape_full_mul_mul hp (Below.im_le B A) (Below.im_le D C)
   · rw [v.tape_of_neg (lt_of_not_ge hp), Ob.full_one, one_mul,
       one_mul, one_mul]
 
@@ -9640,7 +9700,7 @@ theorem im_red_inc (v : W.Place) (p : 0 ≤ h) :
 `shortExact_red`, not in seed). -/
 theorem mono_red_inc (v : W.Place) (h : ℝ) :
     (v.redArr h (W.inc A X)).Mono :=
-  (ShortExact.id_mul_of_flat_tgt (W.shortExact A X)
+  (ShortExact.id_mul_of_flat_tgt (A.shortExact (W.sat A X))
     a.bundle_post.flat (v.tape h)).mono
 
 theorem spec_mul_killed (p : 0 ≤ h) (b : v.Killed h B) (u : U ≤ B.full) :
@@ -9711,8 +9771,8 @@ theorem spec_mul (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom B Y) :
   have s := b.ok.resolve_left e
   rw [(r.mul s).spec_eq_reduce v p, r.spec_eq_reduce v p,
     s.spec_eq_reduce v p, r.sat_mul s,
-    v.map_reduce h (by rw [Ob.full_mul];
-      exact mul_le_mul r.sat_le s.sat_le),
+    v.map_reduce h (le_trans (mul_le_mul r.sat_le s.sat_le)
+      (le_of_eq (Ob.full_mul A B).symm)),
     v.map_reduce h r.sat_le, v.map_reduce h s.sat_le,
     v.tape_full_mul_mul p r.sat_le s.sat_le]
 
@@ -9811,7 +9871,7 @@ namespace Place.Dom
 variable {W : Coh} [W.Strict] {v : W.Place}
   {A B : W.C.Ob} {X Y : W.G.Cut}
 
-theorem Place.mono_up {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
+theorem _root_.Conjectures.Bsd.SeedC03.Coh.Place.mono_up {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
     (a : W.Bundle A) : (v.up h k A).Mono := by
   have ti := v.tor_red p A
   have t : W.Tor (v.up h k A).src := by
@@ -9830,7 +9890,7 @@ theorem Place.mono_up {h k : ℝ} (p : 0 ≤ h) (le : h ≤ k)
   rw [(v.up_on h k A).src, Charge.obj, ti.d_shift,
     v.d_red p a] at f
   linarith only [e, f, pos]
-theorem Place.redArr_incoming (h k : ℝ) (A : W.C.Ob) :
+theorem _root_.Conjectures.Bsd.SeedC03.Coh.Place.redArr_incoming (h k : ℝ) (A : W.C.Ob) :
     v.redArr h (v.incoming k A) = v.incoming k (v.red h A) := by
   show (v.tape h).id * (W.incl (v.line (-k)) 1 * A.id) =
     W.incl (v.line (-k)) 1 * (v.red h A).id
@@ -9854,9 +9914,16 @@ theorem up_spec {h k : ℝ} (x : v.Dom A X) (p : 0 ≤ h) (s : h ≤ k) :
   symm
   by_contra ne
   have tor := v.tor_red p A
-  have t := (tor.shift v (h - k)).strict.mono_lt (by
-    rw [(v.up_on h k A).src]
-    exact v.shiftCut_le_full _ (x.spec_le p)) (le.lt_of_ne ne)
+  have t : W.charge (v.shiftCut (h - k) (v.spec h A X)) <
+      W.charge ((v.up h k A).comap (v.spec k A X)) :=
+    W.charge_lt (le.lt_of_ne (Ne.symm ne))
+      (by rw [(v.up_on h k A).src]
+          exact Arr.comap_le_full _ _)
+      (by rw [(tor.shift v (h - k)).cut
+            (v.shiftCut_le_full _ (x.spec_le p)),
+          (tor.shift v (h - k)).cut
+            (by rw [(v.up_on h k A).src]
+                exact Arr.comap_le_full _ _)])
   rw [tor.charge_shiftCut v _ (x.spec_le p), x.charge_spec p,
     W.charge.comap_mono_arr (v.mono_up p s x.bundle),
     (v.exact_up_down p s A).eq, inf_comm] at t
@@ -10698,7 +10765,7 @@ theorem sum_gap_map_le (s : Finset ι) (f : ι → W.C.Arr)
     have hi₁ := Finset.mem_insert_self i s
     have hIX : X ≤ (f i).src.full := (hf i hi₁).symm ▸ hX
     have hK' : K ≤ X' := le_inf hK
-      ((Arr.map_le_iff_le_comap (hK.trans hIX)).mp (hmap i hi₁))
+      ((Sheet.Arr.map_le_iff_le_comap (hK.trans hIX)).mp (hmap i hi₁))
     have h' : X' ≤ X := inf_le_left
     have he' : W.η.cut K = W.η.cut X' :=
       le_antisymm (W.η.cut_mono hK') ((W.η.cut_mono h').trans he.ge)
@@ -10708,7 +10775,7 @@ theorem sum_gap_map_le (s : Finset ι) (f : ι → W.C.Arr)
       have hker : X ⊓ (f i).ker ≤ X' :=
         inf_le_inf_left _ ((f i).ker_le_comap _)
       rw [← crt i hi₁ j hj₁ (by rintro rfl; exact hi hj) X hX,
-        Arr.map_sup]
+        Sheet.Arr.map_sup]
       exact sup_le ((f j).map_mono hker)
         (((f j).map_mono inf_le_right).trans (by
           rw [Arr.map_ker]; exact bot_le))
@@ -11321,7 +11388,7 @@ lemma RFlag.shift (h : W.RFlag A x) (t : ℝ) : W.RFlag A (shift x t) :=
 basis lattice.  `SimpleOn`/`IsBasisLattice` are provided by
 port-support. -/
 private lemma basis_rFlag_aux (a : W.Bundle A) (he : W.η.ob A = X) :
-    IsBasisLattice {U : Set.Iic X.full | W.Reg A U} where
+    IsBasisLattice (X := X.Flag) {U : Set.Iic X.full | W.Reg A (U : W.G.Cut)} where
   bot_mem := a.reg_bot
   top_mem := by subst X; exact a.reg_full
   supClosed := fun _ h _ k => Reg.sup h k
@@ -11396,10 +11463,20 @@ private lemma glue {b p m : W.C.Ob} (h : W.Below b m) (k : W.Comm p m)
   let y : W.Forms m := ⟨b, h.comm.symm⟩
   let z : W.Forms m := Forms.base k.right
   have yz : y ≤ z := h
-  have inf : z ⊓ x ≤ y := inf_comm x z ▸ (show x ⊓ z ≤ y from l)
-  have e : (x ⊔ y) ⊓ z = y := by
-    rw [inf_comm, ← inf_sup_assoc_of_le x yz, sup_of_le_right inf]
+  have inf : x ⊓ z ≤ y := l
+  have hxy : x ⊓ y = x ⊓ z :=
+    le_antisymm (inf_le_inf_left x yz) (le_inf inf_le_left inf)
   have f : (x ⊔ y) ⊔ z = x ⊔ z := by rw [sup_assoc, sup_of_le_right yz]
+  have hlen : len ((x ⊔ y) ⊓ z) = len y := by
+    have e1 := ValLat.len_val x y
+    have e2 := ValLat.len_val (x ⊔ y) z
+    have e3 := ValLat.len_val x z
+    rw [f] at e2
+    rw [← hxy] at e3
+    linarith [e1, e2, e3]
+  have yw : y ≤ (x ⊔ y) ⊓ z := le_inf le_sup_right yz
+  have e : (x ⊔ y) ⊓ z = y :=
+    Forms.ext (yw.eq_of_d (le_of_eq hlen)).symm
   exact ⟨congrArg Forms.val e, congrArg Forms.val f⟩
 
 
@@ -12428,6 +12505,7 @@ theorem fullOn (ha : W.Bundle A) : (W.D A).FullOn (W.η.ob A).full where
           supermod {X Y} hx hy := by
             have hx' : W.Reg A X := hx
             have hy' : W.Reg A Y := hy
+            show W.deg A X + W.deg A Y ≤ W.deg A (X ⊓ Y) + W.deg A (X ⊔ Y)
             rw [← charge_sat, ← charge_sat, ← charge_sat, ← charge_sat,
               ← W.charge.val, hx'.sat_inf hy']
             exact add_le_add le_rfl
