@@ -816,6 +816,41 @@ before `Loc/Loss/Sum` (`Coprime.crt` was used before its
 declaration, so dot notation unfolded `Coprime` to a Pi type).
 Remaining errors in run 51627179755 are in flag/anneal.
 
+Round 9 (LeanCompiler run 51637550971, merged law+support+flag+
+anneal, 102 errors in support lines ~527-2734 after filling
+sorries in the Sheet/Cat/Map/Charge layer): root causes were
+(1) the local `⊚`/`⊞` notation was `infixl:80/65` instead of the
+seed's `infixr:67/65`, so every unparenthesised `a * b ⊚ c * d`
+and triple composition parsed differently from the source
+(`comp_mul_comp`, `swap_nat`, `comp_assoc` rewrites, ...);
+notation now matches the seed.  (2) Inline `rfl`/`⟨rfl, rfl⟩`
+arguments for `pair_apply`/`copair_apply`/`add_apply`/
+`pair_comp`/`copair_pair`/`comp_copair`/`fst|snd_comp_pair`/
+`map_full`/`comap_full`/`eq_zero_iff_im` unified the two arrows
+instead of their endpoints; the arrows are now pinned with named
+arguments (or the source `pair_apply'` proof restored).
+(3) Forward references: `Arr.pair_apply` was used by `plus_apply`
+before its declaration, `map_le_iff_inf_le_comap` by `comap_map`,
+and `Ob.src_id/tgt_id/src_zero/tgt_zero` were stated after their
+first simp uses; blocks moved up.  (4) `Arr.copair_pair` and
+`pair_zero_left/right` sat inside the `[C.Tensor]` section, so
+they carried a spurious tensor instance (breaking the `Map`
+use on a sheet without one); moved before the Tensor API, and
+`copair_pair`'s proof restored to the source `pair_apply'`.
+(5) Seed simp attributes lost in the export restored locally:
+`Map.src_arr/tgt_arr/dom_zero`, `Charge.zero` (source
+`Cat/Maps/Basic`, `Cat/Length`).  Plus explicit endpoint/Dom
+arguments where `simp`/`..` left metavariables (`Epi/Mono.mul_flip`
+swap objects, `Exact.mul_flip` `u v w f' g'`, `Iso.mul`,
+`plusMul/mulPlus` distributivity, `Map.iso_arr/arr_inv` Dom side
+goals via the source `<;> simp [d, e]`, `arr_pairT` section-variable
+shadowing, `proj_apply_eq_zero` iff direction, `subMap_id`/
+`quotMap_id` id-comp steps, `comap_mul_id`/`inf_mul_full`
+`map_mul_id` pins).  No proof was reverted to `sorry`.
+Errors past support line ~2734 were masked by `maxErrors`;
+the notation change also affects later unparenthesised
+`⊚`/`⊞` chains (now parsing as in the source).
+
 Merge notes: this layer is meant to precede `port-flag`. It therefore
 provides `Coh.Place.panel`, `Coh.deg_full`, `Coh.Comm.eta`,
 `Coh.Comm.r`, `Coh.Below.comm`, `Coh.Bundle.comm`, `Coh.Comm.trans`
@@ -885,8 +920,8 @@ open Conjectures.Bsd.SeedC03.ShaFiniteness
 open Filter Topology
 
 local notation:50 f:51 " :ₒ " A:51 " ⟶ " B:51 => Sheet.Arr.On f A B
-local infixl:80 " ⊚ " => Sheet.Arr.comp
-local infixl:65 " ⊞ " => Sheet.HasPlus.plus
+local infixr:67 " ⊚ " => Sheet.Arr.comp
+local infixr:65 " ⊞ " => Sheet.HasPlus.plus
 
 syntax "wt" : tactic
 macro_rules
@@ -1115,11 +1150,13 @@ theorem comap_map (f : C.Arr) (U : C.Cut) :
     refine Cut.mem_sup.mpr ⟨x - f.src.id y,
       mem_ker.mpr ⟨Cut.sub_mem _ hx.1 (f.src.id.apply_mem y), by
         show f.run (x - f.src.id y) = 0
-        rw [map_sub, C.src_rule f.good y, hfy, sub_self]⟩,
+        have hid : f.run (f.src.id y) = f.run y := C.src_rule f.good y
+        rw [map_sub, hid, hfy, sub_self]⟩,
       f.src.id y, ⟨C.adm_closed U.adm f.src y hy, f.src.id.apply_mem y⟩,
       sub_add_cancel x _⟩
-  · exact sup_le (by rw [← comap_bot]; exact f.comap_mono bot_le)
-      (map_le_iff_inf_le_comap.mp le_sup_right)
+  · refine sup_le (by rw [← comap_bot]; exact f.comap_mono bot_le) ?_
+    intro x hx
+    exact ⟨hx.2, mem_map.mpr ⟨x, hx.1, rfl⟩⟩
 
 theorem comap_map_of_le (hl : f.ker ≤ U) (hu : U ≤ f.src.full) :
     f.comap (f.map U) = U := by
@@ -1171,6 +1208,11 @@ variable {a b : C.Arr} {x' y' : C.El}
 theorem Arr.congr_apply (h : f = g) (x : C.El) : f x = g x := h ▸ rfl
 
 @[simp] theorem Ob.zero_apply (X Y : C.Ob) (x : C.El) : X.zero Y x = 0 := rfl
+
+@[simp] theorem Ob.src_id (X : C.Ob) : X.id.src = X := rfl
+@[simp] theorem Ob.tgt_id (X : C.Ob) : X.id.tgt = X := rfl
+@[simp] theorem Ob.src_zero (X Y : C.Ob) : (X.zero Y).src = X := rfl
+@[simp] theorem Ob.tgt_zero (X Y : C.Ob) : (X.zero Y).tgt = Y := rfl
 
 theorem Ob.id_mem (X : C.Ob) (x : C.El) : X.id x ∈ X.full := X.id.apply_mem x
 
@@ -1228,7 +1270,10 @@ theorem Arr.add_zero_arr (f : C.Arr) (X Y : C.Ob) : f + X.zero Y = f := by
   simp
 
 theorem Arr.add_neg_arr (f : C.Arr) : f + -f = f.src.zero f.tgt :=
-  Arr.ext rfl rfl fun _ => by simp
+  Arr.ext rfl rfl fun x => by
+    rw [Arr.add_apply (f := f) (g := -f) ⟨rfl, rfl⟩, Arr.neg_apply,
+      add_neg_cancel]
+    rfl
 
 @[simp] theorem Arr.neg_comp (f g : C.Arr) : (-f) ⊚ g = -(f ⊚ g) := rfl
 
@@ -1238,12 +1283,16 @@ theorem Arr.add_neg_arr (f : C.Arr) : f + -f = f.src.zero f.tgt :=
 theorem Arr.comp_add (h : C.Arr) (p : f.Par g) :
     h ⊚ (f + g) = h ⊚ f + h ⊚ g := by
   refine Arr.ext rfl rfl fun x => ?_
-  simp [p.src, p.tgt]
+  rw [Arr.comp_apply, Arr.add_apply p, map_add,
+    Arr.add_apply (f := h ⊚ f) (g := h ⊚ g) ⟨p.src, rfl⟩,
+    Arr.comp_apply, Arr.comp_apply]
 
 theorem Arr.add_comp (p : f.Par g) (h : C.Arr) :
     (f + g) ⊚ h = f ⊚ h + g ⊚ h := by
   refine Arr.ext rfl rfl fun x => ?_
-  simp [p.src, p.tgt]
+  rw [Arr.comp_apply, Arr.add_apply p,
+    Arr.add_apply (f := f ⊚ h) (g := g ⊚ h) ⟨rfl, p.tgt⟩,
+    Arr.comp_apply, Arr.comp_apply]
 
 theorem Arr.mem_map' :
     y ∈ f.map U ↔ ∃ x ∈ f.src.full, x ∈ U ∧ f x = y := by
@@ -1501,6 +1550,14 @@ theorem Arr.copair_apply (h : f.tgt = g.tgt) (z : C.El) :
   rw [Arr.copair_apply h, hf, hg, Ob.fst_zip, Ob.snd_zip,
     Arr.apply_id hf, Arr.apply_id hg]
 
+theorem Arr.pair_apply (h : f.src = g.src) (x : C.El) :
+    f.pair g x = Ob.zip f.tgt g.tgt (f x) (g x) := by
+  rw [Arr.pair_apply', Arr.apply_id h.symm]
+
+theorem Arr.On.pair_apply (hf : Arr.On f X Y) (hg : Arr.On g X Z)
+    (x : C.El) : f.pair g x = Ob.zip Y Z (f x) (g x) := by
+  rw [Arr.pair_apply (hf.src.trans hg.src.symm), hf.tgt, hg.tgt]
+
 theorem Arr.plus_apply (f g : C.Arr) (z : C.El) :
     (f ⊞ g) z =
       f.tgt.zip g.tgt (f (f.src.fst g.src z)) (g (f.src.snd g.src z)) :=
@@ -1535,29 +1592,22 @@ theorem Arr.On.plus_zip {W : C.Ob} (hf : Arr.On f X Z)
 @[simp] theorem Arr.copair_inr_apply (hf : f.src = X) (hg : g.src = Y)
     (h : f.tgt = g.tgt) (x : C.El) : f.copair g (X.inr Y x) = g x := by
   subst X Y
-  simp [Arr.copair_apply']
+  simp [Arr.copair_apply h]
 
 theorem Arr.copair_inl_inr (X Y : C.Ob) :
     (X.inl Y).copair (X.inr Y) = (X ⊞ Y).id := by
   refine Arr.ext rfl rfl ?_
   intro z
-  rw [Arr.copair_apply rfl]
+  rw [Arr.copair_apply (f := X.inl Y) (g := X.inr Y) rfl]
   exact Ob.zip_fst_snd ..
 
 theorem Arr.inl_fst_add_inr_snd (X Y : C.Ob) :
     X.inl Y ⊚ X.fst Y + X.inr Y ⊚ X.snd Y = (X ⊞ Y).id := by
   refine Arr.ext rfl rfl ?_
   intro z
-  rw [Arr.add_apply ⟨rfl, rfl⟩, Arr.comp_apply, Arr.comp_apply]
+  rw [Arr.add_apply (f := X.inl Y ⊚ X.fst Y) (g := X.inr Y ⊚ X.snd Y)
+      ⟨rfl, rfl⟩, Arr.comp_apply, Arr.comp_apply]
   exact (Ob.zip_fst_snd X Y z).symm
-
-theorem Arr.pair_apply (h : f.src = g.src) (x : C.El) :
-    f.pair g x = Ob.zip f.tgt g.tgt (f x) (g x) := by
-  rw [Arr.pair_apply', Arr.apply_id h.symm]
-
-theorem Arr.On.pair_apply (hf : Arr.On f X Y) (hg : Arr.On g X Z)
-    (x : C.El) : f.pair g x = Ob.zip Y Z (f x) (g x) := by
-  rw [Arr.pair_apply (hf.src.trans hg.src.symm), hf.tgt, hg.tgt]
 
 theorem Arr.On.pair (hf : Arr.On f X Y) (hg : Arr.On g X Z) :
     Arr.On (f.pair g) X (Y ⊞ Z) :=
@@ -1587,39 +1637,37 @@ theorem Arr.On.copair (hf : Arr.On f X Z) (hg : Arr.On g Y Z) :
     (X.fst Y).pair (X.snd Y) = (X ⊞ Y).id := by
   refine Arr.ext rfl rfl ?_
   intro z
-  rw [Arr.pair_apply rfl, Ob.tgt_fst, Ob.tgt_snd, Ob.zip_fst_snd]
-  rfl
+  rw [Arr.pair_apply (f := X.fst Y) (g := X.snd Y) rfl, Ob.tgt_fst,
+    Ob.tgt_snd, Ob.zip_fst_snd]
 
 @[simp] theorem Arr.id_plus_id (X Y : C.Ob) :
     (HasPlus.plus X.id Y.id : C.Arr) = (X ⊞ Y).id := by
   refine Arr.ext rfl rfl ?_
   intro z
-  simp [Arr.plus_apply]
+  rw [Arr.plus_apply]
+  simp
 
 theorem Arr.comp_copair (a : C.Arr) (h : f.tgt = g.tgt) :
     a ⊚ f.copair g = (a ⊚ f).copair (a ⊚ g) := by
   refine Arr.ext rfl rfl ?_
   intro x
-  rw [Arr.comp_apply, Arr.copair_apply h, Arr.copair_apply rfl, map_add]
+  rw [Arr.comp_apply, Arr.copair_apply h,
+    Arr.copair_apply (f := a ⊚ f) (g := a ⊚ g) rfl, map_add]
   rfl
 
 @[simp] theorem Arr.plus_pair (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
     (f ⊞ g) ⊚ a.pair b = (f ⊚ a).pair (g ⊚ b) := by
   refine Arr.ext rfl rfl ?_
   intro x
-  rw [Arr.comp_apply, Arr.pair_apply (ha.trans hb.symm),
-    Arr.pair_apply rfl, Arr.plus_zip ha.symm hb.symm]
+  rw [Arr.comp_apply, Arr.pair_apply', Arr.pair_apply',
+    Arr.plus_zip ha.symm hb.symm]
   rfl
 
 theorem Arr.copair_eta (h : f.src = X ⊞ Y) :
     (f ⊚ X.inl Y).copair (f ⊚ X.inr Y) = f := by
-  rw [← Arr.comp_copair f rfl, Arr.copair_inl_inr, Arr.comp_id h]
+  rw [← Arr.comp_copair (f := X.inl Y) (g := X.inr Y) f rfl,
+    Arr.copair_inl_inr, Arr.comp_id h]
 
-
-@[simp] theorem Ob.src_id (X : C.Ob) : X.id.src = X := rfl
-@[simp] theorem Ob.tgt_id (X : C.Ob) : X.id.tgt = X := rfl
-@[simp] theorem Ob.src_zero (X Y : C.Ob) : (X.zero Y).src = X := rfl
-@[simp] theorem Ob.tgt_zero (X Y : C.Ob) : (X.zero Y).tgt = Y := rfl
 
 theorem Arr.pair_comp (h : f.src = g.src) (a : C.Arr) :
     f.pair g ⊚ a = (f ⊚ a).pair (g ⊚ a) := by
@@ -1688,7 +1736,9 @@ theorem Ob.zip_eq_zero_iff (hx : x ∈ X.full) (hy : y ∈ Y.full) :
 
 @[simp] theorem Ob.plusSwap_zip (X Y : C.Ob) (x y : C.El) :
     X.plusSwap Y (X.zip Y x y) = Y.zip X y x := by
-  simp [Ob.plusSwap, Arr.pair_apply]
+  rw [Ob.plusSwap, Arr.pair_apply (f := X.snd Y) (g := X.fst Y) rfl,
+    Ob.tgt_snd, Ob.tgt_fst, Ob.snd_zip, Ob.fst_zip, Ob.zip_id_left,
+    Ob.zip_id_right]
 
 @[simp] theorem Ob.plusSwap_plusSwap (X Y : C.Ob) :
     Y.plusSwap X ⊚ X.plusSwap Y = (X ⊞ Y).id := by
@@ -1726,10 +1776,14 @@ theorem Arr.mem_graph : z ∈ f.graph ↔ z ∈ (f.src ⊞ f.tgt).full ∧
   change (∃ x ∈ f.src.full, f.src.id.pair f x = z) ↔ _
   constructor
   · rintro ⟨x, _, rfl⟩
-    simp [Arr.pair_apply]
+    rw [Arr.pair_apply (f := f.src.id) (g := f) rfl]
+    refine ⟨Ob.zip_mem .., ?_⟩
+    rw [Ob.fst_zip, Ob.snd_zip, Arr.apply_id (f := f) rfl,
+      Arr.apply_id (f := f) rfl, Arr.id_apply_apply (f := f) rfl]
   · rintro ⟨hz, he⟩
     refine ⟨_, Ob.fst_mem _ f.tgt z, ?_⟩
-    rw [Arr.pair_apply rfl, he, Ob.zip_id_left, Ob.unzip hz]
+    rw [Arr.pair_apply (f := f.src.id) (g := f) rfl, he, Ob.tgt_id,
+      Ob.zip_id_left, Ob.unzip hz]
 
 theorem Arr.On.mem_graph (hf : Arr.On f X Y) :
     z ∈ f.graph ↔ z ∈ (X ⊞ Y).full ∧ f (X.fst Y z) = X.snd Y z := by
@@ -1846,7 +1900,10 @@ theorem Ob.box_sup (X Y : C.Ob) (U U' V V' : C.Cut) :
   simp [Ob.box]
 
 @[simp] theorem Ob.box_full_full (X Y : C.Ob) :
-    X.box Y X.full Y.full = (X ⊞ Y).full := by simp [Ob.box_eq]
+    X.box Y X.full Y.full = (X ⊞ Y).full := by
+  rw [Ob.box_eq, Arr.comap_full (f := X.fst Y) (X := X) rfl,
+    Arr.comap_full (f := X.snd Y) (X := Y) rfl, Ob.src_fst, Ob.src_snd,
+    inf_idem]
 
 theorem Ob.box_bot_right (X Y : C.Ob) (U : C.Cut) :
     X.box Y U ⊥ = (X.inl Y).map U := by simp [Ob.box]
@@ -1855,12 +1912,14 @@ theorem Ob.box_bot_left (X Y : C.Ob) (V : C.Cut) :
 
 theorem Ob.box_full_right (X Y : C.Ob) (U : C.Cut) :
     X.box Y U Y.full = (X.fst Y).comap U := by
-  rw [Ob.box_eq, Arr.comap_full rfl, Ob.src_snd, inf_eq_left]
+  rw [Ob.box_eq, Arr.comap_full (f := X.snd Y) (X := Y) rfl, Ob.src_snd,
+    inf_eq_left]
   exact Arr.comap_le_full (X.fst Y) _
 
 theorem Ob.box_full_left (X Y : C.Ob) (V : C.Cut) :
     X.box Y X.full V = (X.snd Y).comap V := by
-  rw [Ob.box_eq, Arr.comap_full rfl, Ob.src_fst, inf_eq_right]
+  rw [Ob.box_eq, Arr.comap_full (f := X.fst Y) (X := X) rfl, Ob.src_fst,
+    inf_eq_right]
   exact Arr.comap_le_full (X.snd Y) _
 
 theorem Ob.map_fst_box (X Y : C.Ob) (U V : C.Cut) :
@@ -1978,10 +2037,10 @@ theorem Arr.map_plus_box (hf : f.src = X) (hg : g.src = Y) (U V : C.Cut) :
   rw [Ob.box, Arr.map_sup, ← Arr.map_comp, ← Arr.map_comp,
     show (f ⊞ g) ⊚ X.inl Y = f.tgt.inl g.tgt ⊚ f from
       Arr.ext hf.symm rfl (fun x => by
-        simp [Arr.comp_apply, Arr.plus_apply, hf]),
+        simp [Arr.comp_apply, Arr.plus_apply, hf, hg]),
     show (f ⊞ g) ⊚ X.inr Y = f.tgt.inr g.tgt ⊚ g from
       Arr.ext hg.symm rfl (fun x => by
-        simp [Arr.comp_apply, Arr.plus_apply, hg]),
+        simp [Arr.comp_apply, Arr.plus_apply, hf, hg]),
     Arr.map_comp, Arr.map_comp, Ob.box]
 
 theorem Arr.comap_plus_box (hf : f.tgt = X) (hg : g.tgt = Y)
@@ -2031,15 +2090,21 @@ theorem Arr.map_via_graph (f : C.Arr) (U : C.Cut) :
     f.map U = (f.src.snd f.tgt).map
       (f.graph ⊓ (f.src.fst f.tgt).comap U) := by
   rw [Arr.graph, ← Arr.map_comap, ← Arr.map_comp,
-    ← Arr.comap_comp rfl, Arr.snd_comp_pair rfl rfl rfl,
-    Arr.fst_comp_pair rfl rfl, Ob.comap_id, Arr.map_inf_src]
+    ← Arr.comap_comp rfl,
+    Arr.snd_comp_pair (f := f.src.id) (g := f) (X := f.src) (Y := f.tgt)
+      rfl rfl rfl,
+    Arr.fst_comp_pair (f := f.src.id) (g := f) (X := f.src) (Y := f.tgt)
+      rfl rfl, Ob.comap_id, Arr.map_inf_src]
 
 theorem Arr.comap_via_graph (f : C.Arr) (V : C.Cut) :
     f.comap V = (f.src.fst f.tgt).map
       (f.graph ⊓ (f.src.snd f.tgt).comap V) := by
   rw [Arr.graph, ← Arr.map_comap, ← Arr.map_comp,
-    ← Arr.comap_comp rfl, Arr.snd_comp_pair rfl rfl rfl,
-    Arr.fst_comp_pair rfl rfl, Ob.map_id,
+    ← Arr.comap_comp rfl,
+    Arr.snd_comp_pair (f := f.src.id) (g := f) (X := f.src) (Y := f.tgt)
+      rfl rfl rfl,
+    Arr.fst_comp_pair (f := f.src.id) (g := f) (X := f.src) (Y := f.tgt)
+      rfl rfl, Ob.map_id,
     inf_eq_left.mpr (Arr.comap_le_full ..)]
 
 
@@ -2215,10 +2280,12 @@ theorem Arr.On.map_plusSwap_graph (hf : Arr.On f X Y) (hi : f.Iso) :
     (Ob.plusSwap X Y).map f.graph = f.inv.graph := by
   obtain ⟨rfl, rfl⟩ := hf
   have e : f.pair f.src.id = f.tgt.id.pair f.inv ⊚ f := by
-    rw [Arr.pair_comp rfl, Arr.id_comp rfl, hi.inv_comp]
+    rw [Arr.pair_comp (f := f.tgt.id) (g := f.inv) (a := f) rfl,
+      Arr.id_comp (f := f) (X := f.tgt) rfl, hi.inv_comp]
   have hid : Arr.On f.src.id f.src f.src := ⟨rfl, rfl⟩
   rw [Arr.graph, ← Arr.im_comp, hid.plusSwap_pair f.on_self, e, Arr.im_comp,
-    hi.epi.im, Arr.map_full rfl, Arr.graph, Arr.src_inv]
+    hi.epi.im, Arr.map_full (f := f.tgt.id.pair f.inv) (X := f.tgt) rfl,
+    Arr.graph, Arr.src_inv]
 
 /-! Reg/Coker endpoint API (source `Cat/Sub.lean`), moved up. -/
 
@@ -2278,7 +2345,7 @@ theorem Ob.ker_proj (hu : U ≤ X.full) : (X.proj U).ker = U :=
 theorem Ob.proj_apply_eq_zero (X : C.Ob) (hx : x ∈ U) : X.proj U x = 0 := by
   have h := Arr.mem_ker (f := X.proj U) (x := X.id x)
   rw [Ob.ker_proj_inf, Ob.src_proj, Cut.mem_inf] at h
-  have := (h.mpr ⟨Ob.id_mem _ _, X.id_mem_of_mem hx⟩).2
+  have := (h.mp ⟨X.id_mem_of_mem hx, Ob.id_mem _ _⟩).2
   rwa [Arr.apply_id (Ob.src_proj X U)] at this
 
 @[simp] theorem Ob.map_proj_self (X : C.Ob) (U : C.Cut) :
@@ -2314,7 +2381,9 @@ theorem Arr.subMap_eq (t : g.tgt = f.tgt.sub V)
 
 theorem Arr.subMap_id (X : C.Ob) (U : C.Cut) :
     X.id.subMap U U = (X.sub U).id := by
-  apply Arr.subMap_eq (by simp); simp
+  apply Arr.subMap_eq (by simp)
+  simp only [Arr.id_comp (Ob.tgt_incl X U)]
+  exact Arr.comp_id (f := X.incl U) (X := X.sub U) rfl
 
 theorem Arr.ker_subMap (h : f.map U ≤ V) :
     (f.subMap U V).ker = (f.src.incl U).comap f.ker := by
@@ -2365,7 +2434,9 @@ theorem Arr.quotMap_eq (s : g.src = f.src.quot U)
 
 theorem Arr.quotMap_id (X : C.Ob) (U : C.Cut) :
     X.id.quotMap U U = (X.quot U).id := by
-  apply Arr.quotMap_eq (by simp); simp
+  apply Arr.quotMap_eq (by simp)
+  simp only [Arr.comp_id (Ob.src_proj X U)]
+  exact Arr.id_comp (f := X.proj U) (X := X.quot U) rfl
 
 theorem Arr.im_quotMap (h : f.map U ≤ V) :
     (f.quotMap U V).im = (f.tgt.proj V).map f.im := by
@@ -2421,11 +2492,31 @@ theorem Arr.iso_outOf (a : f.Epi) (e : g.Epi) (s : f.src = g.src)
 
 theorem Arr.comp_eq_zero_iff (mid : f.tgt = g.src) :
     g ⊚ f = f.src.zero g.tgt ↔ f.im ≤ g.ker := by
-  rw [Arr.eq_zero_iff_im ⟨rfl, rfl⟩, Arr.im_comp,
+  rw [Arr.eq_zero_iff_im (f := g ⊚ f) (X := f.src) (Y := g.tgt) ⟨rfl, rfl⟩,
+    Arr.im_comp,
     Arr.map_eq_bot_iff (by rw [← mid]; exact f.im_le_full)]
 
 theorem Exact.comp (p : Exact f g) : g ⊚ f = f.src.zero g.tgt :=
   (Arr.comp_eq_zero_iff p.mid).mpr p.eq.le
+
+theorem Arr.pair_zero_right (f : C.Arr) (X Y : C.Ob) :
+    f.pair (X.zero Y) = f.tgt.inl Y ⊚ f := by
+  refine Arr.ext rfl rfl ?_
+  simp [Arr.pair_apply']
+
+theorem Arr.pair_zero_left (Y : C.Ob) (h : f.src = X) :
+    (X.zero Y).pair f = Y.inr f.tgt ⊚ f := by
+  refine Arr.ext h.symm rfl ?_
+  simp [Arr.pair_apply', h]
+
+theorem Arr.copair_pair (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
+    f.copair g ⊚ a.pair b = f ⊚ a + g ⊚ b := by
+  refine Arr.ext rfl rfl ?_
+  intro x
+  rw [Arr.comp_apply, Arr.copair_apply', Arr.pair_apply', ha, hb,
+    Ob.fst_zip, Ob.snd_zip, Arr.apply_id (f := f) rfl,
+    Arr.apply_id (f := g) rfl]
+  rfl
 
 /-! Tensor API (source `Cat/Tensor/{Basic,Exact,Rectangle,Wt,Plus}`,
 `Cat/Structural/Defs`). -/
@@ -2461,19 +2552,27 @@ theorem Arr.comp_mul_comp (e : g.tgt = f.src) (e' : b.tgt = a.src) :
 
 theorem Arr.comp_mul_id (e : g.tgt = f.src) (X : C.Ob) :
     (f ⊚ g) * X.id = f * X.id ⊚ g * X.id := by
-  rw [← Arr.comp_mul_comp e rfl, Arr.comp_id rfl]
+  rw [← Arr.comp_mul_comp (a := X.id) (b := X.id) e rfl,
+    Arr.comp_id (f := X.id) (X := X) rfl]
 
 theorem Arr.id_mul_comp (X : C.Ob) (e : g.tgt = f.src) :
     X.id * (f ⊚ g) = X.id * f ⊚ X.id * g := by
-  rw [← Arr.comp_mul_comp rfl e, Arr.comp_id rfl]
+  rw [← Arr.comp_mul_comp (f := X.id) (g := X.id) rfl e,
+    Arr.comp_id (f := X.id) (X := X) rfl]
 
 theorem Arr.mul_eq_comp (f g : C.Arr) :
     f * g = f * g.tgt.id ⊚ f.src.id * g := by
-  rw [← Arr.comp_mul_comp rfl rfl, Arr.comp_id rfl, Arr.id_comp rfl]
+  rw [← Arr.comp_mul_comp (f := f) (g := f.src.id) (a := g.tgt.id) (b := g)
+      rfl rfl,
+    Arr.comp_id (f := f) (X := f.src) rfl,
+    Arr.id_comp (f := g) (X := g.tgt) rfl]
 
 theorem Arr.mul_eq_comp' (f g : C.Arr) :
     f * g = f.tgt.id * g ⊚ f * g.src.id := by
-  rw [← Arr.comp_mul_comp rfl rfl, Arr.id_comp rfl, Arr.comp_id rfl]
+  rw [← Arr.comp_mul_comp (f := f.tgt.id) (g := f) (a := g) (b := g.src.id)
+      rfl rfl,
+    Arr.id_comp (f := f) (X := f.tgt) rfl,
+    Arr.comp_id (f := g) (X := g.src) rfl]
 
 theorem Arr.cylinder_comm (f u : C.Arr) :
     f * u.tgt.id ⊚ f.src.id * u = f.tgt.id * u ⊚ f * u.src.id :=
@@ -2519,7 +2618,7 @@ theorem Arr.mul_add_arr (h : C.Arr) (p : f.Par g) :
   apply (Ob.mono_swap h.tgt f.tgt).cancel (by simp) (by simp)
   rw [Arr.comp_add _ ((Arr.Par.refl h).mul p), Ob.swap_nat h f,
     Ob.swap_nat_of_tgt (f := h) (g := g) rfl p.symm.tgt,
-    Ob.swap_nat_of_tgt (f := h) (g := f + g) rfl rfl,
+    Ob.swap_nat_of_tgt (f := h) (g := f + g) rfl (Arr.tgt_add f g),
     Arr.add_mul_arr p, Arr.add_comp (p.mul (Arr.Par.refl h)), Arr.src_add,
     p.src]
 
@@ -2552,11 +2651,13 @@ theorem Arr.mul_add_arr (h : C.Arr) (p : f.Par g) :
 
 theorem Arr.Epi.mul_flip (e : (f * g).Epi) : (g * f).Epi := by
   rw [← Ob.swap_conj]
-  exact (Ob.epi_swap ..).comp (e.comp (Ob.epi_swap ..) (by simp)) (by simp)
+  exact (Ob.epi_swap f.tgt g.tgt).comp
+    (e.comp (Ob.epi_swap g.src f.src) (by simp)) (by simp)
 
 theorem Arr.Mono.mul_flip (m : (f * g).Mono) : (g * f).Mono := by
   rw [← Ob.swap_conj]
-  exact (Ob.mono_swap ..).comp (m.comp (Ob.mono_swap ..) (by simp)) (by simp)
+  exact (Ob.mono_swap f.tgt g.tgt).comp
+    (m.comp (Ob.mono_swap g.src f.src) (by simp)) (by simp)
 
 theorem Exact.of_epi_epi_mono (p : Exact f g)
     {u v w f' g' : C.Arr}
@@ -2572,9 +2673,11 @@ theorem Exact.of_epi_epi_mono (p : Exact f g)
 theorem Exact.mul_flip (p : Exact (f * a) (g * b))
     (e : f.tgt = g.src) (e' : a.tgt = b.src) :
     Exact (a * f) (b * g) :=
-  p.of_epi_epi_mono (Ob.epi_swap ..) (Ob.epi_swap ..) (Ob.mono_swap ..)
-    (Ob.swap_nat ..) (by rw [Ob.swap_nat]; simp [e, e'])
-    (by simp) (by simp) (by simp)
+  p.of_epi_epi_mono (u := f.src.swap a.src) (v := f.tgt.swap a.tgt)
+    (w := g.tgt.swap b.tgt) (f' := a * f) (g' := b * g)
+    (Ob.epi_swap ..) (Ob.epi_swap ..) (Ob.mono_swap ..)
+    (Ob.swap_nat f a) (by rw [Ob.swap_nat g b]; simp [e, e'])
+    (by simp) (by simp [e, e']) (by simp)
 
 theorem Ob.Flat.exact_mul_id (h : X.Flat) (p : Exact f g) :
     Exact (f * X.id) (g * X.id) := h p
@@ -2605,11 +2708,13 @@ theorem Ob.Flat.epi_id_mul {X : C.Ob} (h : X.Flat) {f : C.Arr}
 theorem Arr.Iso.mul (hf : f.Iso) (hg : g.Iso) : (f * g).Iso := by
   constructor
   · apply Arr.mono_of_left_inv (g := f.inv * g.inv)
-    rw [← Arr.comp_mul_comp rfl rfl, hf.inv_comp, hg.inv_comp,
-      Arr.src_mul, Ob.id_mul]
+    rw [← Arr.comp_mul_comp (f := f.inv) (a := g.inv) (g := f) (b := g)
+        (by simp) (by simp),
+      hf.inv_comp, hg.inv_comp, Arr.src_mul, Ob.id_mul]
   · apply Arr.epi_of_right_inv (g := f.inv * g.inv)
-    rw [← Arr.comp_mul_comp rfl rfl, hf.comp_inv, hg.comp_inv,
-      Arr.tgt_mul, Ob.id_mul]
+    rw [← Arr.comp_mul_comp (f := f) (a := g) (g := f.inv) (b := g.inv)
+        (by simp) (by simp),
+      hf.comp_inv, hg.comp_inv, Arr.tgt_mul, Ob.id_mul]
 
 @[simp] theorem Ob.src_plusMul (X Y Z : C.Ob) :
     (Ob.plusMul X Y Z).src = (X ⊞ Y) * Z := by simp [Ob.plusMul]
@@ -2622,56 +2727,54 @@ theorem Arr.Iso.mul (hf : f.Iso) (hg : g.Iso) : (f * g).Iso := by
 
 @[simp] theorem Ob.fst_plusMul (X Y Z : C.Ob) :
     (X * Z).fst (Y * Z) ⊚ Ob.plusMul X Y Z = X.fst Y * Z.id := by
-  rw [Ob.plusMul, Arr.fst_comp_pair rfl rfl]
+  rw [Ob.plusMul,
+    Arr.fst_comp_pair (f := X.fst Y * Z.id) (g := X.snd Y * Z.id)
+      (X := X * Z) (Y := Y * Z) (by simp) (by simp)]
 
 @[simp] theorem Ob.snd_plusMul (X Y Z : C.Ob) :
     (X * Z).snd (Y * Z) ⊚ Ob.plusMul X Y Z = X.snd Y * Z.id := by
-  rw [Ob.plusMul, Arr.snd_comp_pair rfl rfl rfl]
-
-theorem Arr.pair_zero_right (f : C.Arr) (X Y : C.Ob) :
-    f.pair (X.zero Y) = f.tgt.inl Y ⊚ f := by
-  refine Arr.ext rfl rfl ?_
-  simp [Arr.pair_apply']
-
-theorem Arr.pair_zero_left (Y : C.Ob) (h : f.src = X) :
-    (X.zero Y).pair f = Y.inr f.tgt ⊚ f := by
-  refine Arr.ext h.symm rfl ?_
-  simp [Arr.pair_apply', h]
+  rw [Ob.plusMul,
+    Arr.snd_comp_pair (f := X.fst Y * Z.id) (g := X.snd Y * Z.id)
+      (X := X * Z) (Y := Y * Z) (by simp) (by simp) (by simp)]
 
 @[simp] theorem Ob.plusMul_inl (X Y Z : C.Ob) :
     Ob.plusMul X Y Z ⊚ X.inl Y * Z.id = (X * Z).inl (Y * Z) := by
-  rw [Ob.plusMul, Arr.pair_comp rfl, ← Arr.comp_mul_id rfl,
-    ← Arr.comp_mul_id rfl, Ob.fst_inl, Ob.snd_inl, Arr.zero_mul_arr,
-    ← Ob.id_mul]
+  rw [Ob.plusMul,
+    Arr.pair_comp (f := X.fst Y * Z.id) (g := X.snd Y * Z.id)
+      (a := X.inl Y * Z.id) (by simp),
+    ← Arr.comp_mul_id (f := X.fst Y) (g := X.inl Y) (X := Z) (by simp),
+    ← Arr.comp_mul_id (f := X.snd Y) (g := X.inl Y) (X := Z) (by simp),
+    Ob.fst_inl, Ob.snd_inl, Arr.zero_mul_arr, ← Ob.id_mul]
   simp [Arr.pair_zero_right]
 
 @[simp] theorem Ob.plusMul_inr (X Y Z : C.Ob) :
     Ob.plusMul X Y Z ⊚ X.inr Y * Z.id = (X * Z).inr (Y * Z) := by
-  rw [Ob.plusMul, Arr.pair_comp rfl, ← Arr.comp_mul_id rfl,
-    ← Arr.comp_mul_id rfl, Ob.fst_inr, Ob.snd_inr, Arr.zero_mul_arr,
-    ← Ob.id_mul]
+  rw [Ob.plusMul,
+    Arr.pair_comp (f := X.fst Y * Z.id) (g := X.snd Y * Z.id)
+      (a := X.inr Y * Z.id) (by simp),
+    ← Arr.comp_mul_id (f := X.fst Y) (g := X.inr Y) (X := Z) (by simp),
+    ← Arr.comp_mul_id (f := X.snd Y) (g := X.inr Y) (X := Z) (by simp),
+    Ob.fst_inr, Ob.snd_inr, Arr.zero_mul_arr, ← Ob.id_mul]
   simp [Arr.pair_zero_left]
-
-theorem Arr.copair_pair (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
-    f.copair g ⊚ a.pair b = f ⊚ a + g ⊚ b := by
-  refine Arr.ext rfl rfl ?_
-  intro x
-  rw [Arr.comp_apply, Arr.copair_apply', Arr.pair_apply (ha.trans hb.symm),
-    ha, hb, Ob.fst_zip, Ob.snd_zip, Arr.apply_id rfl, Arr.apply_id rfl]
-  rfl
 
 theorem Ob.plusMul_copair (X Y Z : C.Ob) :
     Ob.plusMul X Y Z ⊚ (X.inl Y * Z.id).copair (X.inr Y * Z.id) =
       (X * Z ⊞ Y * Z).id := by
-  rw [Arr.comp_copair _ rfl, Ob.plusMul_inl, Ob.plusMul_inr,
-    Arr.copair_inl_inr]
+  rw [Arr.comp_copair (f := X.inl Y * Z.id) (g := X.inr Y * Z.id) _
+      (by simp),
+    Ob.plusMul_inl, Ob.plusMul_inr, Arr.copair_inl_inr]
 
 theorem Ob.copair_plusMul (X Y Z : C.Ob) :
     (X.inl Y * Z.id).copair (X.inr Y * Z.id) ⊚ Ob.plusMul X Y Z =
       ((X ⊞ Y) * Z).id := by
-  rw [Ob.plusMul, Arr.copair_pair rfl rfl, ← Arr.comp_mul_id rfl,
-    ← Arr.comp_mul_id rfl, ← Arr.add_mul_arr, Arr.inl_fst_add_inr_snd,
-    ← Ob.id_mul]
+  rw [Ob.plusMul,
+    Arr.copair_pair (f := X.inl Y * Z.id) (g := X.inr Y * Z.id)
+      (a := X.fst Y * Z.id) (b := X.snd Y * Z.id) (by simp) (by simp),
+    ← Arr.comp_mul_id (f := X.inl Y) (g := X.fst Y) (X := Z) (by simp),
+    ← Arr.comp_mul_id (f := X.inr Y) (g := X.snd Y) (X := Z) (by simp),
+    ← Arr.add_mul_arr (f := X.inl Y ⊚ X.fst Y) (g := X.inr Y ⊚ X.snd Y)
+      (h := Z.id) ⟨by simp, by simp⟩,
+    Arr.inl_fst_add_inr_snd, ← Ob.id_mul]
 
 @[simp] theorem Ob.mono_plusMul (X Y Z : C.Ob) : (Ob.plusMul X Y Z).Mono :=
   Arr.mono_of_left_inv ((Ob.copair_plusMul ..).trans (by rw [Ob.src_plusMul]))
@@ -2683,34 +2786,73 @@ theorem Ob.copair_plusMul (X Y Z : C.Ob) :
 theorem Ob.plusMul_pair (nf : f.tgt = X) (ng : g.tgt = Y) {h : C.Arr}
     (nh : h.tgt = Z) (s : f.src = g.src) :
     Ob.plusMul X Y Z ⊚ (f.pair g) * h = (f * h).pair (g * h) := by
-  rw [Ob.plusMul, Arr.pair_comp rfl, ← Arr.comp_mul_comp rfl rfl,
-    ← Arr.comp_mul_comp rfl rfl, Arr.fst_comp_pair nf ng,
-    Arr.snd_comp_pair nf ng s, Arr.id_comp nh]
+  rw [Ob.plusMul,
+    Arr.pair_comp (f := X.fst Y * Z.id) (g := X.snd Y * Z.id)
+      (a := (f.pair g) * h) (by simp),
+    ← Arr.comp_mul_comp (f := X.fst Y) (a := Z.id) (g := f.pair g) (b := h)
+      (by simp [nf, ng]) nh,
+    ← Arr.comp_mul_comp (f := X.snd Y) (a := Z.id) (g := f.pair g) (b := h)
+      (by simp [nf, ng]) nh,
+    Arr.fst_comp_pair nf ng, Arr.snd_comp_pair nf ng s, Arr.id_comp nh]
 
 theorem Ob.copair_mul (nf : f.src = X) (ng : g.src = Y) {h : C.Arr}
     (nh : h.src = Z) (t : f.tgt = g.tgt) :
     (f.copair g) * h = (f * h).copair (g * h) ⊚ Ob.plusMul X Y Z := by
-  rw [Ob.plusMul, Arr.copair_pair rfl rfl, ← Arr.comp_mul_comp rfl rfl,
-    ← Arr.comp_mul_comp rfl rfl, Arr.comp_id nh, ← Arr.add_mul_arr,
+  rw [Ob.plusMul,
+    Arr.copair_pair (f := f * h) (g := g * h) (a := X.fst Y * Z.id)
+      (b := X.snd Y * Z.id) (by simp [nf]) (by simp [ng]),
+    ← Arr.comp_mul_comp (f := f) (a := h) (g := X.fst Y) (b := Z.id)
+      nf.symm nh.symm,
+    ← Arr.comp_mul_comp (f := g) (a := h) (g := X.snd Y) (b := Z.id)
+      ng.symm nh.symm,
+    Arr.comp_id nh,
+    ← Arr.add_mul_arr (f := f ⊚ X.fst Y) (g := g ⊚ X.snd Y) (h := h)
+      ⟨by simp, by simp [t]⟩,
     ← nf, ← ng]
   rfl
+
+@[simp] theorem Ob.mulPlus_inl (X Y Z : C.Ob) :
+    Ob.mulPlus X Y Z ⊚ X.id * Y.inl Z = (X * Y).inl (X * Z) := by
+  rw [Ob.mulPlus,
+    Arr.pair_comp (f := X.id * Y.fst Z) (g := X.id * Y.snd Z)
+      (a := X.id * Y.inl Z) (by simp),
+    ← Arr.comp_mul_comp (f := X.id) (a := Y.fst Z) (g := X.id)
+      (b := Y.inl Z) rfl (by simp),
+    ← Arr.comp_mul_comp (f := X.id) (a := Y.snd Z) (g := X.id)
+      (b := Y.inl Z) rfl (by simp),
+    Ob.fst_inl, Ob.snd_inl, Arr.mul_zero_arr, ← Ob.id_mul]
+  simp [Arr.pair_zero_right, Ob.id_mul]
+
+@[simp] theorem Ob.mulPlus_inr (X Y Z : C.Ob) :
+    Ob.mulPlus X Y Z ⊚ X.id * Y.inr Z = (X * Y).inr (X * Z) := by
+  rw [Ob.mulPlus,
+    Arr.pair_comp (f := X.id * Y.fst Z) (g := X.id * Y.snd Z)
+      (a := X.id * Y.inr Z) (by simp),
+    ← Arr.comp_mul_comp (f := X.id) (a := Y.fst Z) (g := X.id)
+      (b := Y.inr Z) rfl (by simp),
+    ← Arr.comp_mul_comp (f := X.id) (a := Y.snd Z) (g := X.id)
+      (b := Y.inr Z) rfl (by simp),
+    Ob.fst_inr, Ob.snd_inr, Arr.mul_zero_arr, ← Ob.id_mul]
+  simp [Arr.pair_zero_left, Ob.id_mul]
 
 theorem Ob.mulPlus_copair (X Y Z : C.Ob) :
     Ob.mulPlus X Y Z ⊚ (X.id * Y.inl Z).copair (X.id * Y.inr Z) =
       (X * Y ⊞ X * Z).id := by
-  rw [Arr.comp_copair _ rfl, Ob.mulPlus, Arr.pair_comp rfl,
-    Arr.pair_comp rfl, ← Arr.comp_mul_comp rfl rfl,
-    ← Arr.comp_mul_comp rfl rfl, Arr.fst_inl, Arr.snd_inl,
-    Arr.fst_inr, Arr.snd_inr, Arr.comp_id rfl, Arr.comp_id rfl,
-    Arr.mul_zero_arr, Arr.zero_mul_arr, Arr.pair_zero_right,
-    Arr.pair_zero_left, Arr.copair_inl_inr]
+  rw [Arr.comp_copair (f := X.id * Y.inl Z) (g := X.id * Y.inr Z) _
+      (by simp),
+    Ob.mulPlus_inl, Ob.mulPlus_inr, Arr.copair_inl_inr]
 
 theorem Ob.copair_mulPlus (X Y Z : C.Ob) :
     (X.id * Y.inl Z).copair (X.id * Y.inr Z) ⊚ Ob.mulPlus X Y Z =
       (X * (Y ⊞ Z)).id := by
-  rw [Ob.mulPlus, Arr.copair_pair rfl rfl, ← Arr.comp_mul_id rfl,
-    ← Arr.comp_mul_id rfl, ← Arr.mul_add_arr, Arr.inl_fst_add_inr_snd,
-    ← Ob.id_mul]
+  rw [Ob.mulPlus,
+    Arr.copair_pair (f := X.id * Y.inl Z) (g := X.id * Y.inr Z)
+      (a := X.id * Y.fst Z) (b := X.id * Y.snd Z) (by simp) (by simp),
+    ← Arr.id_mul_comp (X := X) (f := Y.inl Z) (g := Y.fst Z) (by simp),
+    ← Arr.id_mul_comp (X := X) (f := Y.inr Z) (g := Y.snd Z) (by simp),
+    ← Arr.mul_add_arr (h := X.id) (f := Y.inl Z ⊚ Y.fst Z)
+      (g := Y.inr Z ⊚ Y.snd Z) ⟨by simp, by simp⟩,
+    Arr.inl_fst_add_inr_snd, ← Ob.id_mul]
 
 @[simp] theorem Ob.mono_mulPlus (X Y Z : C.Ob) : (Ob.mulPlus X Y Z).Mono :=
   Arr.mono_of_left_inv ((Ob.copair_mulPlus ..).trans (by rw [Ob.src_mulPlus]))
@@ -2722,9 +2864,14 @@ theorem Ob.copair_mulPlus (X Y Z : C.Ob) :
 theorem Ob.mulPlus_pair (nf : f.tgt = Y) (ng : g.tgt = Z) {h : C.Arr}
     (nh : h.tgt = X) (s : f.src = g.src) :
     Ob.mulPlus X Y Z ⊚ h * (f.pair g) = (h * f).pair (h * g) := by
-  rw [Ob.mulPlus, Arr.pair_comp rfl, ← Arr.comp_mul_comp rfl rfl,
-    ← Arr.comp_mul_comp rfl rfl, Arr.fst_comp_pair nf ng,
-    Arr.snd_comp_pair nf ng s, Arr.id_comp nh]
+  rw [Ob.mulPlus,
+    Arr.pair_comp (f := X.id * Y.fst Z) (g := X.id * Y.snd Z)
+      (a := h * (f.pair g)) (by simp),
+    ← Arr.comp_mul_comp (f := X.id) (a := Y.fst Z) (g := h)
+      (b := f.pair g) nh (by simp [nf, ng]),
+    ← Arr.comp_mul_comp (f := X.id) (a := Y.snd Z) (g := h)
+      (b := f.pair g) nh (by simp [nf, ng]),
+    Arr.fst_comp_pair nf ng, Arr.snd_comp_pair nf ng s, Arr.id_comp nh]
 
 end TensorAux
 
@@ -2798,7 +2945,7 @@ theorem Arr.swap_map_comap_mul (f g : C.Arr) (U : C.Cut) :
     (f.src.swap g.src).map ((f * g).comap U) =
       (g * f).comap ((f.tgt.swap g.tgt).map U) := by
   rw [← Ob.comap_swap, ← Ob.comap_swap, ← Arr.comap_comp (by simp),
-    ← Arr.comap_comp (by simp), Ob.swap_nat]
+    ← Arr.comap_comp (by simp), Ob.swap_nat g f]
 
 theorem Arr.swap_map_ker_mul (f g : C.Arr) :
     (f.src.swap g.src).map (f * g).ker = (g * f).ker := by
@@ -2846,7 +2993,7 @@ theorem Arr.Epi.exchange_ker {g : C.Arr} (e : g.Epi) (s : g.tgt.Flat)
   have h : g.src.full * i.im = (g.src.id * i).im := by
     rw [Arr.im_mul, Ob.im_id]
   rw [← t, ← e.ker_mul_id, h, inf_comm, ← Arr.map_comap,
-    ← Arr.ker_comp (by simp), Arr.cylinder_comm,
+    ← Arr.ker_comp (by simp), Arr.cylinder_comm g i,
     (s.mono_id_mul m).ker_comp (by simp), e.ker_mul_id, Arr.map_id_mul_full]
 
 end RightExactAux
@@ -2883,8 +3030,11 @@ theorem Ob.Flat.comap_mul_id (s : Y.Flat) (hu : U ≤ f.tgt.full) :
     ⟨_, Ob.tgt_incl .., Ob.im_incl hu⟩
   have h : g.im * Y.full = (g * Y.id).im := by rw [Arr.im_mul, Ob.im_id]
   rw [h, Arr.comap_im_via_ker t.symm,
-    ← Arr.map_mul_id (Arr.ker_le_full _) le_rfl,
-    ← s.ker_mul_id, Ob.copair_mul rfl rfl rfl t.symm,
+    ← Arr.map_mul_id (f := f.src.fst g.src) (U := (f.copair g).ker)
+      (V := Y.full) (Y := Y) (Arr.ker_le_full _) le_rfl,
+    ← s.ker_mul_id,
+    Ob.copair_mul (f := f) (g := g) (h := Y.id) (X := f.src) (Y := g.src)
+      (Z := Y) rfl rfl rfl t.symm,
     show (f.src.fst g.src) * Y.id =
         (f.src * Y).fst (g.src * Y) ⊚ Ob.plusMul f.src g.src Y from
       (Ob.fst_plusMul ..).symm,
@@ -2900,8 +3050,11 @@ theorem Ob.Flat.inf_mul_full (s : Y.Flat) (hu : U ≤ X.full)
     (U ⊓ V) * Y.full = U * Y.full ⊓ V * Y.full := by
   obtain ⟨f, t, rfl⟩ : ∃ f : C.Arr, f.tgt = X ∧ f.im = U :=
     ⟨_, Ob.tgt_incl .., Ob.im_incl hu⟩
-  rw [← Arr.map_comap, ← Arr.map_mul_id (Arr.comap_le_full ..) le_rfl,
-    ← s.comap_mul_id hv, Arr.map_comap, Arr.im_mul, Ob.im_id]
+  rw [← Arr.map_comap,
+    ← Arr.map_mul_id (f := f) (U := f.comap V) (V := Y.full) (Y := Y)
+      (Arr.comap_le_full ..) le_rfl,
+    ← s.comap_mul_id (f := f) (U := V) (Y := Y) (by rw [t]; exact hv),
+    Arr.map_comap, Arr.im_mul, Ob.im_id]
 
 theorem Arr.inf_mul_im {g : C.Arr} (s : g.src.Flat)
     (m : (X.id * g).Mono) (hu : U ≤ X.full) (hv : V ≤ X.full) :
@@ -2917,6 +3070,8 @@ end FlatRectAux
 
 section MapAux
 variable {D : Sheet} (F : C.Map D) {X Y : C.Ob} {f g : C.Arr}
+
+attribute [simp] Map.src_arr Map.tgt_arr Map.dom_zero
 
 theorem Map.arr_id (d : F.Dom X) : F.arr X.id = (F.ob X).id :=
   F.arr_id' X d
@@ -2958,17 +3113,14 @@ theorem Map.iso_arr (i : f.Iso) (d : F.Dom f.src) : (F.arr f).Iso := by
   have e := F.dom_iso i d
   refine ⟨Arr.mono_of_left_inv (g := F.arr f.inv) ?_,
     Arr.epi_of_right_inv (g := F.arr f.inv) ?_⟩
-  · rw [← F.arr_comp (by simp) d e d, i.inv_comp, F.arr_id d]
-    simp
-  · rw [← F.arr_comp (by simp) e d e, i.comp_inv, F.arr_id e]
-    simp
+  · rw [← F.arr_comp, i.inv_comp, F.arr_id d, F.src_arr] <;> simp [d, e]
+  · rw [← F.arr_comp, i.comp_inv, F.arr_id e, F.tgt_arr] <;> simp [d, e]
 
 theorem Map.arr_inv (i : f.Iso) (d : F.Dom f.src) :
     F.arr f.inv = (F.arr f).inv := by
   have e := F.dom_iso i d
   refine ((F.iso_arr i d).inv_eq_of_left (by simp) ?_).symm
-  rw [← F.arr_comp (by simp) d e d, i.inv_comp, F.arr_id d]
-  simp
+  rw [← F.arr_comp, i.inv_comp, F.arr_id d, F.src_arr] <;> simp [d, e]
 
 /-- Direct sum comparison isomorphism. -/
 def Map.addator (X Y : C.Ob) : D.Arr :=
@@ -2980,10 +3132,14 @@ def Map.addator (X Y : C.Ob) : D.Arr :=
     (F.addator X Y).tgt = F.ob X ⊞ F.ob Y := by simp [Map.addator]
 @[simp] theorem Map.fst_addator (X Y : C.Ob) :
     (F.ob X).fst (F.ob Y) ⊚ F.addator X Y = F.arr (X.fst Y) := by
-  simp [Map.addator]
+  rw [Map.addator,
+    Arr.fst_comp_pair (f := F.arr (X.fst Y)) (g := F.arr (X.snd Y))
+      (X := F.ob X) (Y := F.ob Y) (by simp) (by simp)]
 @[simp] theorem Map.snd_addator (X Y : C.Ob) :
     (F.ob X).snd (F.ob Y) ⊚ F.addator X Y = F.arr (X.snd Y) := by
-  simp [Map.addator]
+  rw [Map.addator,
+    Arr.snd_comp_pair (f := F.arr (X.fst Y)) (g := F.arr (X.snd Y))
+      (X := F.ob X) (Y := F.ob Y) (by simp) (by simp) (by simp)]
 
 theorem Map.addator_inl (d : F.Dom X) (e : F.Dom Y) :
     F.addator X Y ⊚ F.arr (X.inl Y) = (F.ob X).inl (F.ob Y) := by
@@ -3069,7 +3225,7 @@ theorem Map.arr_pair (h : f.src = g.src)
     (d : F.Dom f.src) (e : F.Dom f.tgt) (k : F.Dom g.tgt) :
     F.arr (f.pair g) = (F.arr f).pair (F.arr g) := by
   rw [← Map.addator_pair F h d e k, Map.addator_eq_id F e k,
-    Arr.id_comp (by simp)]
+    Arr.id_comp (by simp [Map.ob_plus F e k])]
 
 end StrictAddAux
 end MapAux
@@ -3217,7 +3373,7 @@ theorem arr_sndT (X Y : C.Ob) :
 end StrictAdd
 
 /-- Missing: source `Cat/Maps` pair transport (needs inl/inr strictness). -/
-theorem arr_pairT [F.Total] [F.StrictAdd] (h : f.src = g.src) (f g : C.Arr) :
+theorem arr_pairT [F.Total] [F.StrictAdd] (h : f.src = g.src) :
     F.arr (f.pair g) = (F.arr f).pair (F.arr g) :=
   F.arr_pair h (F.dom_all _) (F.dom_all _) (F.dom_all _)
 
@@ -3285,6 +3441,8 @@ end Ob
 
 /-! Charge/Length API (source `Cat/Length/Basic.lean`); the later
 duplicate `Charge` block is deleted. -/
+
+attribute [simp] Charge.zero
 
 namespace Charge
 variable (q : C.Charge)
