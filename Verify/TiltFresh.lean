@@ -1026,6 +1026,37 @@ on both `gap_mul` lemmas. (4) `Place.shiftArr_comp` was missing
 from the port; added from source `C03/Loc/Shift.lean`
 (`Arr.id_mul_comp _ e`), closing `up_down`'s rewrite chain.
 No new sorries (still 5).
+
+Round 14 (LeanCompiler run 51666868834, merged law590+support,
+28 errors in support merged lines 4264-5573; static fixes only,
+NOT compile-verified): all in the ShaFiniteness analytic layer.
+`gap_finset_sup_le_aux` needs `classical` (`Finset.sup_insert`/
+`sum_insert` want `DecidableEq ι`); `Set.finite_insert` is now
+an iff, use `Set.Finite.insert`; `MeasureTheory.integral_univ`
+and `integral_comp_sub_right` do not exist -- univ integral via
+`simp`, translation via `integral_sub_right_eq_self` (μ pinned);
+`tendsto_setIntegral_of_antitone` takes measurability before
+antitonicity (bullets were swapped) and its `f`/`s` are now
+pinned by a type ascription on `h`, with the empty-intersection
+rewrite done by `rw` at `h` instead of `simpa [hinter]` (simp
+normalised `-(n+1)` in `h` but not in `hinter`, so the rewrite
+never fired; pinning also fixes the `integrableOn_call`
+metavariables in `exists_call_tail_lt_aux`); `linarith [ht]`
+does not unfold `t ∈ Ioi (2*b)`, extract `2*b < t` first;
+`Finset.range_succ` is `Finset.range_add_one`; `if_pos ht` with
+`ht : t ∈ Iic a` rewrites `if t ∈ Iic a` -- use
+`if_pos (show t ≤ a from ht)`; two `exact le_rfl` after `rw`
+that already closed the goal dropped; in `hcallTailBound` the
+left endpoint of `Ioc ((n:ℝ)+1) b` was a metavariable in
+`setIntegral_Ioc_ge_aux`/`setIntegral_union` (elaborated to a
+Cauchy-unfolded `↑n+1`, so `rw [hbm]`/`rw [← hunion]` patterns
+missed) -- `a`/`b` and the `IntegrableOn` set are now pinned;
+final `nlinarith` in `dense_simpleOn` replaced by
+`mul_le_mul hcon hcon` + `pow_two` + `linarith`.  The two
+remaining `sorry`s (`Sheet.inf_le_cut_cadd`,
+`cut_cadd_le_aux`) are retained: both need the integral/seen
+argument recorded at their statements, not formalisable
+statically at acceptable risk without a compiler.
 -/
 
 open Conjectures.Bsd.SeedC03
@@ -4262,6 +4293,7 @@ private theorem gap_le_dist_aux (A B : Obj X) :
 private theorem gap_finset_sup_le_aux {ι : Type*} (s : Finset ι)
     (f : ι → Obj X) (C : Obj X) :
     gap (s.sup f) C ≤ ∑ i ∈ s, gap (f i) C := by
+  classical
   induction s using Finset.induction with
   | empty => simp [gap_bot_aux]
   | insert a s ha ih =>
@@ -4590,7 +4622,7 @@ private theorem SimpleOn.sup_aux {u v : X} (hS : IsSublattice S)
 private theorem simple_anchor_aux {a : ℝ} : Simple (anchor a : X) := by
   have hfin : (Set.range (cut (anchor a : X))).Finite := by
     apply Set.Finite.subset
-      (Set.finite_insert ⊤ (Set.finite_singleton ⊥))
+      ((Set.finite_singleton (⊥ : Obj X)).insert ⊤)
     rintro w ⟨t, rfl⟩
     rw [cut_anchor]
     split_ifs <;> simp
@@ -4631,7 +4663,8 @@ private theorem integral_split_aux {f : ℝ → ℝ} (hf : Integrable f)
     exact le_or_gt t a
   have h1 : (∫ t, f t) =
       (∫ t in Set.Iic a, f t) + (∫ t in Set.Ioi a, f t) := by
-    rw [← MeasureTheory.integral_univ, ← hunion1,
+    have huniv : (∫ t, f t) = ∫ t in Set.univ, f t := by simp
+    rw [huniv, ← hunion1,
       MeasureTheory.setIntegral_union hdisj1 measurableSet_Ioi
         hf.integrableOn hf.integrableOn]
   have hdisj2 : Disjoint (Set.Ioc a b) (Set.Ioi b) :=
@@ -4733,7 +4766,7 @@ private theorem integral_Ioi_sub_aux (f : ℝ → ℝ) (a d : ℝ) :
   rw [← MeasureTheory.integral_indicator measurableSet_Ioi,
     ← MeasureTheory.integral_indicator measurableSet_Ioi,
     indicator_Ioi_sub_aux]
-  exact MeasureTheory.integral_comp_sub_right _ d
+  exact MeasureTheory.integral_sub_right_eq_self (μ := MeasureTheory.volume) _ d
 
 private theorem integrableOn_Ioi_sub_aux {f : ℝ → ℝ} {a d : ℝ}
     (hf : IntegrableOn f (Set.Ioi (a - d))) :
@@ -4781,31 +4814,37 @@ private theorem exists_tail_lt_aux {f g : ℝ → ℝ}
   have hlim1 : Tendsto
       (fun n : ℕ => ∫ t in Set.Iic (-((n : ℝ) + 1)), f t)
       atTop (𝓝 0) := by
-    have h := MeasureTheory.tendsto_setIntegral_of_antitone
-      (s := fun n : ℕ => Set.Iic (-((n : ℝ) + 1))) ?_ ?_
+    have h : Tendsto
+        (fun n : ℕ => ∫ t in Set.Iic (-((n : ℝ) + 1)), f t)
+        atTop (𝓝 (∫ t in (⋂ n : ℕ, Set.Iic (-((n : ℝ) + 1))), f t)) :=
+      MeasureTheory.tendsto_setIntegral_of_antitone ?_ ?_
         ⟨0, hf.integrableOn⟩
-    · simpa [hinter1] using h
+    · rw [hinter1] at h
+      simpa using h
+    · intro n
+      exact measurableSet_Iic
     · intro i j hij t ht
       have hij' : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
       have ht' : t ≤ -((j : ℝ) + 1) := ht
       show t ≤ -((i : ℝ) + 1)
       linarith
-    · intro n
-      exact measurableSet_Iic
   have hlim2 : Tendsto
       (fun n : ℕ => ∫ t in Set.Ioi ((n : ℝ) + 1), g t)
       atTop (𝓝 0) := by
-    have h := MeasureTheory.tendsto_setIntegral_of_antitone
-      (s := fun n : ℕ => Set.Ioi ((n : ℝ) + 1)) ?_ ?_
+    have h : Tendsto
+        (fun n : ℕ => ∫ t in Set.Ioi ((n : ℝ) + 1), g t)
+        atTop (𝓝 (∫ t in (⋂ n : ℕ, Set.Ioi ((n : ℝ) + 1)), g t)) :=
+      MeasureTheory.tendsto_setIntegral_of_antitone ?_ ?_
         ⟨0, hg.integrableOn⟩
-    · simpa [hinter2] using h
+    · rw [hinter2] at h
+      simpa using h
+    · intro n
+      exact measurableSet_Ioi
     · intro i j hij t ht
       have hij' : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
       have ht' : (j : ℝ) + 1 < t := ht
       show (i : ℝ) + 1 < t
       linarith
-    · intro n
-      exact measurableSet_Ioi
   exact ((hlim1.eventually_lt_const hε).and
     (hlim2.eventually_lt_const hε)).exists
 
@@ -4881,7 +4920,8 @@ private theorem gap_shift_flag_aux (u v : X) (t : ℝ) :
     apply MeasureTheory.integral_congr_ae
     filter_upwards with s
     rw [cut_shift, cut_shift]
-  have h2 := MeasureTheory.integral_comp_sub_right
+  have h2 := MeasureTheory.integral_sub_right_eq_self
+    (μ := MeasureTheory.volume)
     (fun r => gap (cut u r) (cut v r)) t
   dsimp only at h2
   rw [h, h2, integral_gap_cut]
@@ -4916,17 +4956,21 @@ private theorem exists_call_tail_lt_aux (x : X) {η : ℝ}
       (fun n : ℕ => ∫ t in Set.Ioi ((n : ℝ) + 1), call u v t)
       atTop (𝓝 0) := by
     intro u v
-    have h := MeasureTheory.tendsto_setIntegral_of_antitone
-      (s := fun n : ℕ => Set.Ioi ((n : ℝ) + 1)) ?_ ?_
+    have h : Tendsto
+        (fun n : ℕ => ∫ t in Set.Ioi ((n : ℝ) + 1), call u v t)
+        atTop (𝓝 (∫ t in (⋂ n : ℕ, Set.Ioi ((n : ℝ) + 1)),
+          call u v t)) :=
+      MeasureTheory.tendsto_setIntegral_of_antitone ?_ ?_
         ⟨0, by simpa using integrableOn_call u v 1⟩
-    · simpa [hinter] using h
+    · rw [hinter] at h
+      simpa using h
+    · intro n
+      exact measurableSet_Ioi
     · intro i j hij t ht
       have hij' : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
       have ht' : (j : ℝ) + 1 < t := ht
       show (i : ℝ) + 1 < t
       linarith
-    · intro n
-      exact measurableSet_Ioi
   exact (((hlim x (anchor (0 : ℝ) : X)).eventually_lt_const hη).and
     ((hlim (anchor (0 : ℝ) : X) x).eventually_lt_const hη)).exists
 
@@ -4965,7 +5009,8 @@ private theorem dist_sq_le_aux {x y : X} {b : ℝ} (hb : 0 < b)
       (hint.mono_set fun t ht => ht.1)
       (hint.mono_set fun t ht => by
         show (0 : ℝ) < t
-        linarith [ht])]
+        have ht' : 2 * b < t := ht
+        linarith)]
   have hbound1 : (∫ t in Set.Ioc 0 (2 * b),
         call x y t + call y x t) ≤
       2 * b * (gap x y + gap y x) := by
@@ -5220,7 +5265,7 @@ theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
       refine ⟨y ⊔ spike k,
         SimpleOn.sup_aux h.toIsSublattice hy (hspike_simpleOn k),
         fun t => ?_⟩
-      rw [cut_sup, hcut t, Finset.range_succ, Finset.sup_insert,
+      rw [cut_sup, hcut t, Finset.range_add_one, Finset.sup_insert,
         sup_assoc]
       congr 1
       exact sup_comm _ _
@@ -5476,7 +5521,8 @@ theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
         ∫ t in Set.Iic a, gap (cut y t) (cut x t) :=
       MeasureTheory.setIntegral_congr_fun measurableSet_Iic
         (fun t ht => by
-          rw [cut_anchor, if_pos ht, hcut_top t ht])
+          rw [cut_anchor, if_pos (show t ≤ a from ht),
+            hcut_top t ht])
     have hmid : (∫ t in Set.Ioc a b,
         gap (cut (anchor a) t) (cut x t)) = 0 := by
       have e : (∫ t in Set.Ioc a b,
@@ -5521,7 +5567,6 @@ theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
     rw [cut_anchor]
     split_ifs with ht
     · rw [hcut_top t ht]
-      exact le_rfl
     · exact bot_le
   have hby : y ≤ anchor b := by
     rw [le_iff_cut]
@@ -5530,7 +5575,6 @@ theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
     split_ifs with ht
     · exact le_top
     · rw [hcut_bot t (not_le.mp ht)]
-      exact le_rfl
   have hcallTailBound : ∀ u v : X, Antitone (call u v) →
       (b - a) * call u v b ≤
         4 * ∫ t in Set.Ioi ((n : ℝ) + 1), call u v t := by
@@ -5544,7 +5588,7 @@ theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
     have hge : ((n : ℝ) + 1) * call u v b ≤
         ∫ t in Set.Ioc ((n : ℝ) + 1) b, call u v t := by
       have h := setIntegral_Ioc_ge_aux (f := call u v)
-        (C := call u v b)
+        (a := (n : ℝ) + 1) (b := b) (C := call u v b)
         ((integrableOn_call u v ((n : ℝ) + 1)).mono_set
           fun t ht => ht.1)
         hmb.le (fun t ht => hanti ht.2)
@@ -5570,11 +5614,13 @@ theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
             rcases le_or_gt t b with h | h
             · exact Or.inl ⟨ht, h⟩
             · exact Or.inr h
+        have hInt : IntegrableOn (call u v)
+            (Set.Ioc ((n : ℝ) + 1) b) :=
+          (integrableOn_call u v ((n : ℝ) + 1)).mono_set
+            fun t ht => ht.1
         rw [← hunion, MeasureTheory.setIntegral_union
           Set.Ioc_disjoint_Ioi_same measurableSet_Ioi
-          ((integrableOn_call u v ((n : ℝ) + 1)).mono_set
-            fun t ht => ht.1)
-          (integrableOn_call u v b)]
+          hInt (integrableOn_call u v b)]
       have hnonneg : (0 : ℝ) ≤ ∫ t in Set.Ioi b, call u v t :=
         MeasureTheory.setIntegral_nonneg measurableSet_Ioi
           fun t _ => call_nonneg_flag_aux u v t
@@ -5733,10 +5779,10 @@ theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
   rw [Metric.mem_ball, dist_comm]
   by_contra hcon
   push_neg at hcon
-  nlinarith [hdistSq,
-    mul_nonneg (sub_nonneg.mpr hcon)
-      (add_nonneg hε.le dist_nonneg),
-    dist_nonneg, hε]
+  have hsq : ε * ε ≤ dist x y * dist x y :=
+    mul_le_mul hcon hcon hε.le (hε.le.trans hcon)
+  rw [pow_two, pow_two] at hdistSq
+  linarith
 
 end Conjectures.Bsd.SeedC03.ShaFiniteness
 
@@ -14866,7 +14912,7 @@ private lemma slaw_lintegral_iUnion_mono {S : ℕ → Set ℝ}
         · exact le_of_eq ((Set.indicator_of_mem hx g).trans
             (Set.indicator_of_mem (hmono hij hx) g).symm)
         · rw [Set.indicator_of_notMem hx]; exact zero_le)]
-  exact iSup_congr fun n => lintegral_indicator (hS n)
+  exact iSup_congr fun n => lintegral_indicator (hS n) g
 
 open MeasureTheory in
 /-- Source `SLaw.exists_law` (`Slope/Law.lean`), reconstructed as
@@ -15003,8 +15049,11 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     refine tendsto_nhds_unique hlim ?_
     have hcont : Tendsto (fun n : ℕ => ENNReal.ofReal (φ t - φ (t + n)))
         atTop (𝓝 (ENNReal.ofReal (φ t))) := by
-      have h := (ENNReal.continuous_ofReal.tendsto _).comp
-        (tendsto_const_nhds.sub (hφtop t))
+      have h : Tendsto (fun n : ℕ => ENNReal.ofReal (φ t - φ (t + n)))
+          atTop (𝓝 (ENNReal.ofReal (φ t - 0))) :=
+        (ENNReal.continuous_ofReal.tendsto (φ t - 0)).comp
+          ((show Tendsto (fun _ : ℕ => φ t) atTop (𝓝 (φ t)) from
+            tendsto_const_nhds).sub (hφtop t))
       simpa [Function.comp_def] using h
     exact hcont.congr fun n => (hμIoc t (t + n)).symm
   have hμIic : ∀ t, μ (Set.Iic t) = ENNReal.ofReal (m - φ t) := by
@@ -15194,9 +15243,9 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     refine ENNReal.ofReal_le_ofReal ?_
     rw [← intervalIntegral.integral_of_le
       (show t - ((n : ℝ) + 1) ≤ t by
-        have := Nat.cast_nonneg n; linarith)]
+        have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n; linarith)]
     exact hbound_put_int t (t - ((n : ℝ) + 1)) (by
-      have := Nat.cast_nonneg n; linarith)
+      have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n; linarith)
   -- Payoff integrability and tail bounds.
   have hcall_int : ∀ t, Integrable (fun x => max (x - t) 0) μ := by
     intro t
