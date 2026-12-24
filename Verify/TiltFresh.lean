@@ -4226,8 +4226,8 @@ theorem isFil_cutMap (x : U.Flag) :
       show ‖(1 + |t|) * (len (f (x.atCut t)) - 0)‖ ≤
         c * |(1 + |t|) * (len (x.atCut t) - 0)|
       rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg h1,
-        sub_zero, sub_zero, abs_of_nonneg len_nonneg,
-        abs_of_nonneg len_nonneg]
+        sub_zero, sub_zero, abs_of_nonneg (len_nonneg _),
+        abs_of_nonneg (len_nonneg _)]
       have := mul_le_mul_of_nonneg_left hg h1
       linarith [this]
 
