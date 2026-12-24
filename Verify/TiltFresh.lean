@@ -5813,6 +5813,10 @@ theorem spec_shift (a : v.Dom A X) (p : 0 ≤ h) (w : W.Place)
   simpa only [eta_line, full_one, one_mul, Place.shift, shiftCut] using
     a.spec_full_mul p (w.bundle_line t)
 
+theorem spec_inf_le (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom A Y) :
+    v.spec h A (X ⊓ Y) ≤ v.spec h A X ⊓ v.spec h A Y :=
+  le_inf ((a.inf b).mono p a inf_le_left) ((a.inf b).mono p b inf_le_right)
+
 theorem gap_spec_le (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom A Y) :
     W.charge.gap (v.spec h A X) (v.spec h A Y) ≤
       v.weight * h * gap X Y := by
@@ -5821,10 +5825,6 @@ theorem gap_spec_le (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom A Y) :
   exact sub_le_sub_left
     ((v.tor_red p A).charge_mono_le
       (inf_le_left.trans (a.spec_le p)) (a.spec_inf_le p b)) _
-
-theorem spec_inf_le (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom A Y) :
-    v.spec h A (X ⊓ Y) ≤ v.spec h A X ⊓ v.spec h A Y :=
-  le_inf ((a.inf b).mono p a inf_le_left) ((a.inf b).mono p b inf_le_right)
 
 theorem le_spec_sup (a : v.Dom A X) (p : 0 ≤ h) (b : v.Dom A Y) :
     v.spec h A X ⊔ v.spec h A Y ≤ v.spec h A (X ⊔ Y) :=
@@ -6515,7 +6515,7 @@ theorem plus (hf : W.Isogeny A B f) (hg : W.Isogeny D E g) :
   of_mono (hf.on.plus hg.on) (hf.target.plus hg.target) (hf.mono.plus hg.mono)
     (by simp [hf.r_eq, hg.r_eq])
 
-theorem mul (hf : W.Isogeny A B f) (hg : W.Isogeny D E g) :
+theorem mul [W.Strict] (hf : W.Isogeny A B f) (hg : W.Isogeny D E g) :
     W.Isogeny (A * D) (B * E) (f * g) := by
   refine ⟨hf.source.mul hg.source, hf.target.mul hg.target, hf.on.mul hg.on, ?_⟩
   rw [W.η.arr_mulT]
@@ -7097,9 +7097,8 @@ lemma scale (h : g.Supports x) {c : ℝ} (hc : 0 < c) :
     rw [Sheet.atCut_dil hc, Sheet.atCut_dil hc]
     apply h.eq
     intro i
-    have := heq i
-    rwa [Levels.scale_val, Levels.scale_val, div_le_iff₀' hc,
-      div_le_iff₀' hc] at this ⊢
+    rw [div_le_iff₀' hc, div_le_iff₀' hc]
+    exact heq i
 
 /-- GAP (AR integral formula): length of a supported flag. -/
 lemma len_eq (h : g.Supports x) :
@@ -7150,7 +7149,7 @@ lemma ShaFiniteness.Simple.levels_cap {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.F
     by_cases la : s ≤ a
     · have full_le : ∀ {u : ℝ}, u ≤ a → X.full ≤ x.atCut u := by
         intro u hu
-        have hle := atCut_antitone x hu
+        have hle := Sheet.atCut_antitone x hu
         rwa [congrArg Subtype.val (anchor_le_iff.mp h.1)] at hle
       rw [le_antisymm (x.atCut_le s) (full_le la),
         le_antisymm (x.atCut_le t) (full_le (low.mp la))]
@@ -7396,7 +7395,7 @@ lemma grades (i : Fin g.n) :
   rw [h.step, ← (h.dom _).panel_join (g.lo_le i.castSucc) st]
   apply glue (h.bound _).hi ((h.dom _).comm_panel_shift (g.lo_le _) _)
   rw [(h.dom _).panel_meet (g.lo_le _) st]
-  exact ((h.dom _).panel_mono (g.lo_le _) (h.dom _) (atCut_antitone x st)).trans
+  exact ((h.dom _).panel_mono (g.lo_le _) (h.dom _) (Sheet.atCut_antitone x st)).trans
     (h.generated _)
 
 lemma d_step (i : Fin g.n) : W.d (B i.succ) - W.d (B i.castSucc) =
@@ -7556,7 +7555,8 @@ omit [W.Strict] in
 lemma rk : X.rk = W.r A := by rw [← h.eta]; rfl
 
 lemma score_shift (t : ℝ) :
-    v.flagMod A (ShaFiniteness.shift x t) = v.shift t (v.flagMod A x) := by
+    v.flagMod A (Conjectures.Bsd.SeedC03.HeckeWeil.AR.shift x t) =
+      v.shift t (v.flagMod A x) := by
   obtain ⟨g,hg⟩ := ShaFiniteness.Simple.levels h.simple
   symm
   refine Below.eq_of_d ?_ ?_
@@ -7751,6 +7751,7 @@ lemma excess_scale (h : W.RFlag A x) (u : W.Reg A U)
   have hscale : (g.scale hc).val i.succ / c = g.val i.succ :=
     mul_div_cancel_left₀ _ hc.ne'
   rw [hscale]
+  rfl
 
 lemma excess_fresh (h : W.RFlag A x) (u : W.Reg A U)
     {v : ℕ → W.Place} (fresh : Pairwise fun i j => (v i).Coprime (v j))
@@ -8027,6 +8028,35 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.continuous_slope_tilt
     Continuous (fun x : ι → U.Flag => (D.tilt x).slope) := by
   sorry
 
+-- GAP: source `Deg.FullOn.call/mass/moment` (`Slope/Slope.lean`) and
+-- `Deg.FullOn.hi_opt` (`Slope/Attainment.lean`, via `Good.hi_opt`) are
+-- not in the seed.  Port-law has only the conditional versions
+-- `PortLawAux.fullOn_callAux/fullOn_massAux/fullOn_momentAux` (needing
+-- `hlen_*`, `LawFactsAux` and the two H-tail limits) and
+-- `PortLawAux.hi_optAux` (needing `AttainmentAux`), none of which are
+-- available in the `Heat.step` context below; stated here with the
+-- source signatures (context restricted to what `Heat.step` has) so
+-- the dot-notation uses there resolve.
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.call {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) (t : ℝ) : D.slope.call t = D.H t := by
+  sorry
+
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.mass {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) : D.slope.mass = len u := by
+  sorry
+
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.moment {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) : D.slope.moment = D.deg u := by
+  sorry
+
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.hi_opt {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] [Nonempty L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t) := by
+  sorry
+
 namespace Conjectures.Bsd.SeedC03.Heat
 
 /-! ## One annealing step (source: `Heat.Step`, `Heat.midpoint`, `Heat.step`) -/
@@ -8221,6 +8251,24 @@ variable {W : Coh} [W.Strict] [W.Metric] {A B : W.C.Ob} {X Y : W.G.Ob}
 
 -- `Coh.Comm.rFlag` is provided by port-flag; duplicate deleted here.
 
+namespace Bundle
+
+-- GAP: source `Coh.Bundle.fullOn` (`Coh/CohLaw.lean`); port-law only has
+-- the conditional `PortLawAux.bundle_fullOnAux`.
+theorem fullOn (ha : W.Bundle A) : (W.D A).FullOn (W.η.ob A).full := by
+  sorry
+
+theorem fullOn' (ha : W.Bundle A) (he : W.η.ob A = X) :
+    (W.D A).FullOn X.full :=
+  he ▸ ha.fullOn
+
+theorem continuous_slope_tilt {ι : Type*} [Fintype ι]
+    (ha : W.Bundle A) (he : W.η.ob A = X) :
+    Continuous (fun x : ι → X.Flag => ((W.D A).tilt x).slope) :=
+  (ha.fullOn' he).continuous_slope_tilt
+
+end Bundle
+
 /-! ## Anneal: simulating a tilt by lattice modifications -/
 
 namespace Anneal
@@ -8334,7 +8382,7 @@ lemma move_step (h : W.RFlag A (z 0)) {l u : ℝ} (le : l ≤ u)
     Heat.Step ((u - l) / N) (atStep z N k A).slope
       (fun i => (atStep z N (k + 1) (move (z 0) A (v i) N)).slope) := by
   have valid (j) (B) (hb : W.RFlag B (z 0)) : (atStep z N j B).FullOn X.full :=
-    (hb.eta ▸ hb.bundle.fullOn).tilt _
+    (hb.bundle.fullOn' hb.eta).tilt _
   have c (i) := move_comm h (v i) N
   have hd (i) := h.dil (scale_nonneg (v i) N)
   refine Heat.step (valid _ _ h) (fun i => valid _ _ ((c i).rFlag h))
@@ -8379,24 +8427,6 @@ theorem limit (h : W.RFlag A (z 0)) :
 end Anneal
 
 /-! ## TiltCompat.of_dense (source: `TiltCompat.lean`) -/
-
-namespace Bundle
-
--- GAP: source `Coh.Bundle.fullOn` (`Coh/CohLaw.lean`); port-law only has
--- the conditional `PortLawAux.bundle_fullOnAux`.
-theorem fullOn (ha : W.Bundle A) : (W.D A).FullOn (W.η.ob A).full := by
-  sorry
-
-theorem fullOn' (ha : W.Bundle A) (he : W.η.ob A = X) :
-    (W.D A).FullOn X.full :=
-  he ▸ ha.fullOn
-
-theorem continuous_slope_tilt {ι : Type*} [Fintype ι]
-    (ha : W.Bundle A) (he : W.η.ob A = X) :
-    Continuous (fun x : ι → X.Flag => ((W.D A).tilt x).slope) :=
-  (ha.fullOn' he).continuous_slope_tilt
-
-end Bundle
 
 namespace TiltCompat
 
