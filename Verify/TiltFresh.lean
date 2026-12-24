@@ -11,8 +11,12 @@ open Conjectures.Bsd.SeedC03
 open Coh Filter Topology
 
 -- Adapted from openai/math, Apache-2.0, C03/Slope/{Heat,Anneal,FreshProof,
--- TiltCompat}.lean. Heat/Anneal layers reconstructed as HeatAux/AnnealAux
--- because Anneal.limit and the Heat schedule/step names are not exported.
+-- TiltCompat,FlagLattice,RFlag,FlagMod,FlagRules,FreshEstimate}.lean and
+-- AR/LatticeDefs.lean. The Heat/Anneal layers are reconstructed as
+-- HeatAux/AnnealAux and the unexported flag predicate, cap predicate and
+-- walk are replaced by an abstract predicate P with an RFlagAPIAux bridge,
+-- InCapAux (anchor bounds) and walkAux, since those names are not
+-- exported in this environment.
 
 namespace HeatAux
 
@@ -278,51 +282,6 @@ theorem heatStepAux :
     change g i x ≤ ε at hi
     linear_combination v + m + a + b + l + hi + diff i y y'
 
-/-!
-## Assembling `procLimitAux` (draft fragment)
-
-`anneal-aux.lean` also assumes
-
-```
-procLimitAux :
-  ∀ {S : Type*} [TopologicalSpace S] {a : S} {f : ℕ → List ℕ → S} {C : ℝ}
-    {massOf momentOf : S → ℝ} {callOf : S → ℝ → ℝ},
-    ProcAux massOf momentOf callOf a f C →
-    Tendsto (fun l : List ℕ => f l.length l) scheduleAux (𝓝 a)
-```
-
-That fully generic statement is NOT provable from slope facts (it is
-false for arbitrary `S` and projections); what `AnnealAux.limit`
-actually uses is only the slope instance
-`S :=` (type of `D.slope`, never named),
-`massOf := fun s => s.mass`, `momentOf := fun s => s.moment`,
-`callOf := fun s => s.call`.  So at merge time either specialise the
-`procLimitAux` hypothesis in `anneal-aux.lean` to that instance, or
-inline the fragment below in `AnnealAux.limit` in place of
-`procLimitAux p`.
-
-The fragment assumes `HeatAux.ProcAux.limit` from `heat-aux.lean`
-has been merged in above (it is not copied into this file): that
-theorem takes a `tendsto_of_call`-shaped hypothesis and a
-call-Lipschitz hypothesis for the initial slope only.  Both are
-discharged by the slope lemmas listed in the header:
-
-* `hTendsto := fun hm hM hc => tendsto_of_call hm hM hc`
-  (source `SLaw.tendsto_of_call`; exported name/namespace unverified,
-  and the implicit `{ι} {l} {f} {a}` must unify with the
-  `∀ {ι} {l} {g} {b}` shape `ProcAux.limit` expects — the mass /
-  moment / call goals there are stated with the projection lambdas,
-  so beta-reduction must be accepted by unification, else wrap with
-  `show`/`simpa only []` at merge time);
-* `hLip := fun a s t => a.call_lip s t`
-  (source `SLaw.call_lip`; dot form on the slope value).
-
-With those two terms in hand the assembly is one line, as in the
-generic fragment below (stated for arbitrary `S` and projections
-with the two analytic facts as hypotheses, which is exactly the
-shape `heat-aux.lean`'s `ProcAux.limit` consumes).
--/
-
 /-- Generic assembly fragment: from a `tendsto_of_call`-shaped
 principle and a call-Lipschitz bound, the `ProcAux` limit along
 `scheduleAux`.  At the slope instance, feed
@@ -346,7 +305,214 @@ theorem procLimitAux_of {S : Type*} [TopologicalSpace S]
 
 end DegStepAux
 
-open HeatAux
+/-! ## Self-owned cap, scale, move and walk
+
+`InCapAux` is the anchor-bound conjunction (the source cap
+predicate is a plain definition there, so a genuine cap term is
+definitionally an `InCapAux`); `scaleAux`/`moveAux`/`walkAux`
+are the source scale/move/walk, defined once here and shared by
+the API lemmas and `AnnealAux`. -/
+
+def InCapAux {W : Coh} {X : W.G.Ob} (a b : ℝ) (x : X.Flag) : Prop :=
+  anchor a ≤ x ∧ x ≤ anchor b
+
+/-- Source cap dilation: dilating a capped flag scales its bounds. -/
+lemma InCapAux.dil {W : Coh} {X : W.G.Ob} {x : X.Flag} {a b : ℝ}
+    (h : InCapAux a b x) {s : ℝ} (hs : 0 ≤ s) :
+    InCapAux (s * a) (s * b) (dil s x) := by
+  unfold InCapAux
+  rw [← dil_anchor hs, ← dil_anchor hs]
+  exact ⟨dil_mono s h.1, dil_mono s h.2⟩
+
+def scaleAux {W : Coh} (v : W.Place) (N : ℕ) : ℝ :=
+  1 / ((N : ℝ) * v.weight)
+
+def moveAux {W : Coh} {X : W.G.Ob} (x : X.Flag) (A : W.C.Ob)
+    (v : W.Place) (N : ℕ) : W.C.Ob :=
+  v.flagMod A (dil (scaleAux v N) x)
+
+/-- Self-owned walk: head of the list is the most recent
+choice, matching `HeatAux.pathsAux`. -/
+def walkAux {W : Coh} {X : W.G.Ob} (A : W.C.Ob) (x : X.Flag)
+    (v : ℕ → W.Place) (N : ℕ) : List ℕ → W.C.Ob
+  | [] => A
+  | i :: l => moveAux x (walkAux A x v N l) (v i) N
+
+lemma walkAux_nil {W : Coh} {X : W.G.Ob} {A : W.C.Ob} {x : X.Flag}
+    (v : ℕ → W.Place) (N : ℕ) : walkAux A x v N [] = A :=
+  rfl
+
+lemma walkAux_cons {W : Coh} {X : W.G.Ob} {A : W.C.Ob} {x : X.Flag}
+    (v : ℕ → W.Place) (N i : ℕ) (l : List ℕ) :
+    walkAux A x v N (i :: l) = moveAux x (walkAux A x v N l) (v i) N :=
+  rfl
+
+lemma scaleAux_nonneg {W : Coh} (v : W.Place) (N : ℕ) :
+    0 ≤ scaleAux v N := by
+  unfold scaleAux
+  have := v.pos
+  positivity
+
+/-! ## Abstract flag predicate API
+
+The genuine flag predicate is not exported, so it is never named:
+`P` is an abstract predicate and `RFlagAPIAux P` packages exactly the
+facts the annealing argument consumes (density, core bundle/eta/cap
+data, the deep lattice/excess facts, and closure under dilation,
+commensurability transport and tensor).  The bridge
+`exists_rFlagAPIAux` below is the only place where exported lemmas
+whose types mention the genuine predicate are applied, to a value
+whose type is inferred from `Bundle.dense_rFlag`; `dense` is the
+first field so that this pins the existential witness `P`. -/
+
+/-- Core data of a flag, trimmed to what the argument uses:
+bundle, eta, and capped anchor bounds (source: `simple.levels`
+plus `Supports.cap`). -/
+structure RFlagCoreAux {W : Coh} {X : W.G.Ob} (A : W.C.Ob)
+    (x : X.Flag) : Prop where
+  bundle : W.Bundle A
+  eta : W.η.ob A = X
+  cap : ∃ l u : ℝ, l ≤ u ∧ InCapAux l u x
+
+/-- Deep facts (theorems in the source, fields here), stated at the
+given `A, x` only; dilated/transported versions come from applying
+`deep` to `api.dil`/`api.comm` values.  `excess_lip` takes the cap
+as anchor bounds so the unexported cap predicate need not be named. -/
+structure RFlagDeepAux {W : Coh} {X : W.G.Ob} (A : W.C.Ob)
+    (x : X.Flag) : Prop where
+  /-- Source `RFlag.lattice`. -/
+  lat (v : W.Place) : v.Lat A (v.flagMod A x)
+  /-- Source `RFlag.d`. -/
+  dflag (v : W.Place) :
+    W.d (v.flagMod A x) = W.d A + v.weight * len x
+  /-- Source `Place.excess_nonneg`. -/
+  excess_nonneg (v : W.Place) (U : W.G.Cut) :
+    W.Reg A U → 0 ≤ v.excess A x U
+  /-- Source `Place.excess_lip`, cap unfolded to anchor bounds. -/
+  excess_lip (v : W.Place) (l r : ℝ) (le : l ≤ r)
+      (lo : anchor l ≤ x) (hi : x ≤ anchor r) (U Y : W.G.Cut) :
+    W.Reg A U → W.Reg A Y →
+    |v.excess A x U - v.excess A x Y| ≤
+      v.weight * (r - l) * dist U Y
+  /-- Source `Place.excess_fresh`. -/
+  excess_fresh {v : ℕ → W.Place}
+      (fresh : Pairwise fun i j => (v i).Coprime (v j))
+      (U : W.G.Cut) (hu : W.Reg A U) (c : ℕ → ℝ)
+      (hc : ∀ i, 0 < c i) :
+    Tendsto (fun i => (v i).excess A (dil (c i) x) U) atTop (𝓝 0)
+
+structure RFlagAPIAux {W : Coh} [W.Strict] [W.Metric]
+    (P : ∀ {X : W.G.Ob}, W.C.Ob → X.Flag → Prop) : Prop where
+  /-- Source `Bundle.dense_rFlag`; first field, pins `P` in the bridge. -/
+  dense {X : W.G.Ob} {A : W.C.Ob} (a : W.Bundle A)
+      (he : W.η.ob A = X) : Dense {x : X.Flag | P A x}
+  core {X : W.G.Ob} {A : W.C.Ob} {x : X.Flag} :
+    P A x → RFlagCoreAux A x
+  deep {X : W.G.Ob} {A : W.C.Ob} {x : X.Flag} :
+    P A x → RFlagDeepAux A x
+  /-- Source `RFlag.dil`. -/
+  dil {X : W.G.Ob} {A : W.C.Ob} {x : X.Flag} {t : ℝ} :
+    P A x → 0 ≤ t → P A (dil t x)
+  /-- Source `Comm.rFlag`. -/
+  comm {X : W.G.Ob} {A B : W.C.Ob} {x : X.Flag} :
+    W.Comm A B → P A x → P B x
+  /-- Source `RFlag.tensor`. -/
+  tensor {X Y : W.G.Ob} {A B : W.C.Ob} {x : X.Flag} {y : Y.Flag} :
+    P A x → P B y → P (A * B) (X.tensorFlag Y x y)
+  /-- Source `RFlag.flagMod_tensor`. -/
+  flagMod_tensor {X Y : W.G.Ob} {A B : W.C.Ob}
+      {x : X.Flag} {y : Y.Flag} :
+    P A x → P B y → ∀ v : W.Place,
+      v.flagMod (A * B) (X.tensorFlag Y x y) =
+        v.flagMod A x * v.flagMod B y
+
+section APIUse
+
+variable {W : Coh} [W.Strict] [W.Metric] {X Y : W.G.Ob}
+  {A B : W.C.Ob} {x : X.Flag} {y : Y.Flag}
+  {P : ∀ {X : W.G.Ob}, W.C.Ob → X.Flag → Prop}
+
+/-- Move-commensurability replacement: lattice of the dilated flag,
+then `Lat.comm`. -/
+lemma moveCommAux (api : RFlagAPIAux P) (hx : P A x) {s : ℝ}
+    (hs : 0 ≤ s) (v : W.Place) :
+    W.Comm A (v.flagMod A (dil s x)) :=
+  ((api.deep (api.dil hx hs)).lat v).comm
+
+/-- Excess at the full cut vanishes (source excess-full lemma). -/
+lemma excessFullAux (api : RFlagAPIAux P) (hx : P A x) (v : W.Place) :
+    v.excess A x X.full = 0 := by
+  have h := api.core hx
+  have da : W.deg A X.full = W.d A := h.eta ▸ W.deg_full A
+  have db := W.deg_full (v.flagMod A x)
+  rw [← ((api.deep hx).lat v).comm.eta, h.eta] at db
+  have top : indic (X.full.bound X.full) = anchor 1 := by
+    rw [show X.full.bound X.full = ⊤ from Subtype.ext (inf_idem _)]
+    exact ind_top
+  rw [Place.excess, da, db, (api.deep hx).dflag v, top, pair_anchor]
+  ring
+
+/-- Walk-commensurability replacement for `walkAux`. -/
+lemma walkAuxCommAux (api : RFlagAPIAux P) (hx : P A x)
+    (v : ℕ → W.Place) (N : ℕ) (l : List ℕ) :
+    W.Comm A (walkAux A x v N l) := by
+  induction l with
+  | nil =>
+    show W.Comm A A
+    exact (api.core hx).bundle.comm
+  | cons i l ih =>
+    exact ih.trans
+      (moveCommAux api (api.comm ih hx) (scaleAux_nonneg (v i) N) (v i))
+
+/-- Walk-tensor replacement for `walkAux`: dilate the tensor
+flag, then `flagMod_tensor` at the two walk states. -/
+lemma walkAuxMulAux (api : RFlagAPIAux P) (hx : P A x) (hy : P B y)
+    (v : ℕ → W.Place) (N : ℕ) (l : List ℕ) :
+    walkAux (A * B) (X.tensorFlag Y x y) v N l =
+      walkAux A x v N l * walkAux B y v N l := by
+  induction l with
+  | nil => rfl
+  | cons i l ih =>
+    show moveAux _ _ _ _ = moveAux x _ _ _ * moveAux y _ _ _
+    unfold moveAux
+    rw [ih, X.dil_tensorFlag]
+    exact api.flagMod_tensor
+      (api.dil (api.comm (walkAuxCommAux api hx v N l) hx)
+        (scaleAux_nonneg (v i) N))
+      (api.dil (api.comm (walkAuxCommAux api hy v N l) hy)
+        (scaleAux_nonneg (v i) N))
+      (v i)
+
+end APIUse
+
+/-- Bridge: the abstract predicate and its API exist.  The witness
+`P` is inferred from the `dense` field (`Bundle.dense_rFlag`);
+after that every hypothesis below has the genuine, unnameable type
+and the fields are the source lemmas applied to it. -/
+theorem exists_rFlagAPIAux {W : Coh} [W.Strict] [W.Metric] [W.Dense] :
+    ∃ P : ∀ {X : W.G.Ob}, W.C.Ob → X.Flag → Prop,
+      RFlagAPIAux P := by
+  refine ⟨_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro X A a he
+    exact a.dense_rFlag he
+  · intro X A x hx
+    obtain ⟨g, hg⟩ := hx.simple.levels
+    exact ⟨hx.bundle, hx.eta, g.lo, g.hi, g.lo_le_hi, hg.cap.1, hg.cap.2⟩
+  · intro X A x hx
+    exact ⟨fun v => hx.lattice v,
+      fun v => hx.d v,
+      fun v U hu => v.excess_nonneg hx hu,
+      fun v l r le lo hi U Y hu hy =>
+        v.excess_lip hx le ⟨lo, hi⟩ hu hy,
+      fun fresh U hu c hc => Place.excess_fresh hx hu fresh hc⟩
+  · intro X A x t hx ht
+    exact hx.dil ht
+  · intro X A B x c hx
+    exact c.rFlag hx
+  · intro X Y A B x y hx hy
+    exact hx.tensor hy
+  · intro X Y A B x y hx hy v
+    exact hx.flagMod_tensor hy v
 
 namespace AnnealAux
 
@@ -362,20 +528,6 @@ def residual (N k : ℕ) : Fin (n + 1) → X.Flag :=
   Fin.cons (dil (frac N k) (z 0)) (fun i => z i.succ)
 
 def atStep (N k : ℕ) (A : W.C.Ob) := (W.D A).tilt (residual z N k)
-
-def scaleAux (v : W.Place) (N : ℕ) : ℝ := 1 / ((N : ℝ) * v.weight)
-
-def moveAux (x : X.Flag) (A : W.C.Ob) (v : W.Place) (N : ℕ) : W.C.Ob :=
-  v.flagMod A (dil (scaleAux v N) x)
-
-lemma scale_nonneg (v : W.Place) (N : ℕ) : 0 ≤ scaleAux v N := by
-  unfold scaleAux
-  have := v.pos
-  positivity
-
-lemma move_comm (h : W.RFlag A x) (v : W.Place) (N : ℕ) :
-    W.Comm A (moveAux x A v N) :=
-  ((h.dil (scale_nonneg v N)).lattice v).comm
 
 variable {N k : ℕ}
 
@@ -408,21 +560,10 @@ lemma diff (v : W.Place) (lt : k < N) (U : W.G.Cut) :
     Fin.cons_succ, moveAux, Coh.D_deg, Place.excess,
     pair_dil_left (frac_nn lt.le),
     pair_dil_left (frac_nn (show k + 1 ≤ N from lt)),
-    pair_dil_left (scale_nonneg v N)]
+    pair_dil_left (scaleAux_nonneg v N)]
   rw [← mul_assoc v.weight, scale_eq]
   unfold frac
   push_cast
-  ring
-
-lemma excess_full (h : W.RFlag A x) (v : W.Place) :
-    v.excess A x X.full = 0 := by
-  have da : W.deg A X.full = W.d A := h.eta ▸ W.deg_full A
-  have db := W.deg_full (v.flagMod A x)
-  rw [← (h.lattice v).comm.eta, h.eta] at db
-  have top : indic (X.full.bound X.full) = anchor 1 := by
-    rw [show X.full.bound X.full = ⊤ from Subtype.ext (inf_idem _)]
-    exact ind_top
-  rw [Place.excess, da, db, h.d, top, pair_anchor]
   ring
 
 variable {v : ℕ → W.Place} (fresh : Pairwise fun i j => (v i).Coprime (v j))
@@ -445,62 +586,64 @@ variable (heatStepAux :
       StepAux (fun s => s.mass) (fun s => s.moment) (fun s => s.call)
         δ D.slope (fun i => (E i).slope))
 
-lemma move_step (h : W.RFlag A (z 0)) {l u : ℝ} (le : l ≤ u)
-    (cap : InCap l u (z 0)) (lt : k < N) :
+lemma move_step {P : ∀ {X : W.G.Ob}, W.C.Ob → X.Flag → Prop}
+    (api : RFlagAPIAux P) (hx : P A (z 0)) {l u : ℝ} (le : l ≤ u)
+    (cap : InCapAux l u (z 0)) (lt : k < N) :
     StepAux (fun s => s.mass) (fun s => s.moment) (fun s => s.call)
       ((u - l) / N) (atStep z N k A).slope
       (fun i => (atStep z N (k + 1) (moveAux (z 0) A (v i) N)).slope) := by
-  have valid (j) (B) (hb : W.RFlag B (z 0)) :
+  have valid (j) (B) (hb : P B (z 0)) :
       (atStep z N j B).FullOn X.full :=
-    ((hb.eta ▸ Coh.Bundle.fullOn hb.bundle).tilt _)
-  have c (i) := move_comm h (v i) N
-  have hd (i) := h.dil (scale_nonneg (v i) N)
-  refine heatStepAux (valid _ _ h) (fun i => valid _ _ ((c i).rFlag h))
+    (((api.core hb).eta ▸ Coh.Bundle.fullOn (api.core hb).bundle).tilt _)
+  have c (i) : W.Comm A (moveAux (z 0) A (v i) N) :=
+    moveCommAux api hx (scaleAux_nonneg (v i) N) (v i)
+  have hd (i) := api.dil hx (scaleAux_nonneg (v i) N)
+  refine heatStepAux (valid _ _ hx) (fun i => valid _ _ (api.comm (c i) hx))
     (fun i _ => (c i).reg_iff.symm) ?_
     (fun i => (v i).excess A (dil (scaleAux (v i) N) (z 0)))
     (fun i U _ => diff z (v i) lt U) ?_ ?_ ?_
   · intro i
-    rw [← sub_eq_zero, diff z (v i) lt, excess_full (hd i)]
-  · exact fun i _ r => (v i).excess_nonneg (hd i) r
+    rw [← sub_eq_zero, diff z (v i) lt, excessFullAux api (hd i) (v i)]
+  · exact fun i _ r => (api.deep (hd i)).excess_nonneg (v i) _ r
   · intro i _ _ r s
-    have sc := scale_nonneg (v i) N
-    refine ((v i).excess_lip (hd i) (mul_le_mul_of_nonneg_left le sc)
-      (cap.dil sc) r s).trans_eq ?_
+    have sc := scaleAux_nonneg (v i) N
+    have cap' := cap.dil sc
+    refine ((api.deep (hd i)).excess_lip (v i) _ _
+      (mul_le_mul_of_nonneg_left le sc) cap'.1 cap'.2 _ _ r s).trans_eq ?_
     rw [← mul_sub, ← mul_assoc (v i).weight, scale_eq]
     ring
   · intro U r
-    exact Place.excess_fresh h r fresh fun i => by
-      have := (v i).pos
-      have : 0 < N := by omega
-      unfold scaleAux
-      positivity
+    exact (api.deep hx).excess_fresh fresh U r
+      (fun i => scaleAux (v i) N) fun i => by
+        have := (v i).pos
+        have : 0 < N := by omega
+        unfold scaleAux
+        positivity
 
-/-- Heat-layer interface: limit theorem for `ProcAux` along
-`scheduleAux`, generic in the slope type.  To be discharged by the
-Heat-layer draft. -/
 variable (procLimitAux :
   ∀ {S : Type*} [TopologicalSpace S] {a : S} {f : ℕ → List ℕ → S} {C : ℝ}
     {massOf momentOf : S → ℝ} {callOf : S → ℝ → ℝ},
     ProcAux massOf momentOf callOf a f C →
     Tendsto (fun l : List ℕ => f l.length l) scheduleAux (𝓝 a))
 
-theorem limit (h : W.RFlag A (z 0)) :
+theorem limit {P : ∀ {X : W.G.Ob}, W.C.Ob → X.Flag → Prop}
+    (api : RFlagAPIAux P) (hx : P A (z 0)) :
     Tendsto (fun l : List ℕ =>
-      ((W.D (Anneal.walk A (z 0) v l.length l)).tilt
+      ((W.D (walkAux A (z 0) v l.length l)).tilt
         (fun i : Fin n => z i.succ)).slope)
       scheduleAux (𝓝 ((W.D A).tilt z).slope) := by
-  obtain ⟨g, hg⟩ := h.simple.levels
+  obtain ⟨l, u, le, cap⟩ := (api.core hx).cap
   have p : ProcAux (fun s => s.mass) (fun s => s.moment) (fun s => s.call)
       ((W.D A).tilt z).slope
-      (fun N l => (atStep z N l.length (Anneal.walk A (z 0) v N l)).slope)
-      (g.hi - g.lo) := by
+      (fun N l => (atStep z N l.length (walkAux A (z 0) v N l)).slope)
+      (u - l) := by
     constructor
     · intro N hn
-      simp only [List.length_nil, Anneal.walk, start z hn]
+      simp only [List.length_nil, walkAux_nil, start z hn]
     · intro N l lt
-      simp only [Anneal.walk, List.length_cons]
-      exact move_step z fresh heatStepAux
-        ((Anneal.walk_comm h v N l).rFlag h) g.lo_le_hi hg.cap lt
+      simp only [walkAux_cons, List.length_cons]
+      exact move_step z fresh heatStepAux api
+        (api.comm (walkAuxCommAux api hx v N l) hx) le cap lt
   simpa only [final_step] using procLimitAux p
 
 end AnnealAux
@@ -546,10 +689,11 @@ theorem tiltCompatOfDenseAux {W : Coh} [W.Metric] [W.Strict]
       (Deg.FullOn.continuous_slope_tilt hm) (h ha hb) x y
 
 theorem tensorFreshAux {W : Coh} [W.Strict] [W.Metric] [W.TensorCompat]
+    {P : ∀ {X : W.G.Ob}, W.C.Ob → X.Flag → Prop} (api : RFlagAPIAux P)
     {v : ℕ → W.Place} (fresh : Pairwise fun i j => (v i).Coprime (v j))
     {X Y : W.G.Ob} {A B : W.C.Ob} (a : W.Bundle A) (b : W.Bundle B)
     {n : ℕ} {x : Fin n → X.Flag} {y : Fin n → Y.Flag}
-    (hx : ∀ i, W.RFlag A (x i)) (hy : ∀ i, W.RFlag B (y i)) :
+    (hx : ∀ i, P A (x i)) (hy : ∀ i, P B (y i)) :
     ((W.D (A*B)).tilt (fun i => X.tensorFlag Y (x i) (y i))).slope =
       ((W.D A).tilt x).slope * ((W.D B).tilt y).slope := by
   induction n generalizing A B with
@@ -567,24 +711,27 @@ theorem tensorFreshAux {W : Coh} [W.Strict] [W.Metric] [W.TensorCompat]
         (fun hm hM hc => tendsto_of_call hm hM hc)
         (fun a s t => a.call_lip s t) p
     refine tendsto_nhds_unique_of_eventuallyEq
-      (AnnealAux.limit z fresh DegStepAux.heatStepAux procLim
-        ((hx 0).tensor (hy 0)))
-      ((AnnealAux.limit x fresh DegStepAux.heatStepAux procLim (hx 0)).mul
-        (AnnealAux.limit y fresh DegStepAux.heatStepAux procLim (hy 0))) ?_
+      (AnnealAux.limit z fresh DegStepAux.heatStepAux procLim api
+        (api.tensor (hx 0) (hy 0)))
+      ((AnnealAux.limit x fresh DegStepAux.heatStepAux procLim api
+          (hx 0)).mul
+        (AnnealAux.limit y fresh DegStepAux.heatStepAux procLim api
+          (hy 0))) ?_
     refine Eventually.of_forall fun l => ?_
-    simp only [z, Coh.Anneal.walk_mul (hx 0) (hy 0)]
-    have ca := Coh.Anneal.walk_comm (hx 0) v l.length l
-    have cb := Coh.Anneal.walk_comm (hy 0) v l.length l
-    exact ih ca.right cb.right (fun i => ca.rFlag (hx i.succ))
-      (fun i => cb.rFlag (hy i.succ))
+    simp only [z, walkAuxMulAux api (hx 0) (hy 0)]
+    have ca := walkAuxCommAux api (hx 0) v l.length l
+    have cb := walkAuxCommAux api (hy 0) v l.length l
+    exact ih ca.right cb.right (fun i => api.comm ca (hx i.succ))
+      (fun i => api.comm cb (hy i.succ))
 
 theorem tiltFreshAux {W : Coh} [W.Strict] [W.Metric] [W.TensorCompat]
     {v : ℕ → W.Place} (fresh : Pairwise fun i j => (v i).Coprime (v j))
-    [W.Dense] : W.TiltCompat :=
-  tiltCompatOfDenseAux
-    (fun A => {x | W.RFlag A x})
-    (fun _ a => a.dense_rFlag rfl)
-    (fun a b _ _ _ hx hy => tensorFreshAux fresh a b hx hy)
+    [W.Dense] : W.TiltCompat := by
+  obtain ⟨P, api⟩ := exists_rFlagAPIAux (W := W)
+  exact tiltCompatOfDenseAux
+    (fun A => {x | P A x})
+    (fun _ a => api.dense a rfl)
+    (fun a b _ _ _ hx hy => tensorFreshAux api fresh a b hx hy)
 
 theorem Conjectures.Bsd.ClosureTiltFreshFixed : (∀ {W : Conjectures.Bsd.SeedC03.Coh} [W.Strict] [W.Metric] [W.TensorCompat] {v : ℕ → W.Place} (fresh : Pairwise fun i j => (v i).Coprime (v j)) [W.Dense], W.TiltCompat) := by
   intro W _ _ _ v fresh _
