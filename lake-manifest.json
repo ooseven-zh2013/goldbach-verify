@@ -123,7 +123,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "goldbach-verify",
+ "name": "goldbachVerify",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

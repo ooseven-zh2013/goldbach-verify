@@ -1,4 +1,4 @@
-name = "goldbach-verify"
+name = "goldbachVerify"
 defaultTargets = ["Verify"]
 
 [[require]]
