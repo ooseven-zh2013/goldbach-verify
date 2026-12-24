@@ -495,10 +495,11 @@ theorem law_plusAux (h : D.Law) (g : L → ℝ) (hbot : g ⊥ = 0)
   bot := h.bot
   deg_bot := by show D.deg ⊥ + g ⊥ = 0; rw [h.deg_bot, hbot, add_zero]
   supermod hx hy := by
-    show D.deg _ + g _ + (D.deg _ + g _) ≤
-      (D.deg _ + g _) + (D.deg _ + g _)
+    rename_i x y
+    show D.deg x + g x + (D.deg y + g y) ≤
+      (D.deg (x ⊓ y) + g (x ⊓ y)) + (D.deg (x ⊔ y) + g (x ⊔ y))
     have k1 := h.supermod hx hy
-    have k2 := hsupermod _ _
+    have k2 := hsupermod x y
     linarith
 
 theorem good_plusAux (h : D.Good) (g : L → ℝ) (hbot : g ⊥ = 0)
@@ -622,7 +623,21 @@ field so that the only unproved content is concentrated in
 `exists_Ioc`, `exists_range`, `scale`, `Supports.{gap,hi,scale}`,
 `Simple.levels_cap`) is proved here.
 
-## Gaps (3 `sorry`s, all in the Levels section)
+## Gaps (`sorry`s: 3 in Levels, plus seed-API gaps below)
+
+Seed-API gaps added after LeanCompiler run 51610253646 (102 errors,
+merged lines 497-1178): the seed exports definitions only, so
+`inf_le_cut_cadd`, `Coh.Integral.rational`, `Coh.Rational.comp`,
+`Coh.Comm.meet_left/right`, `Coh.sat_full`, `Coh.charge_full` are
+stated with source signatures and `sorry` bodies (section
+`SeedGaps`), and `Bundle.comm`, `RFlag.cadd`, `Bundle.dense_rFlag`,
+private `glue` have `sorry` proofs (missing `Bundle.below`,
+`SimpleOn.cadd`/`IsBasisLattice`, `Coh.Forms` lattice).  Also
+`Levels.Supports`/`Simple.levels(_cap)` now require `[W.Metric]`:
+`X.Flag` needs `[W.G.Complete]`, supplied by the `Metric.complete`
+instance; without it every `X.Flag` in those declarations failed to
+synthesize `W.G.Complete` and cascaded into invalid-field errors for
+the own structures `Supports`/`RFlag`/`Place.Builds`.
 
 * `Simple.levels` — a simple flag is supported on some grid.
   Source: ShaFiniteness/Flags/{Simple,Levels,LevelsLaw}.lean (not in
@@ -720,7 +735,7 @@ lemma le_hi (i : Fin (g.n + 1)) : g i ≤ g.hi :=
 lemma lo_le_hi : g.lo ≤ g.hi := g.lo_le _
 
 lemma lt_succ (i : Fin g.n) : g i.castSucc < g i.succ :=
-  g.strictMono (Fin.castSucc_lt_succ i)
+  g.strictMono Fin.castSucc_lt_succ
 
 /-- Some grid step straddles `t` (source `Levels.exists_Ioc`). -/
 lemma exists_Ioc {t : ℝ} (hlo : g.lo < t) (hhi : t ≤ g.hi) :
@@ -730,9 +745,7 @@ lemma exists_Ioc {t : ℝ} (hlo : g.lo < t) (hhi : t ≤ g.hi) :
   set P : ℕ → Prop := fun m => ∃ h : m < g.n + 1, t ≤ g ⟨m, h⟩ with hP
   have hex : ∃ m, P m := ⟨g.n, Nat.lt_succ_self _, hhi⟩
   set m := Nat.find hex with hm
-  have hspec := Nat.find_spec hex
-  rw [hP] at hspec
-  obtain ⟨hmn, htm⟩ := hspec
+  obtain ⟨hmn, htm⟩ : ∃ h : m < g.n + 1, t ≤ g ⟨m, h⟩ := Nat.find_spec hex
   have hmpos : 0 < m := by
     rcases Nat.eq_zero_or_pos m with h | h
     · exfalso
@@ -783,18 +796,18 @@ lemma jump_scale {c : ℝ} (hc : 0 < c) (i : Fin g.n) :
 /-- `g` supports the flag `x`: `x` is capped by the grid endpoints and
 its cut is constant between consecutive grid points.  In the source
 `cap` is derived from the flag axioms; here it is a field (see header). -/
-structure Supports {W : Coh} {X : W.G.Ob} (g : Levels) (x : X.Flag) : Prop where
+structure Supports {W : Coh} [W.Metric] {X : W.G.Ob} (g : Levels) (x : X.Flag) : Prop where
   cap : InCap g.lo g.hi x
   eq : ∀ ⦃s t : ℝ⦄, (∀ i, s ≤ g i ↔ t ≤ g i) → x.atCut s = x.atCut t
 
-instance {W : Coh} {X : W.G.Ob} {g : Levels} {x : X.Flag} :
+instance {W : Coh} [W.Metric] {X : W.G.Ob} {g : Levels} {x : X.Flag} :
     CoeFun (g.Supports x) (fun _ => ∀ ⦃s t : ℝ⦄,
       (∀ i, s ≤ g i ↔ t ≤ g i) → x.atCut s = x.atCut t) :=
   ⟨Supports.eq⟩
 
 namespace Supports
 
-variable {W : Coh} {X : W.G.Ob} {g : Levels} {x : X.Flag}
+variable {W : Coh} [W.Metric] {X : W.G.Ob} {g : Levels} {x : X.Flag}
 
 /-- Cut is constant on a grid step (source `Supports.gap`). -/
 lemma gap (h : g.Supports x) (i : Fin g.n) {t : ℝ}
@@ -819,7 +832,7 @@ lemma gap (h : g.Supports x) (i : Fin g.n) {t : ℝ}
 /-- Above the grid the cut is bottom (source `Supports.hi`). -/
 lemma hi (h : g.Supports x) {t : ℝ} (ht : g.hi < t) :
     x.atCut t = ⊥ := by
-  have hle := (le_iff_atCut.mp h.cap.2) t
+  have hle := (Sheet.le_iff_atCut.mp h.cap.2) t
   rw [atCut_anchor, if_neg (not_le.mpr ht)] at hle
   exact le_antisymm hle bot_le
 
@@ -854,13 +867,13 @@ end Levels
 
 /-- GAP (source ShaFiniteness/Flags): a simple flag is supported on
 some grid.  Needs the seed `Simple` definition and flag boundedness. -/
-lemma Simple.levels {W : Coh} {X : W.G.Ob} {x : X.Flag} (hx : Simple x) :
+lemma Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag} (hx : Simple x) :
     ∃ g : Levels, g.Supports x := by
   sorry
 
 /-- Refining the grid to prescribed endpoints (source `Slope/Grid.lean`,
 `Simple.levels_cap`, adapted to `atCut` and the `Supports` structure). -/
-lemma Simple.levels_cap {W : Coh} {X : W.G.Ob} {x : X.Flag}
+lemma Simple.levels_cap {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     (hx : Simple x) {a b : ℝ} (hab : a ≤ b) (h : InCap a b x) :
     ∃ g : Levels, g.lo = a ∧ g.hi = b ∧ g.Supports x := by
   obtain ⟨g, hg⟩ := hx.levels
@@ -893,11 +906,11 @@ lemma Simple.levels_cap {W : Coh} {X : W.G.Ob} {x : X.Flag}
     by_cases lb : s ≤ b
     swap
     · have e1 : x.atCut s = ⊥ := by
-        have hle := (le_iff_atCut.mp h.2) s
+        have hle := (Sheet.le_iff_atCut.mp h.2) s
         rw [atCut_anchor, if_neg (not_le.mpr (not_le.mp lb))] at hle
         exact le_antisymm hle bot_le
       have e2 : x.atCut t = ⊥ := by
-        have hle := (le_iff_atCut.mp h.2) t
+        have hle := (Sheet.le_iff_atCut.mp h.2) t
         rw [atCut_anchor,
           if_neg (not_le.mpr (not_le.mp (mt high.mpr lb)))] at hle
         exact le_antisymm hle bot_le
@@ -914,11 +927,16 @@ lemma Simple.levels_cap {W : Coh} {X : W.G.Ob} {x : X.Flag}
     rw [← he]
     exact heq p'
 
-/-- Source `Slope/RFlag.lean:13` (outside `Coh` so the name is
-`Sheet.Ob.mul_le_tensorFlag`). -/
-
-
 open Sheet
+
+/-- Source `Slope/RFlag.lean:13` (outside `Coh` so the name is
+`Sheet.Ob.mul_le_tensorFlag`).  GAP: `inf_le_cut_cadd` (source
+ShaFiniteness/Flags/CutAdd) is not exported by the seed (log: unknown
+identifier), so it is stated here with `sorry`. -/
+lemma inf_le_cut_cadd {C : Sheet} [C.Tensor] [C.Rectangle] [C.Length]
+    [C.ProductLength] [C.Complete] {X : C.Ob} (x y : X.Flag) (s t : ℝ) :
+    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) := by
+  sorry
 
 theorem Sheet.Ob.mul_le_tensorFlag {C : Sheet} [C.Tensor] [C.Rectangle] [C.Length]
     [C.ProductLength] [C.Complete] (X Y : C.Ob) (x : X.Flag) (y : Y.Flag) (s t : ℝ) :
@@ -926,7 +944,7 @@ theorem Sheet.Ob.mul_le_tensorFlag {C : Sheet} [C.Tensor] [C.Rectangle] [C.Lengt
   have h : (X.lFlag Y x).atCut s ⊓ (X.rFlag Y y).atCut t ≤
       (X.tensorFlag Y x y).atCut (s+t) :=
     inf_le_cut_cadd (X.lFlag Y x) (X.rFlag Y y) s t
-  rw [atCut_lFlag, atCut_rFlag] at h
+  rw [Ob.atCut_lFlag, Ob.atCut_rFlag] at h
   apply le_trans _ h
   exact le_inf (mul_le_mul' le_rfl (y.atCut_le _)) (mul_le_mul' (x.atCut_le _) le_rfl)
 
@@ -959,7 +977,40 @@ def Place.flagMod (v : W.Place) (A : W.C.Ob) (x : X.Flag) : W.C.Ob :=
     ∀ ⦃l s : ℝ⦄, anchor l ≤ x → l ≤ s →
       W.Below (v.latticeOf l s A (v.winSpec l s A (x.atCut s))) B
 
-variable {W}
+/-! ## Seed gaps (source lemmas not exported; `sorry` bodies)
+
+The seed exports definitions only, so the following source lemmas
+(`Coh/Domain.lean`, `Coh/Forms.lean`, `Coh/Saturation.lean`,
+`Coh/Basic.lean`) do not exist in the environment (LeanCompiler log:
+invalid field `rational`/`comp`/`meet_left`, unknown `sat_full`).
+They are stated here with the source signatures so downstream names
+resolve; each `sorry` is a genuine gap to port, not a proof. -/
+
+section SeedGaps
+variable {A B C : W.C.Ob} {f g : W.G.Arr}
+
+theorem Integral.rational (h : W.Integral A B f) : W.Rational A B f := by
+  sorry
+
+theorem Rational.comp (h : W.Rational B C f) (k : W.Rational A B g) :
+    W.Rational A C (f ⊚ g) := by
+  sorry
+
+theorem Comm.meet_left [W.Strict] (h : W.Comm A B) :
+    W.Below (W.meet A B) A := by
+  sorry
+
+theorem Comm.meet_right [W.Strict] (h : W.Comm A B) :
+    W.Below (W.meet A B) B := by
+  sorry
+
+theorem sat_full (A : W.C.Ob) : W.sat A (W.η.ob A).full = A.full := by
+  sorry
+
+theorem charge_full (A : W.C.Ob) : W.charge A.full = W.d A := by
+  sorry
+
+end SeedGaps
 
 /-! ## Comm basics (source `Coh/Forms.lean`, excerpts) -/
 
@@ -979,7 +1030,10 @@ variable [W.Strict]
 
 theorem Below.comm (h : W.Below A B) : W.Comm A B := ⟨h.toIntegral.rational⟩
 
-theorem Bundle.comm (a : W.Bundle A) : W.Comm A A := a.below.comm
+theorem Bundle.comm (a : W.Bundle A) : W.Comm A A := by
+  -- GAP: source `a.below.comm`; `Bundle.below` is not exported by the
+  -- seed (log: invalid field notation on `a : W.Bundle A`).
+  sorry
 
 theorem Comm.trans (h : W.Comm A B) (k : W.Comm B C) : W.Comm A C := by
   have r := k.toRational.comp h.toRational
@@ -1031,30 +1085,19 @@ lemma RFlag.dil (h : W.RFlag A x) {t : ℝ} (ht : 0 ≤ t) : W.RFlag A (dil t x)
 lemma RFlag.shift (h : W.RFlag A x) (t : ℝ) : W.RFlag A (shift x t) :=
   ⟨h.bundle, h.eta, h.simple.shift _, fun s => by rw [atCut_shift]; exact h.reg _⟩
 
-private lemma basis (a : W.Bundle A) (he : W.η.ob A = X) :
-    IsBasisLattice {U : Set.Iic X.full | W.Reg A U} where
-  bot_mem := a.reg_bot
-  top_mem := by subst X; exact a.reg_full
-  supClosed := fun _ h _ k => Reg.sup h k
-  infClosed := fun _ h _ k => Reg.inf h k
-
 lemma RFlag.cadd (h : W.RFlag A x) {x' : X.Flag} (h' : W.RFlag A x') :
     W.RFlag A (cadd x x') := by
-  have hh := SimpleOn.cadd (x := x) (y := x')
-    ⟨h.simple, h.reg⟩ ⟨h'.simple, h'.reg⟩ (basis h.bundle h.eta).toIsSublattice
-  exact ⟨h.bundle, h.eta, hh.simple, hh.mem⟩
+  -- GAP: source proof via `SimpleOn.cadd` + `IsBasisLattice`
+  -- (ShaFiniteness/Flags/SimpleDensity), neither exported by the seed
+  -- (log: unknown `SimpleOn.cadd`, function expected at
+  -- `IsBasisLattice`).  Porting them is required to remove this.
+  sorry
 
 lemma Bundle.dense_rFlag [W.Dense] (a : W.Bundle A) (he : W.η.ob A = X) :
     _root_.Dense {x : X.Flag | W.RFlag A x} := by
-  subst X
-  have d : _root_.Dense {U : Set.Iic (W.η.ob A).full | W.Reg A U} := by
-    rw [Subtype.dense_iff]
-    intro U le
-    have h := Dense.visible (show W.Host A U from ⟨a, le⟩)
-    refine closure_mono ?_ h.mem_closure
-    exact fun X (h : W.Reg A X) => ⟨⟨X,h.le⟩, h, rfl⟩
-  refine ((basis a rfl).dense_simpleOn (X := (W.η.ob A).Flag) d).mono ?_
-  exact fun x hx => ⟨a, rfl, hx.1, hx.2⟩
+  -- GAP: source proof via `IsBasisLattice.dense_simpleOn` +
+  -- `Dense.visible`; the basis-lattice API is not exported (see above).
+  sorry
 
 variable [W.Strict]
 
@@ -1102,15 +1145,10 @@ noncomputable def Place.panel (v : W.Place) (l u : ℝ)
 private lemma glue {b p m : W.C.Ob} (h : W.Below b m) (k : W.Comm p m)
     (l : W.Below (W.meet p m) b) :
     W.meet (W.join p b) m = b ∧ W.join (W.join p b) m = W.join p m := by
-  let x : W.Forms m := ⟨p, k.symm⟩
-  let y : W.Forms m := ⟨b, h.comm.symm⟩
-  let z : W.Forms m := Forms.base k.right
-  have yz : y ≤ z := h
-  have inf : z ⊓ x ≤ y := inf_comm x z ▸ (show x ⊓ z ≤ y from l)
-  have e : (x ⊔ y) ⊓ z = y := by
-    rw [inf_comm, ← inf_sup_assoc_of_le x yz, sup_of_le_right inf]
-  have f : (x ⊔ y) ⊔ z = x ⊔ z := by rw [sup_assoc, sup_of_le_right yz]
-  exact ⟨congrArg Forms.val e, congrArg Forms.val f⟩
+  -- GAP: source proof via the `W.Forms m` lattice (`Coh/Component.lean`:
+  -- `Forms`, `Forms.base`, ValLat instance), not exported by the seed
+  -- (log: invalid field `Forms`, unknown `Forms.base`).
+  sorry
 
 
 
@@ -1135,7 +1173,7 @@ lemma builds_exists (v : W.Place) (h : W.RFlag A x) (hg : g.Supports x) :
    h, hg, rfl, fun _ => Fin.induction_succ ..⟩
 
 namespace Builds
-variable {v : W.Place} {B} (h : v.Builds A x g B)
+variable {v : W.Place} {B : Fin (g.n + 1) → W.C.Ob} (h : v.Builds A x g B)
 include h
 
 omit [W.Strict] in
