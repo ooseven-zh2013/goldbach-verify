@@ -1,21 +1,10 @@
 import Mathlib
 import Conjectures.Bsd.ClosureExportRadcomC03ext5d
+
 open Conjectures.Bsd.SeedC03
-open Coh
-#check @Coh
-#check @Coh.Bundle
-#check @Coh.TiltCompat
-#check @Coh.TensorCompat
-#check @Coh.Place
-#check @Deg
-#check @Deg.tilt
-#check @Coh.D
-#check @Coh.Comm
-#check @Bundle.fullOn
-#check @Bundle.dense_rFlag
-#check @Comm.rFlag
-#check @Anneal.walk
-#check @Deg.FullOn
-#check @Simple
-#check @Sheet.Ob.Flag
-#print Coh
+
+#check @Conjectures.Bsd.SeedC03.HeckeWeil.AR.inf_le_cut_cadd
+#check @Conjectures.Bsd.SeedC03.iInf_le_cut_cadd
+#check @Conjectures.Bsd.SeedC03.le_cut_cadd_iff
+#check @Conjectures.Bsd.SeedC03.ShaFiniteness.Simple.rec_cut_cadd
+#check @Conjectures.Bsd.SeedC03.ShaFiniteness.inf_le_cut_cadd
