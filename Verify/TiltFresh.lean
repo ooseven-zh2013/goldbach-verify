@@ -896,8 +896,10 @@ shift_panel`, `Bound.join/widen/lat`, `Lat.comm`,
 `Reg.deg_lat`, `cutDefect_*`, `summable_totalCutDefect`, ...).
 
 Still missing / sorried here (concentrated, source noted at each):
-`SimpleOn.cadd`, `IsBasisLattice.dense_simpleOn`,
-`inf_le_cut_cadd` (ShaFiniteness Flags calculus, not in seed);
+`SimpleOn.cadd` (via the sorried upper bound
+`cut_cadd_le_aux`), `inf_le_cut_cadd` (ShaFiniteness Flags
+calculus, not in seed; `IsBasisLattice.dense_simpleOn` is
+now proved by spike-sup rounding, pending compile);
 `Via.cut`, `Via.continuous_map`, `ViaGrade.len_map` (source via
 `Push/Grade`, not in seed); `via_lFlag/via_rFlag` `gap_f`/`inf_f`
 fields (need `FlatRects`/gap-of-rectangle, not in seed);
@@ -4069,7 +4071,7 @@ capped case: if `anchor a ≤ x`, `anchor a ≤ y` and `a < s`,
 `cut`), their `cadd` is `shift (dil (s + t - 2a) (ind U)) (2a)`
 by `cadd_shift` + `dil_add`, and its cut at `s + t` is `U`;
 `cadd_mono` + `cut_mono` finish.  Simple flags are capped
-(`Simple.levels`, `Levels.Supports.cap`), so the lower bound
+(`exists_anchor_le_aux` there), so the lower bound
 needed for `SimpleOn.cadd` is proved there.
 
 For arbitrary `x y : U.Flag` there is no anchor lower bound
@@ -4190,6 +4192,147 @@ private theorem cut_shift_dil_ind_aux {U : Obj X} {a s : ℝ}
     div_self (sub_ne_zero.mpr (ne_of_gt ha)), cut_ind,
     if_neg (by norm_num), if_pos le_rfl]
 
+/-- Gap calculus on `Obj X`, from the seed `gap_eq` /
+`gap_eq_sup` (modularity of `len`).  Used for the cap below
+and for the rounding proof of `dense_simpleOn`. -/
+private theorem gap_eq_aux (A B : Obj X) :
+    gap A B = len A - len (A ⊓ B) := by rw [gap_eq]
+
+private theorem gap_eq_sup_aux (A B : Obj X) :
+    gap A B = len (A ⊔ B) - len B := by rw [gap_eq_sup]
+
+private theorem len_sup_add_inf_aux (A B : Obj X) :
+    len (A ⊔ B) + len (A ⊓ B) = len A + len B := by
+  have h1 := gap_eq_aux A B
+  have h2 := gap_eq_sup_aux A B
+  linarith
+
+private theorem gap_nonneg_aux (A B : Obj X) : 0 ≤ gap A B := by
+  rw [gap_eq_aux]
+  have h : len (A ⊓ B) ≤ len A := len_mono inf_le_left
+  linarith
+
+private theorem gap_of_le_aux {A B : Obj X} (h : A ≤ B) :
+    gap A B = 0 := by
+  rw [gap_eq_aux, inf_eq_left.mpr h, sub_self]
+
+private theorem gap_bot_aux (B : Obj X) : gap (⊥ : Obj X) B = 0 :=
+  gap_of_le_aux bot_le
+
+private theorem gap_top_right_aux (A : Obj X) :
+    gap A (⊤ : Obj X) = 0 :=
+  gap_of_le_aux le_top
+
+private theorem gap_anti_right_aux {A B B' : Obj X} (h : B ≤ B') :
+    gap A B' ≤ gap A B := by
+  rw [gap_eq_aux, gap_eq_aux]
+  have hlen := len_mono (inf_le_inf le_rfl h)
+  linarith
+
+private theorem gap_triangle_aux (A B C : Obj X) :
+    gap A C ≤ gap A B + gap B C := by
+  have hmod := len_sup_add_inf_aux (A ⊓ B) (B ⊓ C)
+  have h1 : len ((A ⊓ B) ⊔ (B ⊓ C)) ≤ len B :=
+    len_mono (sup_le inf_le_right inf_le_left)
+  have h2 : len ((A ⊓ B) ⊓ (B ⊓ C)) ≤ len (A ⊓ C) :=
+    len_mono (inf_le_inf inf_le_left inf_le_right)
+  rw [gap_eq_aux A C, gap_eq_aux A B, gap_eq_aux B C]
+  linarith
+
+private theorem gap_sup_le_aux (A B C : Obj X) :
+    gap (A ⊔ B) C ≤ gap A C + gap B C := by
+  have hmod1 := len_sup_add_inf_aux A B
+  have hmod2 := len_sup_add_inf_aux (A ⊓ C) (B ⊓ C)
+  have h1 : len ((A ⊓ C) ⊔ (B ⊓ C)) ≤ len ((A ⊔ B) ⊓ C) :=
+    len_mono (sup_le (le_inf le_sup_left inf_le_right)
+      (le_inf le_sup_right inf_le_right))
+  have h2 : len ((A ⊓ C) ⊓ (B ⊓ C)) ≤ len (A ⊓ B) :=
+    len_mono (inf_le_inf inf_le_left inf_le_left)
+  rw [gap_eq_aux (A ⊔ B) C, gap_eq_aux A C, gap_eq_aux B C]
+  linarith
+
+private theorem gap_le_dist_aux (A B : Obj X) :
+    gap A B ≤ dist A B := by
+  rw [dist_eq_d1]
+  simp only [d1]
+  have h := gap_nonneg_aux B A
+  linarith
+
+private theorem gap_finset_sup_le_aux {ι : Type*} (s : Finset ι)
+    (f : ι → Obj X) (C : Obj X) :
+    gap (s.sup f) C ≤ ∑ i ∈ s, gap (f i) C := by
+  induction s with
+  | empty => simp [gap_bot_aux]
+  | insert a s ha ih =>
+    rw [Finset.sup_insert, Finset.sum_insert ha]
+    exact (gap_sup_le_aux (f a) (s.sup f) C).trans
+      (add_le_add le_rfl ih)
+
+/-- If an integrable function is constant `d` on a left
+half-line, then `d = 0`. -/
+private theorem eq_zero_of_integrable_const_Iic_aux {f : ℝ → ℝ}
+    {a d : ℝ} (hf : Integrable f) (h : ∀ t ≤ a, f t = d) :
+    d = 0 := by
+  have h1 : IntegrableOn (fun _ : ℝ => d) (Set.Iic a) :=
+    hf.integrableOn.congr (by
+      filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Iic]
+        with t ht
+      exact h t ht)
+  rw [MeasureTheory.integrableOn_const_iff] at h1
+  rcases h1 with h1 | h1
+  · exact h1
+  · rw [Real.volume_Iic] at h1
+    exact (lt_self_iff_false _).mp h1
+
+/-- A simple flag is capped below: `Simple z` is finiteness
+of `Set.range (cut z)` in the seed (there is no
+`Simple.levels` at this generic `Flags X` layer; that is
+reconstructed later, for sheet flags, in `port-flag`), the
+range is a finite chain, hence `cut z` is constant `w` far
+left, and integrability of `gap (cut (anchor a₀) ·)
+(cut z ·)` (`integrable_gap_cut`) forces `w = ⊤`. -/
+private theorem exists_anchor_le_aux {z : X} (hz : Simple z) :
+    ∃ a : ℝ, anchor a ≤ z := by
+  classical
+  have hfin : (Set.range (cut z)).Finite := hz
+  have chain : ∀ {u v : Obj X}, u ∈ Set.range (cut z) →
+      v ∈ Set.range (cut z) → u ≤ v ∨ v ≤ u := by
+    rintro u v ⟨s, rfl⟩ ⟨t, rfl⟩
+    rcases le_total s t with hst | hst
+    · exact Or.inr ((isFil_cut z).anti hst)
+    · exact Or.inl ((isFil_cut z).anti hst)
+  obtain ⟨w, hw, hwmax⟩ := hfin.toFinset.exists_max_image
+    (fun v => len v)
+    ⟨cut z 0, (hfin.mem_toFinset).mpr ⟨0, rfl⟩⟩
+  rw [Set.Finite.mem_toFinset] at hw
+  have hwtop : ∀ v ∈ Set.range (cut z), v ≤ w := by
+    intro v hv
+    rcases chain hv hw with h | h
+    · exact h
+    · have hlen : len w = len v :=
+        le_antisymm (len_mono h)
+          (hwmax v ((hfin.mem_toFinset).mpr hv))
+      exact (eq_of_len_eq h hlen).ge
+  obtain ⟨a₀, ha₀⟩ := hw
+  have hleft_const : ∀ t ≤ a₀, cut z t = w := fun t ht =>
+    le_antisymm (hwtop _ ⟨t, rfl⟩)
+      (ha₀ ▸ (isFil_cut z).anti ht)
+  have hwtop_eq : w = ⊤ := by
+    have hd : len (⊤ : Obj X) - len w = 0 := by
+      apply eq_zero_of_integrable_const_Iic_aux
+        (integrable_gap_cut (anchor a₀) z) (a := a₀)
+      intro t ht
+      rw [cut_anchor, if_pos ht, hleft_const t ht, gap_eq_aux]
+      simp
+    exact eq_of_len_eq le_top (by linarith)
+  refine ⟨a₀, ?_⟩
+  rw [le_iff_cut]
+  intro t
+  rw [cut_anchor]
+  split_ifs with ht
+  · rw [hleft_const t ht, hwtop_eq]
+  · exact bot_le
+
 /-- Lower cut bound for `cadd` for simple (hence capped)
 flags, by the spike argument: with a common anchor lower
 bound `a < s`, `a < t` and `U = cut x s ⊓ cut y t`, the two
@@ -4197,22 +4340,23 @@ spikes below `x` resp. `y` have `cadd`
 `shift (dil (s + t - 2a) (ind U)) (2a)` (by `cadd_shift` and
 `dil_add`), whose cut at `s + t` is `U`; conclude by
 `cadd_mono` and `cut_mono`.  The cap comes from
-`Simple.levels` / `Levels.Supports.cap` (source usage e.g.
-`C03/Slope/FlagMod.lean`, `C05/Geom/ChainFlag.lean`).  The
+`exists_anchor_le_aux` above (run 51663411086: the seed
+`Simple x` is just `Finite ↑(Set.range (cut x))`, so
+`hx.levels` does not exist at this layer).  The
 arbitrary-flag form is the `sorry`d `Sheet.inf_le_cut_cadd`
 above; see the limit/representation obstruction there. -/
 private theorem inf_le_cut_cadd_aux (hx : Simple x) (hy : Simple y)
     (s t : ℝ) :
     cut x s ⊓ cut y t ≤ cut (cadd x y) (s + t) := by
-  obtain ⟨gx, hgx⟩ := hx.levels
-  obtain ⟨gy, hgy⟩ := hy.levels
-  set a : ℝ := min (min gx.lo gy.lo) (min (s - 1) (t - 1)) with ha_def
+  obtain ⟨ax, hax0⟩ := exists_anchor_le_aux hx
+  obtain ⟨ay, hay0⟩ := exists_anchor_le_aux hy
+  set a : ℝ := min (min ax ay) (min (s - 1) (t - 1)) with ha_def
   have hax : anchor a ≤ x :=
     (anchor_mono (le_trans (min_le_left _ _) (min_le_left _ _))).trans
-      hgx.cap.1
+      hax0
   have hay : anchor a ≤ y :=
     (anchor_mono (le_trans (min_le_left _ _) (min_le_right _ _))).trans
-      hgy.cap.1
+      hay0
   have has : a < s := by
     have h : a ≤ s - 1 :=
       le_trans (min_le_right _ _) (min_le_left _ _)
@@ -4433,79 +4577,580 @@ theorem SimpleOn.cadd (hx : SimpleOn S x) (hy : SimpleOn S y)
     (hS : IsSublattice S) : SimpleOn S (cadd x y) :=
   simpleOn_cadd_aux hx hy hS
 
-/-- Missing: ShaFiniteness `IsBasisLattice.dense_simpleOn`
+/-- `SimpleOn` is closed under binary sup (seed
+`Simple.sup`, `cut_sup`). -/
+private theorem SimpleOn.sup_aux {u v : X} (hS : IsSublattice S)
+    (hu : SimpleOn S u) (hv : SimpleOn S v) :
+    SimpleOn S (u ⊔ v) :=
+  ⟨hu.simple.sup hv.simple, fun t => by
+    rw [cut_sup]
+    exact hS.sup_mem (hu.mem t) (hv.mem t)⟩
+
+private theorem simple_anchor_aux {a : ℝ} : Simple (anchor a) := by
+  have hfin : (Set.range (cut (anchor a))).Finite := by
+    apply Set.Finite.subset
+      (Set.finite_insert ⊤ (Set.finite_singleton ⊥))
+    rintro w ⟨t, rfl⟩
+    rw [cut_anchor]
+    split_ifs <;> simp
+  exact hfin
+
+/-- Cut of a spike `shift (dil (b - a) (ind W)) a`. -/
+private theorem cut_spike_aux {W : Obj X} {a b t : ℝ} (hab : a < b) :
+    cut (shift (dil (b - a) (ind W)) a) t =
+      if t ≤ a then ⊤ else if t ≤ b then W else ⊥ := by
+  have hpos : (0 : ℝ) < b - a := sub_pos.mpr hab
+  have key1 : ((t - a) / (b - a) ≤ 0) ↔ t ≤ a := by
+    constructor
+    · intro h
+      by_contra hc
+      push_neg at hc
+      have hpos' : (0 : ℝ) < (t - a) / (b - a) :=
+        div_pos (sub_pos.mpr hc) hpos
+      linarith
+    · intro h
+      exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr h) hpos.le
+  have key2 : ((t - a) / (b - a) ≤ 1) ↔ t ≤ b := by
+    rw [div_le_one hpos]
+    constructor <;> intro h <;> linarith
+  rw [cut_shift, cut_dil hpos, cut_ind]
+  split_ifs with h1 h2 h3 h4 <;> simp_all
+
+private theorem integral_split_aux {f : ℝ → ℝ} (hf : Integrable f)
+    {a b : ℝ} (hab : a ≤ b) :
+    ∫ t, f t = (∫ t in Set.Iic a, f t) +
+      (∫ t in Set.Ioc a b, f t) + (∫ t in Set.Ioi b, f t) := by
+  have hdisj1 : Disjoint (Set.Iic a) (Set.Ioi a) :=
+    Set.disjoint_left.mpr fun t ht1 ht2 => not_lt.mpr ht1 ht2
+  have hunion1 : Set.Iic a ∪ Set.Ioi a = Set.univ := by
+    ext t
+    simp only [Set.mem_union, Set.mem_Iic, Set.mem_Ioi,
+      Set.mem_univ, iff_true]
+    exact le_or_lt t a
+  have h1 : (∫ t, f t) =
+      (∫ t in Set.Iic a, f t) + (∫ t in Set.Ioi a, f t) := by
+    rw [← MeasureTheory.integral_univ, ← hunion1,
+      MeasureTheory.setIntegral_union hdisj1 measurableSet_Ioi
+        hf.integrableOn]
+  have hdisj2 : Disjoint (Set.Ioc a b) (Set.Ioi b) :=
+    Set.disjoint_left.mpr fun t ht1 ht2 => not_lt.mpr ht1.2 ht2
+  have hset2 : Set.Ioc a b ∪ Set.Ioi b = Set.Ioi a := by
+    ext t
+    simp only [Set.mem_Ioc, Set.mem_Ioi, Set.mem_union]
+    constructor
+    · rintro (⟨h1, -⟩ | h)
+      · exact h1
+      · linarith
+    · intro ht
+      rcases le_or_lt t b with h | h
+      · exact Or.inl ⟨ht, h⟩
+      · exact Or.inr h
+  have h2 : (∫ t in Set.Ioi a, f t) =
+      (∫ t in Set.Ioc a b, f t) + (∫ t in Set.Ioi b, f t) := by
+    rw [← hset2,
+      MeasureTheory.setIntegral_union hdisj2 measurableSet_Ioi
+        hf.integrableOn]
+  linarith [h1, h2]
+
+private theorem setIntegral_Ioc_grid_aux {f : ℝ → ℝ}
+    (hf : Integrable f) {g : ℕ → ℝ} (hg : Monotone g) (m : ℕ) :
+    ∫ t in Set.Ioc (g 0) (g m), f t =
+      ∑ i ∈ Finset.range m, ∫ t in Set.Ioc (g i) (g (i + 1)), f t := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hdisj : Disjoint (Set.Ioc (g 0) (g m))
+        (Set.Ioc (g m) (g (m + 1))) :=
+      Set.disjoint_left.mpr fun t ht1 ht2 => not_lt.mpr ht1.2 ht2.1
+    have hset : Set.Ioc (g 0) (g (m + 1)) =
+        Set.Ioc (g 0) (g m) ∪ Set.Ioc (g m) (g (m + 1)) := by
+      ext t
+      simp only [Set.mem_Ioc, Set.mem_union]
+      constructor
+      · rintro ⟨h1, h2⟩
+        rcases le_or_lt t (g m) with h | h
+        · exact Or.inl ⟨h1, h⟩
+        · exact Or.inr ⟨h, h2⟩
+      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
+        · exact ⟨h1, h2.trans (hg (Nat.le_succ m))⟩
+        · exact ⟨(hg (Nat.zero_le m)).trans_lt h1, h2⟩
+    rw [Finset.sum_range_succ, ← ih, hset,
+      MeasureTheory.setIntegral_union hdisj measurableSet_Ioc
+        hf.integrableOn]
+
+private theorem setIntegral_Ioc_le_aux {f : ℝ → ℝ}
+    (hf : Integrable f) {a b C : ℝ} (hab : a ≤ b)
+    (h : ∀ t ∈ Set.Ioc a b, f t ≤ C) :
+    ∫ t in Set.Ioc a b, f t ≤ C * (b - a) := by
+  have hconst : IntegrableOn (fun _ : ℝ => C) (Set.Ioc a b) := by
+    rw [MeasureTheory.integrableOn_const_iff]
+    right
+    rw [Real.volume_Ioc]
+    exact ENNReal.ofReal_lt_top
+  calc ∫ t in Set.Ioc a b, f t
+      ≤ ∫ _t in Set.Ioc a b, C :=
+        MeasureTheory.setIntegral_mono_on hf.integrableOn hconst
+          measurableSet_Ioc h
+    _ = C * (b - a) := by
+        rw [MeasureTheory.setIntegral_const, Real.volume_Ioc]
+        simp [smul_eq_mul,
+          ENNReal.toReal_ofReal (sub_nonneg.mpr hab), mul_comm]
+
+private theorem sum_range_sub_aux (F : ℕ → ℝ) (m : ℕ) :
+    ∑ i ∈ Finset.range m, (F i - F (i + 1)) = F 0 - F m := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih]
+    ring
+
+/-- Tails of integrable functions are small far out
+(`tendsto_setIntegral_of_antitone` on `Iic (-(n+1))` /
+`Ioi (n+1)`, whose intersections are empty). -/
+private theorem exists_tail_lt_aux {f g : ℝ → ℝ}
+    (hf : Integrable f) (hg : Integrable g) {ε : ℝ} (hε : 0 < ε) :
+    ∃ n : ℕ, (∫ t in Set.Iic (-((n : ℝ) + 1)), f t) < ε ∧
+      (∫ t in Set.Ioi ((n : ℝ) + 1), g t) < ε := by
+  have hinter1 : ⋂ n : ℕ, Set.Iic (-((n : ℝ) + 1)) = ∅ := by
+    ext t
+    simp only [Set.mem_iInter, Set.mem_Iic,
+      Set.mem_empty_iff_false, iff_false]
+    intro ht
+    obtain ⟨n, hn⟩ := exists_nat_gt (-t)
+    have htn := ht n
+    have hn' : -t < (n : ℝ) := hn
+    linarith
+  have hinter2 : ⋂ n : ℕ, Set.Ioi ((n : ℝ) + 1) = ∅ := by
+    ext t
+    simp only [Set.mem_iInter, Set.mem_Ioi,
+      Set.mem_empty_iff_false, iff_false]
+    intro ht
+    obtain ⟨n, hn⟩ := exists_nat_gt t
+    have htn := ht n
+    have hn' : t < (n : ℝ) := hn
+    linarith
+  have hlim1 : Tendsto
+      (fun n : ℕ => ∫ t in Set.Iic (-((n : ℝ) + 1)), f t)
+      atTop (𝓝 0) := by
+    have h := MeasureTheory.tendsto_setIntegral_of_antitone
+      (s := fun n : ℕ => Set.Iic (-((n : ℝ) + 1))) ?_ ?_ hf
+    · simpa [hinter1] using h
+    · intro i j hij t ht
+      have hij' : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
+      have ht' : t ≤ -((j : ℝ) + 1) := ht
+      show t ≤ -((i : ℝ) + 1)
+      linarith
+    · intro n
+      exact measurableSet_Iic
+  have hlim2 : Tendsto
+      (fun n : ℕ => ∫ t in Set.Ioi ((n : ℝ) + 1), g t)
+      atTop (𝓝 0) := by
+    have h := MeasureTheory.tendsto_setIntegral_of_antitone
+      (s := fun n : ℕ => Set.Ioi ((n : ℝ) + 1)) ?_ ?_ hg
+    · simpa [hinter2] using h
+    · intro i j hij t ht
+      have hij' : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
+      have ht' : (j : ℝ) + 1 < t := ht
+      show (i : ℝ) + 1 < t
+      linarith
+    · intro n
+      exact measurableSet_Ioi
+  exact ((hlim1.eventually_lt_const hε).and
+    (hlim2.eventually_lt_const hε)).exists
+
+/-- ShaFiniteness `IsBasisLattice.dense_simpleOn`
 (source `Flags/SimpleDensity.lean`, imported by
-`C03/Slope/RFlag.lean`; that file is not in the local
-`bsd-src` copy and the seed does not export
+`C03/Slope/RFlag.lean`; the seed does not export
 `SimpleOn`/`IsBasisLattice` themselves, cf. the local
-definitions above, so there is no seed lemma to call;
-`dense_simple` is confirmed missing in the seed).
-Rounding reconstruction, with the now-confirmed generic
-names `assemble` / `cut_assemble` / `isFil_bounded`
-(shape from source `C04/First/DigitProof.lean:34,70`:
-`isFil_bounded f anti left a b top bot`, `left : ∀ t,
-ContinuousWithinAt f (Set.Iic t) t`), `dist_eq_d1`,
-`integral_gap_cut` (`∫ t, gap (cut x t) (cut y t) =
-gap x y`, confirmed in the `Via` block below),
-`integrable_gap_cut`, `antitone_cut`, `continuous_len`,
-`eq_of_len_eq`: by `Metric.dense_iff` fix `x` and `ε > 0`.
-Take `a = -n`, `b = n` with the tails
-`∫ t in Set.Iic a, dist (cut x t) ⊤` and
-`∫ t in Set.Ioi b, dist (cut x t) ⊥` small (both are
-restrictions of the integrable
-`t ↦ dist (cut x t) (cut 0 t)`, via `dist_eq_d1` +
-`integral_gap_cut` in both directions), a uniform grid
-`g i = a + i * mesh` (`i ≤ m`, `b = a + m * mesh`) of small
-mesh, `W' i ∈ S` with `dist (W' i) (cut x (g (i+1))) < δ`
-by density of `S`, enforced antitone by
-`W i = ⨅ j ≤ i, W' j` (in `S` by `InfClosed.sInf_mem`),
-and assemble the step flag from
-`g t = ⨆ i, if t ≤ g i then W i else ⊥` (so `g t = ⊤` for
-`t ≤ a` after adjoining `W` at `a` via `top_mem`, `g t = W i`
-on `(g i, g (i+1)]`, `g t = ⊥` for `t > b` via `bot_mem`);
-its range is finite and contained in `S`, giving
-`SimpleOn`.  Distance via `dist_eq_d1` + `integral_gap_cut`:
-`dist x y = ∫ t, dist (cut x t) (g t)`, bounded by the two
-tails plus, on each grid interval,
-`mesh * (len (cut x (g i)) - len (cut x (g (i+1))))`
-(chain cuts: distance is the length drop, `antitone_cut`)
-and `mesh * dist (cut x (g (i+1))) (W i)`, summing to
-`mesh * total (Obj X)` plus `(b - a) * (m + 1) * δ`
-(the `m + 1` from `gap (cut x (g (i+1))) (⨅ j ≤ i, W' j)
-≤ ∑ j ≤ i, gap (cut x (g (i+1))) (W' j) ≤ (i + 1) * δ`,
-each term `≤ δ` by `gap_mono` since
-`cut x (g (i+1)) ≤ cut x (g (j+1))` for `j ≤ i`).
-Exact remaining blockers (unprobed in the seed, in order):
-generic `gap_mono` / `gap_eq` / `d1_eq` shapes on `Obj X`,
-a `gap_inf_le`-type estimate
-`gap a (b ⊓ c) ≤ gap a b + gap a c` (or
-`len_inf_add_sup` modularity to derive it), `len_top` /
-`len_bot` / `total` / `len_nonneg` on `Obj X`, the Mathlib
-tail-integral limit (`MeasureTheory.tendsto_setIntegral_of_antitone`
-or similar, for `Set.Iic (-n)` / `Set.Ioi n` decreasing to
-`∅`), and integral-of-indicator bookkeeping for the grid
-majorant.  Shortcut to probe first: the `Levels` rounding
-API (source `Flags/LevelsApprox.lean`, used
-`C14/Beacon/Rounding.lean`, `C04/Join/Upward.lean:131`):
-`Levels`, `Levels.exists_uniform`, `Levels.round`,
-`Levels.supports_round`, `Levels.Supports.simple`,
-`Levels.Supports.cases_cut`, `Levels.cut_round`,
-`Levels.dist_round_clip`, `Levels.dist_round`,
-`Levels.mesh_nonneg`, `Levels.tendsto_round_of_clip`;
-if those exist, `g.round x` is already simple and within
-`mesh` of `clip x g.lo g.hi`, and only the perturbation of
-its finitely many cut values into `S` (assemble +
-indicator integral bound `(g.hi - g.lo) * δ`) and a
-`Tendsto (fun n => clip x (-n) n) atTop (𝓝 x)`-type tail
-lemma remain.  Also to check against the source: whether
-`dense_simpleOn` there carries extra `[CutTheory X]` /
-`[ScoreTheory X]` instances (the local statement has only
-`[Flags X]`; the sole downstream use is at `X.Flag`,
-`C03/Slope/RFlag.lean:84`).  Retained as a `sorry` pending
-the probes above; formalising the integral majorant
-statically, without a compiler, is not conservative. -/
+definitions above, so there is no seed lemma to call).
+Rounding proof: fix `x` and `ε > 0`.  Take
+`a = -(n+1)`, `b = n+1` with the two gap tails
+`∫ t in Iic a, gap (cut (anchor 0) t) (cut x t)` and
+`∫ t in Ioi b, gap (cut x t) (cut (anchor 0) t)` below
+`ε/8` (`exists_tail_lt_aux`, from `integrable_gap_cut`), a
+uniform grid `g i = a + i * mesh` (`i ≤ m`, `g m = b`) of
+mesh with `mesh * (len ⊤ - len ⊥ + 1) < ε/8`, and
+`W' i ∈ S` with `dist (W' i) (cut x (g (i+1))) < δ` by
+density of `S`, `(b - a) * (m + 1) * δ = ε/16`.  The
+approximant is `y = anchor a ⊔ ⨆ i < m, spike i` with
+`spike i = shift (dil (g (i+1) - a) (ind (W' i))) a`
+(finite sup by induction, `SimpleOn.sup_aux`; no
+`assemble`/`Levels.round` needed, and the `W' i` need not
+be made antitone: on `(g k, g (k+1)]`,
+`W' k ≤ cut y t`, giving the `gap (cut x t) (cut y t)`
+bound by antitonicity of `gap` in its second argument,
+while `gap (cut y t) (cut x t)` is bounded by the sum
+over `i` of `gap (cut (spike i) t) (cut x t) ≤ δ` via
+`gap_sup_le_aux` / `gap_finset_sup_le_aux`, the terms
+with `i < k` vanishing and those with `i ≥ k` using
+`gap_triangle_aux` and `cut x (g (i+1)) ≤ cut x t`).
+Distance is `gap x y + gap y x` (`dist_eq_d1`), each gap
+is the integral of the cut gaps (`integral_gap_cut`),
+split as `Iic a` / `Ioc a b` / `Ioi b`
+(`integral_split_aux`); the middle piece splits over the
+grid (`setIntegral_Ioc_grid_aux`), where
+`gap (cut x t) (cut y t) ≤
+(len (cut x (g k)) - len (cut x (g (k+1)))) + δ`
+telescopes, and the tails are `0` in one direction and
+the chosen small tails in the other (`cut y = ⊤` on
+`Iic a`, `cut y = ⊥` on `Ioi b`).  Total `< 7ε/16 < ε`.
+Gap calculus is `gap_eq_aux` / `gap_triangle_aux` /
+`gap_sup_le_aux` above, from seed `gap_eq`/`gap_eq_sup`
+modularity. -/
 theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
-    (hd : Dense S) : Dense {x : X | SimpleOn S x} := by sorry
+    (hd : Dense S) : Dense {x : X | SimpleOn S x} := by
+  rw [Metric.dense_iff]
+  intro x ε hε
+  obtain ⟨n, htail1, htail2⟩ := exists_tail_lt_aux
+    (integrable_gap_cut (anchor 0) x)
+    (integrable_gap_cut x (anchor 0))
+    (show (0 : ℝ) < ε / 8 by linarith)
+  set a : ℝ := -((n : ℝ) + 1) with ha_def
+  set b : ℝ := (n : ℝ) + 1 with hb_def
+  have hb0 : (0 : ℝ) < b := by
+    rw [hb_def]
+    have hnn := Nat.cast_nonneg n
+    linarith
+  have ha0 : a < 0 := by
+    rw [ha_def]
+    have hnn := Nat.cast_nonneg n
+    linarith
+  have hab : a < b := by linarith
+  have hab_sub : (0 : ℝ) < b - a := sub_pos.mpr hab
+  set C : ℝ := len (⊤ : Obj X) - len (⊥ : Obj X) + 1 with hC_def
+  have hC : (0 : ℝ) < C := by
+    have hlen : len (⊥ : Obj X) ≤ len (⊤ : Obj X) :=
+      len_mono bot_le
+    rw [hC_def]
+    linarith
+  obtain ⟨k, hk⟩ := exists_nat_gt ((b - a) * C / (ε / 8))
+  set m : ℕ := k + 1 with hm_def
+  have hmpos : (0 : ℝ) < (m : ℝ) := by
+    rw [hm_def]
+    exact_mod_cast Nat.succ_pos k
+  set mesh : ℝ := (b - a) / (m : ℝ) with hmesh_def
+  have hmeshpos : (0 : ℝ) < mesh := div_pos hab_sub hmpos
+  have hmeshC : mesh * C < ε / 8 := by
+    rw [hmesh_def, div_mul_eq_mul_div, div_lt_iff₀ hmpos]
+    have hk' : (b - a) * C / (ε / 8) < (m : ℝ) :=
+      lt_of_lt_of_le hk (by
+        rw [hm_def]
+        exact_mod_cast Nat.le_succ k)
+    rw [div_lt_iff₀ (show (0 : ℝ) < ε / 8 by linarith)] at hk'
+    linarith [hk']
+  have hmm : (m : ℝ) * mesh = b - a := by
+    rw [hmesh_def]
+    field_simp [ne_of_gt hmpos]
+  set g : ℕ → ℝ := fun i => a + (i : ℝ) * mesh with hg_def
+  have hg0 : g 0 = a := by simp [hg_def]
+  have hgm : g m = b := by
+    show a + (m : ℝ) * mesh = b
+    rw [hmm]
+    ring
+  have hgmono : Monotone g := by
+    intro i j hij
+    show a + (i : ℝ) * mesh ≤ a + (j : ℝ) * mesh
+    have hij' : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
+    have hmul := mul_le_mul_of_nonneg_right hij' hmeshpos.le
+    linarith
+  have hgstep : ∀ i, g (i + 1) - g i = mesh := by
+    intro i
+    show (a + ((i + 1 : ℕ) : ℝ) * mesh) - (a + (i : ℝ) * mesh) = mesh
+    push_cast
+    ring
+  have hga : ∀ i, a ≤ g i := by
+    intro i
+    show a ≤ a + (i : ℝ) * mesh
+    have hmul := mul_nonneg (Nat.cast_nonneg i) hmeshpos.le
+    linarith
+  have hg_gt : ∀ i, a < g (i + 1) := by
+    intro i
+    show a < a + ((i + 1 : ℕ) : ℝ) * mesh
+    have hcast : (0 : ℝ) < ((i + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.succ_pos i
+    have hmul := mul_pos hcast hmeshpos
+    linarith
+  set δ : ℝ := (ε / 16) / ((b - a) * ((m : ℝ) + 1)) with hδ_def
+  have hδpos : (0 : ℝ) < δ :=
+    div_pos (by linarith) (mul_pos hab_sub (by linarith [hmpos]))
+  have hδbound : (b - a) * ((m : ℝ) + 1) * δ = ε / 16 := by
+    rw [hδ_def]
+    field_simp [ne_of_gt hab_sub,
+      ne_of_gt (show (0 : ℝ) < (m : ℝ) + 1 by linarith [hmpos])]
+  have hWchoice : ∀ i, ∃ W ∈ S, dist W (cut x (g (i + 1))) < δ := by
+    intro i
+    obtain ⟨W, hWS, hWdist⟩ :=
+      (Metric.dense_iff.mp hd) (cut x (g (i + 1))) δ hδpos
+    exact ⟨W, hWS, by rwa [dist_comm] at hWdist⟩
+  choose W' hW'S hW'dist using hWchoice
+  set spike : ℕ → X :=
+    fun i => shift (dil (g (i + 1) - a) (ind (W' i))) a with hspike_def
+  have hspike_simpleOn : ∀ i, SimpleOn S (spike i) := by
+    intro i
+    refine ⟨((simple_ind (W' i)).dil _).shift _, fun t => ?_⟩
+    show cut (shift (dil (g (i + 1) - a) (ind (W' i))) a) t ∈ S
+    rw [cut_spike_aux (hg_gt i)]
+    split_ifs with ht1 ht2
+    · exact h.top_mem
+    · exact hW'S i
+    · exact h.bot_mem
+  have hanchor_simpleOn : SimpleOn S (anchor a) :=
+    ⟨simple_anchor_aux, fun t => by
+      rw [cut_anchor]
+      split_ifs with ht
+      · exact h.top_mem
+      · exact h.bot_mem⟩
+  have hex : ∀ k : ℕ, ∃ y, SimpleOn S y ∧ ∀ t,
+      cut y t = cut (anchor a) t ⊔
+        (Finset.range k).sup (fun i => cut (spike i) t) := by
+    intro k
+    induction k with
+    | zero =>
+      exact ⟨anchor a, hanchor_simpleOn, fun t => by simp⟩
+    | succ k ih =>
+      obtain ⟨y, hy, hcut⟩ := ih
+      refine ⟨y ⊔ spike k,
+        SimpleOn.sup_aux h.toIsSublattice hy (hspike_simpleOn k),
+        fun t => ?_⟩
+      rw [cut_sup, hcut t, Finset.sup_range_succ, sup_assoc]
+  obtain ⟨y, hy, hcuty⟩ := hex m
+  refine ⟨y, hy, ?_⟩
+  have hcut_top : ∀ t ≤ a, cut y t = ⊤ := by
+    intro t ht
+    rw [hcuty t, cut_anchor, if_pos ht]
+    exact top_sup_eq
+  have hcut_bot : ∀ t, b < t → cut y t = ⊥ := by
+    intro t ht
+    rw [hcuty t]
+    apply le_antisymm _ bot_le
+    apply sup_le
+    · exact le_of_eq (by
+        rw [cut_anchor, if_neg (not_le.mpr (hab.trans ht))])
+    · apply Finset.sup_le
+      intro i hi
+      rw [Finset.mem_range] at hi
+      have hle : g (i + 1) ≤ b := by
+        rw [← hgm]
+        exact hgmono hi
+      have e : cut (spike i) t = ⊥ := by
+        show cut (shift (dil (g (i + 1) - a) (ind (W' i))) a) t = ⊥
+        rw [cut_spike_aux (hg_gt i),
+          if_neg (not_le.mpr (hab.trans ht)),
+          if_neg (not_le.mpr (lt_of_le_of_lt hle ht))]
+      exact le_of_eq e
+  have hmid1 : ∀ k < m, ∀ t ∈ Set.Ioc (g k) (g (k + 1)),
+      gap (cut x t) (cut y t) ≤
+        (len (cut x (g k)) - len (cut x (g (k + 1)))) + δ := by
+    intro k hk t ht
+    have hta : a < t := lt_of_le_of_lt (hga k) ht.1
+    have hWle : W' k ≤ cut y t := by
+      have e : cut (spike k) t = W' k := by
+        show cut (shift (dil (g (k + 1) - a) (ind (W' k))) a) t = W' k
+        rw [cut_spike_aux (hg_gt k), if_neg (not_le.mpr hta),
+          if_pos ht.2]
+      calc W' k = cut (spike k) t := e.symm
+        _ ≤ (Finset.range m).sup (fun i => cut (spike i) t) :=
+            Finset.le_sup (Finset.mem_range.mpr hk)
+        _ ≤ cut y t := by
+            rw [hcuty t]
+            exact le_sup_right
+    calc gap (cut x t) (cut y t)
+        ≤ gap (cut x t) (W' k) := gap_anti_right_aux hWle
+      _ ≤ gap (cut x t) (cut x (g (k + 1))) +
+            gap (cut x (g (k + 1))) (W' k) :=
+          gap_triangle_aux _ _ _
+      _ ≤ (len (cut x (g k)) - len (cut x (g (k + 1)))) + δ := by
+          apply add_le_add
+          · have e : gap (cut x t) (cut x (g (k + 1))) =
+                len (cut x t) - len (cut x (g (k + 1))) := by
+              rw [gap_eq_aux,
+                inf_eq_right.mpr ((isFil_cut x).anti ht.2)]
+            rw [e]
+            have hlen : len (cut x t) ≤ len (cut x (g k)) :=
+              len_mono ((isFil_cut x).anti ht.1.le)
+            linarith
+          · calc gap (cut x (g (k + 1))) (W' k)
+                ≤ dist (cut x (g (k + 1))) (W' k) :=
+                  gap_le_dist_aux _ _
+              _ = dist (W' k) (cut x (g (k + 1))) := dist_comm _ _
+              _ ≤ δ := (hW'dist k).le
+  have hmid2 : ∀ k < m, ∀ t ∈ Set.Ioc (g k) (g (k + 1)),
+      gap (cut y t) (cut x t) ≤ (m : ℝ) * δ := by
+    intro k hk t ht
+    have hta : a < t := lt_of_le_of_lt (hga k) ht.1
+    have hterm : ∀ i ∈ Finset.range m,
+        gap (cut (spike i) t) (cut x t) ≤ δ := by
+      intro i hi
+      by_cases hik : i < k
+      · have e : cut (spike i) t = ⊥ := by
+          show cut (shift (dil (g (i + 1) - a) (ind (W' i))) a) t = ⊥
+          rw [cut_spike_aux (hg_gt i), if_neg (not_le.mpr hta),
+            if_neg (not_le.mpr
+              (lt_of_le_of_lt (hgmono hik) ht.1))]
+        rw [e, gap_bot_aux]
+        exact hδpos.le
+      · have hki : k ≤ i := le_of_not_lt hik
+        have hle : t ≤ g (i + 1) :=
+          ht.2.trans (hgmono (Nat.succ_le_succ hki))
+        have e : cut (spike i) t = W' i := by
+          show cut (shift (dil (g (i + 1) - a) (ind (W' i))) a) t =
+            W' i
+          rw [cut_spike_aux (hg_gt i), if_neg (not_le.mpr hta),
+            if_pos hle]
+        rw [e]
+        calc gap (W' i) (cut x t)
+            ≤ gap (W' i) (cut x (g (i + 1))) +
+                gap (cut x (g (i + 1))) (cut x t) :=
+              gap_triangle_aux _ _ _
+          _ ≤ δ + 0 :=
+              add_le_add
+                (le_trans (gap_le_dist_aux _ _) (hW'dist i).le)
+                (le_of_eq (gap_of_le_aux
+                  ((isFil_cut x).anti hle)))
+          _ = δ := add_zero δ
+    calc gap (cut y t) (cut x t)
+        ≤ gap (cut (anchor a) t) (cut x t) +
+            gap ((Finset.range m).sup
+              (fun i => cut (spike i) t)) (cut x t) := by
+          rw [hcuty t]
+          exact gap_sup_le_aux _ _ _
+      _ ≤ 0 + ∑ i ∈ Finset.range m,
+            gap (cut (spike i) t) (cut x t) := by
+          apply add_le_add
+          · rw [cut_anchor, if_neg (not_le.mpr hta), gap_bot_aux]
+          · exact gap_finset_sup_le_aux _ _ _
+      _ ≤ (m : ℝ) * δ := by
+          rw [zero_add]
+          calc ∑ i ∈ Finset.range m,
+                gap (cut (spike i) t) (cut x t)
+              ≤ ∑ _i ∈ Finset.range m, δ :=
+                Finset.sum_le_sum hterm
+            _ = (m : ℝ) * δ := by
+                rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hmidInt1 :
+      (∫ t in Set.Ioc a b, gap (cut x t) (cut y t)) ≤
+        mesh * (len (⊤ : Obj X) - len (⊥ : Obj X)) + (b - a) * δ := by
+    have hsplit :
+        (∫ t in Set.Ioc a b, gap (cut x t) (cut y t)) =
+          ∑ k ∈ Finset.range m,
+            ∫ t in Set.Ioc (g k) (g (k + 1)),
+              gap (cut x t) (cut y t) := by
+      rw [← hg0, ← hgm]
+      exact setIntegral_Ioc_grid_aux (integrable_gap_cut x y)
+        hgmono m
+    rw [hsplit]
+    calc ∑ k ∈ Finset.range m,
+          ∫ t in Set.Ioc (g k) (g (k + 1)), gap (cut x t) (cut y t)
+        ≤ ∑ k ∈ Finset.range m,
+            mesh * ((len (cut x (g k)) -
+              len (cut x (g (k + 1)))) + δ) := by
+          apply Finset.sum_le_sum
+          intro k hk
+          rw [Finset.mem_range] at hk
+          have hle := setIntegral_Ioc_le_aux
+            (integrable_gap_cut x y) (hgmono (Nat.le_succ k))
+            (hmid1 k hk)
+          rw [hgstep k, mul_comm] at hle
+          exact hle
+      _ = mesh * (len (cut x a) - len (cut x b)) + (b - a) * δ := by
+          have hsum :
+              ∑ k ∈ Finset.range m,
+                  mesh * ((len (cut x (g k)) -
+                    len (cut x (g (k + 1)))) + δ) =
+                mesh * (∑ k ∈ Finset.range m,
+                  (len (cut x (g k)) - len (cut x (g (k + 1))))) +
+                  (m : ℝ) * mesh * δ := by
+            simp only [mul_add, Finset.sum_add_distrib,
+              ← Finset.mul_sum, Finset.sum_const, Finset.card_range,
+              nsmul_eq_mul]
+            ring
+          rw [hsum,
+            sum_range_sub_aux (fun i => len (cut x (g i))) m,
+            hg0, hgm, hmm]
+      _ ≤ mesh * (len (⊤ : Obj X) - len (⊥ : Obj X)) +
+            (b - a) * δ := by
+          apply add_le_add_right
+          apply mul_le_mul_of_nonneg_left _ hmeshpos.le
+          have h1 : len (cut x a) ≤ len (⊤ : Obj X) :=
+            len_mono le_top
+          have h2 : len (⊥ : Obj X) ≤ len (cut x b) :=
+            len_mono bot_le
+          linarith
+  have hmidInt2 :
+      (∫ t in Set.Ioc a b, gap (cut y t) (cut x t)) ≤
+        (b - a) * ((m : ℝ) * δ) := by
+    have hsplit :
+        (∫ t in Set.Ioc a b, gap (cut y t) (cut x t)) =
+          ∑ k ∈ Finset.range m,
+            ∫ t in Set.Ioc (g k) (g (k + 1)),
+              gap (cut y t) (cut x t) := by
+      rw [← hg0, ← hgm]
+      exact setIntegral_Ioc_grid_aux (integrable_gap_cut y x)
+        hgmono m
+    rw [hsplit]
+    calc ∑ k ∈ Finset.range m,
+          ∫ t in Set.Ioc (g k) (g (k + 1)), gap (cut y t) (cut x t)
+        ≤ ∑ _k ∈ Finset.range m, (m : ℝ) * δ * mesh := by
+          apply Finset.sum_le_sum
+          intro k hk
+          rw [Finset.mem_range] at hk
+          have hle := setIntegral_Ioc_le_aux
+            (integrable_gap_cut y x) (hgmono (Nat.le_succ k))
+            (hmid2 k hk)
+          rwa [hgstep k] at hle
+      _ = (b - a) * ((m : ℝ) * δ) := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+          linear_combination ((m : ℝ) * δ) * hmm
+  have htail_f_left :
+      (∫ t in Set.Iic a, gap (cut x t) (cut y t)) = 0 := by
+    rw [MeasureTheory.setIntegral_congr_fun measurableSet_Iic
+      (fun t ht => by
+        rw [hcut_top t ht]
+        exact gap_top_right_aux _)]
+    simp
+  have htail_f_right :
+      (∫ t in Set.Ioi b, gap (cut x t) (cut y t)) < ε / 8 := by
+    have e :
+        (∫ t in Set.Ioi b, gap (cut x t) (cut y t)) =
+          ∫ t in Set.Ioi b, gap (cut x t) (cut (anchor 0) t) :=
+      MeasureTheory.setIntegral_congr_fun measurableSet_Ioi
+        (fun t ht => by
+          rw [hcut_bot t ht, cut_anchor,
+            if_neg (not_le.mpr (hb0.trans ht))])
+    rw [e]
+    exact htail2
+  have htail_g_left :
+      (∫ t in Set.Iic a, gap (cut y t) (cut x t)) < ε / 8 := by
+    have e :
+        (∫ t in Set.Iic a, gap (cut y t) (cut x t)) =
+          ∫ t in Set.Iic a, gap (cut (anchor 0) t) (cut x t) :=
+      MeasureTheory.setIntegral_congr_fun measurableSet_Iic
+        (fun t ht => by
+          rw [hcut_top t ht, cut_anchor,
+            if_pos (ht.trans ha0.le)])
+    rw [e]
+    exact htail1
+  have htail_g_right :
+      (∫ t in Set.Ioi b, gap (cut y t) (cut x t)) = 0 := by
+    rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi
+      (fun t ht => by
+        rw [hcut_bot t ht]
+        exact gap_bot_aux _)]
+    simp
+  have hdist : dist x y = gap x y + gap y x := by
+    rw [dist_eq_d1]
+    simp only [d1]
+  rw [hdist, ← integral_gap_cut x y, ← integral_gap_cut y x,
+    integral_split_aux (integrable_gap_cut x y) hab.le,
+    integral_split_aux (integrable_gap_cut y x) hab.le]
+  have hδsum : (b - a) * δ + (b - a) * ((m : ℝ) * δ) = ε / 16 := by
+    linear_combination hδbound
+  have hmeshC' :
+      mesh * (len (⊤ : Obj X) - len (⊥ : Obj X)) ≤ mesh * C :=
+    mul_le_mul_of_nonneg_left (by rw [hC_def]; linarith)
+      hmeshpos.le
+  linarith [htail_f_left, htail_f_right, htail_g_left,
+    htail_g_right, hmidInt1, hmidInt2, hmeshC, hmeshC', hδsum, hε]
 
 end Conjectures.Bsd.SeedC03.ShaFiniteness
 
@@ -13409,8 +14054,10 @@ private lemma slawPhi_tendsto_Ici {C : ℝ → ℝ} (hconv : ConvexOn ℝ Set.un
     (hC : Continuous C) {m : ℝ}
     (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) (t : ℝ) :
     Tendsto (slawPhi C) (𝓝[Set.Ici t] t) (𝓝 (slawPhi C t)) := by
-  refine tendsto_order.mpr ⟨fun a' ha' => ?_, fun a' ha' => ?_⟩
-  · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_lt_csSup
+  apply tendsto_order.mpr
+  constructor
+  · intro a' ha'
+    obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_lt_csSup
       ⟨_, t + 1, by simp only [Set.mem_Ioi]; linarith, rfl⟩ ha'
     have hu' : t < u := Set.mem_Ioi.mp hu
     have hcont : Tendsto (fun s => (C s - C u) / (u - s)) (𝓝 t)
@@ -13419,13 +14066,14 @@ private lemma slawPhi_tendsto_Ici {C : ℝ → ℝ} (hconv : ConvexOn ℝ Set.un
         (continuous_const.sub continuous_id).continuousAt
         (sub_ne_zero.mpr hu'.ne')
     filter_upwards [eventually_nhdsWithin_of_eventually_nhds
-        (hcont.eventually (gt_mem_nhds hsec)),
+        (hcont.eventually (eventually_gt_nhds hsec)),
       eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds hu'),
       self_mem_nhdsWithin] with s hs hsu hst
     rcases eq_or_lt_of_le hst with rfl | hs'
     · exact ha'
     · exact hs.trans_le (le_slawPhi (hm s) hsu)
-  · filter_upwards [self_mem_nhdsWithin] with s hs
+  · intro a' ha'
+    filter_upwards [self_mem_nhdsWithin] with s hs
     exact (slawPhi_antitone hconv hm hs).trans_lt ha'
 
 /-- Right derivative of `C` is `-φ`. -/
@@ -13436,18 +14084,22 @@ private lemma slaw_hasDerivWithinAt_C {C : ℝ → ℝ}
   rw [hasDerivWithinAt_iff_tendsto_slope' (by simp : t ∉ Set.Ioi t)]
   have hsec : Tendsto (fun s => (C t - C s) / (s - t)) (𝓝[Set.Ioi t] t)
       (𝓝 (slawPhi C t)) := by
-    refine tendsto_order.mpr ⟨fun a' ha' => ?_, fun a' ha' => ?_⟩
-    · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_lt_csSup
+    apply tendsto_order.mpr
+    constructor
+    · intro a' ha'
+      obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_lt_csSup
         ⟨_, t + 1, by simp only [Set.mem_Ioi]; linarith, rfl⟩ ha'
       have hu' : t < u := Set.mem_Ioi.mp hu
       filter_upwards [self_mem_nhdsWithin,
         eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds hu')]
         with s hs hsu
       exact hsec.trans_le (slaw_secant_mono hconv (Set.mem_Ioi.mp hs) hsu).2
-    · filter_upwards [self_mem_nhdsWithin] with s hs
+    · intro a' ha'
+      filter_upwards [self_mem_nhdsWithin] with s hs
       exact (le_slawPhi (hm t) (Set.mem_Ioi.mp hs)).trans_lt ha'
   refine (hsec.neg).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s hs
+  simp only [Pi.neg_apply]
   rw [slope_def_field]
   ring
 
@@ -13491,16 +14143,18 @@ private lemma slaw_le_of_right_deriv_nonneg {f g : ℝ → ℝ} (hf : Continuous
     refine le_antisymm ?_ hFc_ge
     by_contra hne
     push_neg at hne
-    obtain ⟨x, hxF, hxb, hxc⟩ := ((eventually_nhdsWithin_of_eventually_nhds
-      ((hFcont.tendsto c).eventually (gt_mem_nhds hne))).and
-      ((eventually_nhdsWithin_of_eventually_nhds
-        (eventually_lt_nhds hc_lt_b)).and self_mem_nhdsWithin)).exists
+    obtain ⟨x, hxF, hxb, hxc⟩ :=
+      ((eventually_nhdsWithin_of_eventually_nhds (s := Set.Ioi c)
+        ((hFcont.tendsto c).eventually (eventually_gt_nhds hne))).and
+        ((eventually_nhdsWithin_of_eventually_nhds (s := Set.Ioi c)
+          (eventually_lt_nhds hc_lt_b)).and self_mem_nhdsWithin)).exists
     have hxS : x ∈ S := ⟨⟨(le_csSup hSbdd haS).trans hxc.le, hxb.le⟩, hxF.le⟩
     exact not_lt.mpr (le_csSup hSbdd hxS) hxc
   obtain ⟨x, hxslope, hxb, hxc⟩ :=
-    (((hasDerivWithinAt_iff_tendsto_slope.mp (hFderiv c)).eventually
-      (gt_mem_nhds (add_pos_of_nonneg_of_pos (hg c) hε))).and
-      ((eventually_nhdsWithin_of_eventually_nhds
+    ((((hasDerivWithinAt_iff_tendsto_slope' (by simp : c ∉ Set.Ioi c)).mp
+        (hFderiv c)).eventually
+      (eventually_gt_nhds (add_pos_of_nonneg_of_pos (hg c) hε))).and
+      ((eventually_nhdsWithin_of_eventually_nhds (s := Set.Ioi c)
         (eventually_lt_nhds hc_lt_b)).and self_mem_nhdsWithin)).exists
   rw [slope_def_field] at hxslope
   have hxF : F a < F x := by
@@ -13518,12 +14172,12 @@ private lemma slaw_eq_of_right_deriv_zero {D : ℝ → ℝ} (hD : Continuous D)
     D a = D b := by
   rcases le_total a b with hab | hab
   · refine le_antisymm (slaw_le_of_right_deriv_nonneg hD (fun _ => le_rfl) hd hab) ?_
-    have hneg : ∀ t, HasDerivWithinAt (fun x => -D x) 0 (Set.Ioi t) t := by
-      intro t; simpa only [Pi.neg_apply, neg_zero] using (hd t).neg
+    have hneg : ∀ t, HasDerivWithinAt (-D) 0 (Set.Ioi t) t := by
+      intro t; simpa only [neg_zero] using (hd t).neg
     have := slaw_le_of_right_deriv_nonneg (hD.neg) (fun _ => le_rfl) hneg hab
     simpa using this
-  · have hneg : ∀ t, HasDerivWithinAt (fun x => -D x) 0 (Set.Ioi t) t := by
-      intro t; simpa only [Pi.neg_apply, neg_zero] using (hd t).neg
+  · have hneg : ∀ t, HasDerivWithinAt (-D) 0 (Set.Ioi t) t := by
+      intro t; simpa only [neg_zero] using (hd t).neg
     refine le_antisymm ?_ (slaw_le_of_right_deriv_nonneg hD (fun _ => le_rfl) hd hab)
     have := slaw_le_of_right_deriv_nonneg (hD.neg) (fun _ => le_rfl) hneg hab
     simpa using this
@@ -13540,11 +14194,11 @@ private lemma slaw_lintegral_call (μ : Measure ℝ) [SFinite μ] (t : ℝ) :
     have e : Set.Iio x ∩ Set.Ioi t = Set.Ioo t x := by
       ext y; simp [Set.mem_Ioo, and_comm]
     rw [e, Real.volume_Ioo, ENNReal.ofReal_max, ENNReal.ofReal_zero,
-      max_eq_left (zero_le _)]
+      max_eq_left zero_le]
   calc ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂μ
-      = ∫⁻ x, ∫⁻ s in Set.Ioi t, (Set.Iio x).indicator 1 s ∂μ :=
+      = ∫⁻ x, (∫⁻ s in Set.Ioi t, (Set.Iio x).indicator 1 s) ∂μ :=
         lintegral_congr (μ := μ) fun x => h1 x
-    _ = ∫⁻ s in Set.Ioi t, ∫⁻ x, (Set.Iio x).indicator 1 s ∂μ := by
+    _ = ∫⁻ s in Set.Ioi t, (∫⁻ x, (Set.Iio x).indicator 1 s ∂μ) := by
         refine lintegral_lintegral_swap (μ := μ)
           (ν := volume.restrict (Set.Ioi t))
           (f := fun x s => (Set.Iio x).indicator 1 s) ?_
@@ -13559,7 +14213,7 @@ private lemma slaw_lintegral_call (μ : Measure ℝ) [SFinite μ] (t : ℝ) :
         have e : (fun x => (Set.Iio x).indicator 1 s) =
             (Set.Ioi s).indicator 1 := by
           funext x; simp [Set.indicator_apply]
-        rw [e]; exact lintegral_indicator_one measurableSet_Ioi
+        rw [e]; exact lintegral_indicator_one (μ := μ) measurableSet_Ioi
 
 open MeasureTheory in
 private lemma slaw_lintegral_put (μ : Measure ℝ) [SFinite μ] (t : ℝ) :
@@ -13573,11 +14227,11 @@ private lemma slaw_lintegral_put (μ : Measure ℝ) [SFinite μ] (t : ℝ) :
     have e : Set.Ioi x ∩ Set.Iio t = Set.Ioo x t := by
       ext y; simp [Set.mem_Ioo, and_comm]
     rw [e, Real.volume_Ioo, ENNReal.ofReal_max, ENNReal.ofReal_zero,
-      max_eq_left (zero_le _)]
+      max_eq_left zero_le]
   calc ∫⁻ x, ENNReal.ofReal (max (t - x) 0) ∂μ
-      = ∫⁻ x, ∫⁻ s in Set.Iio t, (Set.Ioi x).indicator 1 s ∂μ :=
+      = ∫⁻ x, (∫⁻ s in Set.Iio t, (Set.Ioi x).indicator 1 s) ∂μ :=
         lintegral_congr (μ := μ) fun x => h1 x
-    _ = ∫⁻ s in Set.Iio t, ∫⁻ x, (Set.Ioi x).indicator 1 s ∂μ := by
+    _ = ∫⁻ s in Set.Iio t, (∫⁻ x, (Set.Ioi x).indicator 1 s ∂μ) := by
         refine lintegral_lintegral_swap (μ := μ)
           (ν := volume.restrict (Set.Iio t))
           (f := fun x s => (Set.Ioi x).indicator 1 s) ?_
@@ -13592,7 +14246,38 @@ private lemma slaw_lintegral_put (μ : Measure ℝ) [SFinite μ] (t : ℝ) :
         have e : (fun x => (Set.Ioi x).indicator 1 s) =
             (Set.Iio s).indicator 1 := by
           funext x; simp [Set.indicator_apply]
-        rw [e]; exact lintegral_indicator_one measurableSet_Iio
+        rw [e]; exact lintegral_indicator_one (μ := μ) measurableSet_Iio
+
+open MeasureTheory in
+/-- Lebesgue integral over a monotone union of measurable sets
+(`lintegral_iUnion` in current Mathlib is the disjoint version). -/
+private lemma slaw_lintegral_iUnion_mono {S : ℕ → Set ℝ}
+    (hS : ∀ n, MeasurableSet (S n)) (hmono : Monotone S)
+    {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ s in ⋃ n, S n, g s = ⨆ n, ∫⁻ s in S n, g s := by
+  have hpoint : (⋃ n, S n).indicator g =
+      fun x => ⨆ n, (S n).indicator g x := by
+    funext x
+    by_cases hx : x ∈ ⋃ n, S n
+    · obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hx
+      rw [Set.indicator_of_mem hx]
+      refine le_antisymm (le_iSup_of_le n ?_) (iSup_le fun k => ?_)
+      · exact le_of_eq (Set.indicator_of_mem hn g).symm
+      · by_cases hk : x ∈ S k
+        · exact le_of_eq (Set.indicator_of_mem hk g)
+        · rw [Set.indicator_of_notMem hk]; exact zero_le
+    · rw [Set.indicator_of_notMem hx]
+      refine le_antisymm zero_le (iSup_le fun n => ?_)
+      exact le_of_eq
+        (Set.indicator_of_notMem (fun h => hx (Set.mem_iUnion.mpr ⟨n, h⟩)) g)
+  rw [← lintegral_indicator (MeasurableSet.iUnion hS), hpoint,
+    lintegral_iSup (fun n => hg.indicator (hS n))
+      (fun i j hij x => by
+        by_cases hx : x ∈ S i
+        · exact le_of_eq ((Set.indicator_of_mem hx g).trans
+            (Set.indicator_of_mem (hmono hij hx) g).symm)
+        · rw [Set.indicator_of_notMem hx]; exact zero_le)]
+  exact iSup_congr fun n => lintegral_indicator (hS n)
 
 open MeasureTheory in
 /-- Source `SLaw.exists_law` (`Slope/Law.lean`), reconstructed as
@@ -13618,7 +14303,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     apply LipschitzWith.of_dist_le_mul
     intro s t
     rw [Real.dist_eq, Real.dist_eq]
-    simp only [NNReal.coe_mk]
+    show |C s - C t| ≤ m * |s - t|
     rcases le_total s t with h | h
     · rw [abs_of_nonneg (sub_nonneg.mpr (hc h)),
         abs_of_nonpos (sub_nonpos.mpr h)]
@@ -13651,28 +14336,28 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
   have hφtop : ∀ t, Tendsto (fun n : ℕ => φ (t + n)) atTop (𝓝 0) := by
     intro t
     have hanti_seq : Antitone (fun n : ℕ => φ (t + n)) :=
-      fun i j hij => hφanti (add_le_add_left (show (i : ℝ) ≤ (j : ℝ) by exact_mod_cast hij) t)
+      fun i j hij => hφanti (add_le_add le_rfl (show (i : ℝ) ≤ (j : ℝ) by exact_mod_cast hij))
     have hbdd : BddBelow (Set.range fun n : ℕ => φ (t + n)) :=
       ⟨0, by rintro _ ⟨n, rfl⟩; exact hφnn _⟩
     have hlim := tendsto_atTop_ciInf hanti_seq hbdd
-    have hLnn : 0 ≤ ⨅ n, φ (t + n) := le_ciInf fun n => hφnn _
-    have htele : ∀ n : ℕ, (n : ℝ) * (⨅ k, φ (t + k)) ≤ C t - C (t + n) := by
+    have hLnn : 0 ≤ ⨅ n : ℕ, φ (t + n) := le_ciInf fun n => hφnn _
+    have htele : ∀ n : ℕ, (n : ℝ) * (⨅ k : ℕ, φ (t + k)) ≤ C t - C (t + n) := by
       intro n
       induction n with
       | zero => simp
       | succ n ih =>
-        have h1 : (⨅ k, φ (t + k)) ≤ C (t + n) - C (t + (n + 1)) := by
+        have h1 : (⨅ k : ℕ, φ (t + k)) ≤ C (t + n) - C (t + (n + 1)) := by
           refine (ciInf_le hbdd (n + 1)).trans ?_
           have h2 := hφdrop (t + n)
           simpa [Nat.cast_add, add_assoc] using h2
         push_cast
         linarith [ih, h1]
-    have hL0 : (⨅ n, φ (t + n)) = 0 := by
+    have hL0 : (⨅ n : ℕ, φ (t + n)) = 0 := by
       refine le_antisymm ?_ hLnn
       by_contra hlt
       push_neg at hlt
-      obtain ⟨n, hn⟩ := exists_nat_gt (C t / (⨅ k, φ (t + k)))
-      have h2 : C t < (n : ℝ) * (⨅ k, φ (t + k)) := (div_lt_iff₀ hlt).mp hn
+      obtain ⟨n, hn⟩ := exists_nat_gt (C t / (⨅ k : ℕ, φ (t + k)))
+      have h2 : C t < (n : ℝ) * (⨅ k : ℕ, φ (t + k)) := (div_lt_iff₀ hlt).mp hn
       have h3 := htele n
       have h4 := hc0 (t + n)
       linarith
@@ -13721,8 +14406,8 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
         exact hs
     have hmono : Monotone fun n : ℕ => Set.Ioc t (t + n) := by
       intro i j hij s hs
-      exact ⟨hs.1, hs.2.trans (add_le_add_left (by exact_mod_cast hij) t)⟩
-    have hlim := tendsto_measure_iUnion hmono (μ := μ)
+      exact ⟨hs.1, hs.2.trans (add_le_add le_rfl (by exact_mod_cast hij : (i : ℝ) ≤ (j : ℝ)))⟩
+    have hlim := tendsto_measure_iUnion_atTop hmono (μ := μ)
     rw [← hunion] at hlim
     refine tendsto_nhds_unique hlim ?_
     have hcont : Tendsto (fun n : ℕ => ENNReal.ofReal (φ t - φ (t + n)))
@@ -13747,7 +14432,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
       refine ⟨?_, hs.2⟩
       have hcast : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
       linarith [hs.1]
-    have hlim := tendsto_measure_iUnion hmono (μ := μ)
+    have hlim := tendsto_measure_iUnion_atTop hmono (μ := μ)
     rw [← hunion] at hlim
     refine tendsto_nhds_unique hlim ?_
     have hcont : Tendsto (fun n : ℕ => ENNReal.ofReal (φ (-(n : ℝ)) - φ t))
@@ -13758,13 +14443,20 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     exact hcont.congr fun n => (hμIoc (-(n : ℝ)) t).symm
   have hμuniv : μ Set.univ = ENNReal.ofReal m := by
     have hunion : Set.univ = Set.Iic 0 ∪ Set.Ioi 0 := by
-      ext s; simp [le_or_lt]
-    rw [hunion, measure_union
-      (Set.disjoint_left.mpr fun s hs1 hs2 => not_lt.mpr hs1 hs2)
-      measurableSet_Ioi, hμIic, hμIoi,
-      ← ENNReal.ofReal_add (sub_nonneg.mpr (hφle 0)) (hφnn 0)]
-    congr 1
-    ring
+      ext s
+      simp only [Set.mem_univ, Set.mem_union, Set.mem_Iic, Set.mem_Ioi,
+        true_iff]
+      exact le_or_gt s 0
+    calc μ Set.univ = μ (Set.Iic 0 ∪ Set.Ioi 0) := congrArg μ hunion
+      _ = μ (Set.Iic 0) + μ (Set.Ioi 0) :=
+          measure_union
+            (Set.disjoint_left.mpr fun s hs1 hs2 => not_lt.mpr hs1 hs2)
+            measurableSet_Ioi
+      _ = ENNReal.ofReal m := by
+          rw [hμIic, hμIoi,
+            ← ENNReal.ofReal_add (sub_nonneg.mpr (hφle 0)) (hφnn 0)]
+          congr 1
+          ring
   haveI : IsFiniteMeasure μ := ⟨by rw [hμuniv]; exact ENNReal.ofReal_lt_top⟩
   have hμrealIoi : ∀ t, μ.real (Set.Ioi t) = φ t := by
     intro t
@@ -13790,8 +14482,8 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
       _ = (∫ x in t - 1..b - 1, C x) - (∫ x in t..b, C x) := by
           rw [intervalIntegral.integral_sub
             ((hCcont.comp (continuous_id.sub continuous_const)).intervalIntegrable t b)
-            (hCint t b),
-            intervalIntegral.integral_comp_sub_left (a := t) (b := b) C 1]
+            (hCint t b)]
+          rw [intervalIntegral.integral_comp_sub_left (a := t) (b := b) C 1]
       _ ≤ C (t - 1) := by
           have hadj1 : (∫ x in t - 1..b - 1, C x) =
               (∫ x in t - 1..t, C x) + (∫ x in t..b - 1, C x) :=
@@ -13826,8 +14518,8 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
       _ = (∫ x in b + 1..t + 1, P x) - (∫ x in b..t, P x) := by
           rw [intervalIntegral.integral_sub
             ((hPcont.comp (continuous_id.add continuous_const)).intervalIntegrable b t)
-            (hPint b t),
-            intervalIntegral.integral_comp_add_right (a := b) (b := t) P 1]
+            (hPint b t)]
+          rw [intervalIntegral.integral_comp_add_right (a := b) (b := t) P 1]
       _ ≤ P (t + 1) := by
           have hadj1 : (∫ x in b + 1..t + 1, P x) =
               (∫ x in b + 1..t, P x) + (∫ x in t..t + 1, P x) :=
@@ -13864,8 +14556,9 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
         exact hs
     have hmono : Monotone fun n : ℕ => Set.Ioc t (t + n) := by
       intro i j hij s hs
-      exact ⟨hs.1, hs.2.trans (add_le_add_left (by exact_mod_cast hij) t)⟩
-    rw [hunion, lintegral_iUnion (fun n => measurableSet_Ioc) hmono]
+      exact ⟨hs.1, hs.2.trans (add_le_add le_rfl (by exact_mod_cast hij : (i : ℝ) ≤ (j : ℝ)))⟩
+    rw [hunion, slaw_lintegral_iUnion_mono (fun n => measurableSet_Ioc)
+      hmono hφanti.measurable.ennreal_ofReal]
     refine iSup_le fun n => ?_
     rw [← ofReal_integral_eq_lintegral_ofReal
       (hφanti.intervalIntegrable).1
@@ -13878,9 +14571,10 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
   have hlintegral_mφ : ∀ t, ∫⁻ s in Set.Iio t, ENNReal.ofReal (m - φ s) ≤
       ENNReal.ofReal (P (t + 1)) := by
     intro t
-    have hunion : Set.Iio t = ⋃ n : ℕ, Set.Ioc (t - (n + 1)) t := by
+    rw [Measure.restrict_congr_set Iio_ae_eq_Iic]
+    have hunion : Set.Iic t = ⋃ n : ℕ, Set.Ioc (t - (n + 1)) t := by
       ext s
-      simp only [Set.mem_Iio, Set.mem_iUnion, Set.mem_Ioc]
+      simp only [Set.mem_Iic, Set.mem_iUnion, Set.mem_Ioc]
       constructor
       · intro hs
         obtain ⟨n, hn⟩ := exists_nat_gt (t - s)
@@ -13895,7 +14589,8 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
       linarith [hs.1]
     have hmonoφ : Monotone fun x => m - φ x :=
       fun s t hst => sub_le_sub_left (hφanti hst) m
-    rw [hunion, lintegral_iUnion (fun n => measurableSet_Ioc) hmono]
+    rw [hunion, slaw_lintegral_iUnion_mono (fun n => measurableSet_Ioc)
+      hmono hmonoφ.measurable.ennreal_ofReal]
     refine iSup_le fun n => ?_
     rw [← ofReal_integral_eq_lintegral_ofReal
       (hmonoφ.intervalIntegrable).1
@@ -13911,7 +14606,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     intro t
     refine ⟨((continuous_id.sub continuous_const).max
       continuous_const).aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal
+    rw [hasFiniteIntegral_iff_ofReal (f := fun x => max (x - t) 0)
       (Filter.Eventually.of_forall fun x => le_max_right _ _)]
     refine lt_of_le_of_lt ?_ ENNReal.ofReal_lt_top
     rw [slaw_lintegral_call]
@@ -13921,7 +14616,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     intro t
     refine ⟨((continuous_const.sub continuous_id).max
       continuous_const).aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal
+    rw [hasFiniteIntegral_iff_ofReal (f := fun x => max (t - x) 0)
       (Filter.Eventually.of_forall fun x => le_max_right _ _)]
     refine lt_of_le_of_lt ?_ ENNReal.ofReal_lt_top
     rw [slaw_lintegral_put]
@@ -13931,10 +14626,11 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     refine Integrable.mono' ((hcall_int 0).add (hput_int 0))
       continuous_id.aestronglyMeasurable
       (Filter.Eventually.of_forall fun x => ?_)
-    simp only [Real.norm_eq_abs]
     have h1 : max (x - 0) 0 = max x 0 := by simp
     have h2 : max (0 - x) 0 = max (-x) 0 := by simp
-    rw [h1, h2]
+    have hnn : 0 ≤ max (x - 0) 0 + max (0 - x) 0 :=
+      add_nonneg (le_max_right _ _) (le_max_right _ _)
+    simp only [Pi.add_apply, Real.norm_eq_abs, abs_of_nonneg hnn, h1, h2]
     rcases le_total 0 x with hx | hx
     · rw [max_eq_left hx, max_eq_right (by linarith), abs_of_nonneg hx]
       linarith
@@ -13964,7 +14660,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
   -- Right derivatives of `a.call` and `a.put` by secant squeeze.
   have hderiv_call : ∀ t, HasDerivWithinAt a.call (-φ t) (Set.Ioi t) t := by
     intro t
-    rw [hasDerivWithinAt_iff_tendsto_slope]
+    rw [hasDerivWithinAt_iff_tendsto_slope' (by simp : t ∉ Set.Ioi t)]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       ((hφright t).neg) ?_ ?_ <;>
       filter_upwards [self_mem_nhdsWithin] with s hs
@@ -13982,7 +14678,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
           rw [e1, e2]
           simp [Set.indicator_apply, hx.not_gt, (hx.trans_lt hs').not_gt]
         · have hx : t < x := lt_of_not_ge hx
-          rcases le_or_lt x s with hxs | hxs
+          rcases le_or_gt x s with hxs | hxs
           · have e1 : max (x - t) 0 = x - t :=
               max_eq_left (sub_nonneg.mpr hx.le)
             have e2 : max (x - s) 0 = 0 := max_eq_right (sub_nonpos.mpr hxs)
@@ -14024,6 +14720,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
         filter_upwards with x
         ring
       rw [hslope]
+      simp only [Pi.neg_apply]
       linarith [hbound.1, hbound.2]
   have hderiv_put : ∀ t, HasDerivWithinAt a.put (m - φ t) (Set.Ioi t) t := by
     intro t
@@ -14032,7 +14729,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
       have hpoint : ∀ x, ∀ᶠ s in 𝓝[Set.Ioi t] t,
           x ∈ Set.Iio s ↔ x ∈ Set.Iic t := by
         intro x
-        rcases le_or_lt x t with hx | hx
+        rcases le_or_gt x t with hx | hx
         · filter_upwards [self_mem_nhdsWithin] with s hs
           exact iff_of_true (hx.trans_lt (Set.mem_Ioi.mp hs)) hx
         · filter_upwards [eventually_nhdsWithin_of_eventually_nhds
@@ -14044,7 +14741,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
       have haμ : a.μ = μ := rfl
       rw [haμ, hμrealIic] at h
       exact h
-    rw [hasDerivWithinAt_iff_tendsto_slope]
+    rw [hasDerivWithinAt_iff_tendsto_slope' (by simp : t ∉ Set.Ioi t)]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       hupper ?_ ?_ <;>
       filter_upwards [self_mem_nhdsWithin] with s hs
@@ -14055,7 +14752,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
           (max (s - x) 0 - max (t - x) 0) / (s - t) ≤
             (Set.Iio s).indicator (fun _ => (1 : ℝ)) x := by
         intro x
-        rcases le_or_lt x t with hx | hx
+        rcases le_or_gt x t with hx | hx
         · have e1 : max (s - x) 0 = s - x :=
             max_eq_left (sub_nonneg.mpr (hx.trans hs'.le))
           have e2 : max (t - x) 0 = t - x :=
@@ -14108,12 +14805,15 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
   have hcall_tendsto : Tendsto a.call atTop (𝓝 0) := by
     refine squeeze_zero (fun t => integral_nonneg fun x => le_max_right _ _)
       hcall_le ?_
-    exact (hcp.comp (tendsto_atTop_add_const_right _ _ tendsto_id)).congr
-      fun t => congrArg C (by ring)
+    have hshift : Tendsto (fun t : ℝ => t + (-1)) atTop atTop :=
+      tendsto_atTop_add_const_right _ _ tendsto_id
+    exact (hcp.comp hshift).congr fun t => congrArg C (by ring)
   have hput_tendsto : Tendsto a.put atBot (𝓝 0) := by
     refine squeeze_zero (fun t => integral_nonneg fun x => le_max_right _ _)
       hput_le ?_
-    exact hpn.comp (tendsto_atBot_add_const_right _ _ tendsto_id)
+    have hshift : Tendsto (fun t : ℝ => t + 1) atBot atBot :=
+      tendsto_atBot_add_const_right _ _ tendsto_id
+    exact hpn.comp hshift
   have hcall_eq : a.call = C := by
     funext t
     have hconst : ∀ s, C s - a.call s = C t - a.call t := fun s =>
@@ -14383,7 +15083,6 @@ private lemma slaw_map_quant (a : SLaw) :
       filter_upwards [Ioo_ae_eq_Ioc (μ := volume) (a := 0) (b := a.mass)]
         with r hr
       simp only [mem_inter_iff, mem_preimage, mem_Ici]
-      apply propext
       refine ⟨fun h ↦ ⟨h.2.1, (slaw_le_quant_iff a h.2).mp h.1⟩,
         fun h ↦ ?_⟩
       have hr' : r ∈ Ioo 0 a.mass :=
@@ -14442,7 +15141,7 @@ private lemma slaw_integral_quant_center (a : SLaw) {φ : ℝ → ℝ}
   rw [SLaw.mass, ← smul_eq_mul, ← integral_const,
     ← integral_sub hφ (integrable_const _)]
   simpa only [Pi.sub_apply] using
-    slaw_integral_quant_full a (φ := φ - fun _ => φ 0)
+    slaw_integral_quant_full a (f := φ - fun _ => φ 0)
       (hφ.sub (integrable_const (φ 0))) (by simp)
 
 private lemma slaw_integrable_quant_full (a : SLaw) {φ : ℝ → ℝ}
@@ -14775,7 +15474,9 @@ private lemma slaw_qdist_lim (a : SLaw) :
     · filter_upwards with b
       filter_upwards with r
       rw [Real.norm_eq_abs]
-      exact (abs_abs_sub_abs_le_abs_sub ..).trans_eq (by rw [sub_sub_cancel])
+      exact (abs_abs_sub_abs_le_abs_sub (slawQuant b r)
+        (slawQuant b r - slawQuant a r)).trans_eq
+        (congrArg abs (sub_sub_cancel (slawQuant b r) (slawQuant a r)))
   rw [slaw_integral_abs_quant_eq] at h₂
   rw [← sub_self (slawDev a 0)]
   refine (h₁.sub h₂).congr fun b ↦ ?_
