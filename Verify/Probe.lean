@@ -5,11 +5,14 @@ open Conjectures.Bsd.SeedC03
 open Conjectures.Bsd.SeedC03.ShaFiniteness
 open Conjectures.Bsd.SeedC03.HeckeWeil.AR
 
-#print halfChord
-#check @halfChord_mono
-#check @cut_halfChord
+#check @inf_le_cut_halfChord
+#check @cut_halfChord_le
 #check @le_cut_halfChord
-#check @cut_dil
-#check @dil_cut
-#check @le_anchor_iff
-#check @anchor_le_iff
+#check @cut_halfChord
+#check @inf_le_cut_chord
+#check @cut_chord_le
+#check @le_cut_chord
+#check @cut_chord
+#check @halfChord_eq
+#check @cadd_eq
+#check @chord_eq_cadd
