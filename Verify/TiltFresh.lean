@@ -4050,20 +4050,63 @@ theorem simple_iff_atCut {x : U.Flag} :
 used e.g. in `C03/Slope/RFlag.lean:18`); here specialised to
 `atCut`, which is definitionally `(cut · ·).1`, and `⊓` on
 `Set.Iic U` is definitionally the ambient `⊓` of the values.
-CONFIRMED MISSING (LeanCompiler run 51652855767, merged line
-4062): the seed does not export
-`Conjectures.Bsd.SeedC03.ShaFiniteness.inf_le_cut_cadd`
-(unknown identifier).  No exported substitute was found in the
-seed API used here (`cadd_mono`/`cadd_shift`/`len_cadd`/
-`dil_cadd`/`continuous_cadd` do not characterise cuts of
-`cadd`; the source proof goes through the score/flat
-representation, cf. `C15/SumCut.lean` for the dual bounds, and
-`Flags/CutAdd.lean` is not in the local `bsd-src` copy), so
-this is retained as a `sorry` with the exact missing name
-above.  Probe candidates before restoring a proof:
-`HeckeWeil.AR.inf_le_cut_cadd`, `SeedC03.iInf_le_cut_cadd`
-(the `C15/SumCut` lower bound, from which this follows by
-`le_iInf` + antitone cuts), `SeedC03.le_cut_cadd_iff`. -/
+CONFIRMED MISSING (probe, all namespaces): the seed does not
+export `inf_le_cut_cadd`, `Simple.rec_cut_cadd`, or
+`le_cut_cadd_iff` in any namespace.  The `cadd` definition
+itself is not in the local `bsd-src` copy either
+(`ShaFiniteness/Flags/CutAdd.lean`, imported by
+`C04/Join/Basic.lean`, `C15/SumCut.lean`,
+`C02/Book/Encode.lean`, is absent; only usages are local), so
+there is no definition to unfold here.  Routes attempted
+from the confirmed seed API
+(`cadd_mono`/`cadd_shift`/`len_cadd`/`dil_cadd`/
+`Continuous.cadd`/`cadd_zero`/`zero_cadd`, none of which
+mentions `cut (cadd x y)` except through the zero/anchor
+special cases):
+(1) Dual characterisation (`C15/SumCut.lean:16,39,55`):
+`iInf_le_cut_cadd : ⨅ a, cut x a ⊔ cut y (t - a) ≤
+cut (cadd x y) t` would give this, since
+`cut x s ⊓ cut y t ≤ cut x a ⊔ cut y (s + t - a)` for every
+`a` (case `a ≤ s`: antitone cuts give
+`cut x s ≤ cut x a`; case `s < a`: `cut y t ≤
+cut y (s + t - a)`), then `le_iInf`.  But the packaged form
+`le_cut_cadd_iff` is confirmed missing, `iInf_le_cut_cadd`
+and its companion `cut_cadd_le_sup` are UNPROBED, and the
+source versions carry `[CutTheory X] [ScoreTheory X]`
+instances whose availability for `U.Flag` in the seed is
+unknown.  Probe first: `SeedC03.iInf_le_cut_cadd`,
+`SeedC03.cut_cadd_le_sup` (with those instances).
+(2) Upper bound `cut_cadd_le` (ShaFiniteness, used
+`C04/Join/Basic.lean:49`, `C14/NFlag/Geometry.lean:219`:
+`s < t → cut (cadd x y) t ≤ ⨆ a, cut x a ⊓ cut y (s - a)`)
+is UNPROBED, but alone it is the wrong direction for this
+lower bound.
+(3) Indicator spikes: `dil_ind_le` (AR `Ind`, used
+`C04/Lift/Local.lean:70` as `spike_strict_le`) plus
+`cadd_mono` puts `cadd` of two spikes below
+`cadd (x ⊔ anchor 0) (y ⊔ anchor 0)` after shifting to
+`s = t = 0`, but closing the argument needs a cut formula
+for `cadd (ind A) (ind B)` or distributivity of `cadd`
+over `⊔`/`anchor`; no such name occurs in the local source
+(grep: no `cadd_sup`/`sup_cadd`/`cadd_inf`/`ind_cadd`), and
+`cadd_anchor`/`anchor_cadd`/`cadd_comm` (all unprobed) do
+not suffice alone.
+(4) Pairing/metric consequences `pair_cadd`,
+`dist_cadd_le`, `similarity_cadd` (all unprobed) do not
+mention cuts; the source gap bound
+`C04/Join/Basic.lean:59` (`superadd_gap_anchor`) is itself
+derived from `inf_le_cut_cadd` via `truncate_left`, so
+that route is circular.
+(5) Unfolding `cadd`: probe `cadd_def`/equation lemmas /
+`#print cadd`.  Even if `cadd` is `assemble` of the
+sup-convolution `fun t => ⨆ a, cut x a ⊓ cut y (t - a)`,
+`cut_assemble` needs `IsFil` of that convolution, whose
+left-continuity part is exactly the `CutAdd` core; the
+confirmed `assemble`/`isFil_cut`/`integral_gap_cut` API
+below does not provide it.
+Retained as a `sorry`; the decisive missing input is any
+one cut characterisation of `cadd` (lower bound, dual
+`iInf` bound, or recursion principle). -/
 theorem inf_le_cut_cadd {x y : U.Flag} (s t : ℝ) :
     x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) := by
   sorry
@@ -4136,18 +4179,53 @@ recursion principle `Simple.rec_cut_cadd` (used in
 `infClosed`/`supClosed` and simplicity by finiteness of the
 suprema of subsets of `{u ⊓ v | u ∈ range (cut x),
 v ∈ range (cut y)}`.
-CONFIRMED MISSING (LeanCompiler run 51652855767, merged lines
-4144/4183/4185): the seed does not export
-`Simple.rec_cut_cadd` -- `hx.simple` has type
-`Finite ↑(range (cut x))` in the seed and dot notation fails
-with "environment does not contain `Finite.rec_cut_cadd`"
-(and, inside this proof, unqualified `cadd` resolves to
-`SimpleOn.cadd` itself, so any restored proof must qualify
-the seed `cadd`).  Without that principle (or an equivalent
-cut characterisation of `cadd`, cf. `Sheet.inf_le_cut_cadd`
-above) neither field is reconstructible from the exported
-API, so this is retained as a `sorry` with the exact missing
-name `Simple.rec_cut_cadd`. -/
+CONFIRMED MISSING (probe, all namespaces):
+`Simple.rec_cut_cadd` is not exported -- `hx.simple` has
+type `Finite ↑(range (cut x))` in the seed and dot notation
+fails with "environment does not contain
+`Finite.rec_cut_cadd`" (and, inside this proof, unqualified
+`cadd` resolves to `SimpleOn.cadd` itself, so any restored
+proof must qualify the seed `cadd`).
+Reconstruction attempted (squeeze, avoiding `rec`): let
+`T = {u ⊓ v | u ∈ range (cut x), v ∈ range (cut y)}`,
+finite by simplicity, every element of `T` in `S` by
+`infClosed`.  For `s < t` put
+`sup s = ⨆ a, cut x a ⊓ cut y (s - a)`.  Then `sup s` is a
+supremum of a nonempty subset of `T`, hence lies in the
+finite candidate set `{sSup F | F ⊆ T}` and in `S` by
+`supClosed`.  The two cut bounds would give
+`cut (cadd x y) t ≤ sup s` (upper bound `cut_cadd_le`,
+`s < t`) and `sup s ≤ cut (cadd x y) s` (lower bound
+`inf_le_cut_cadd` termwise + `iSup_le`), hence
+`len (cut (cadd x y) t) ≤ len (sup s) ≤
+len (cut (cadd x y) s)`.  Left continuity of the cut plus
+continuity of `len` sends the right side to
+`len (cut (cadd x y) t)` as `s ↑ t`; since `len (sup s)`
+ranges over a finite set, for `s` close enough it equals
+`len (cut (cadd x y) t)`, and `eq_of_len_eq` then gives
+`cut (cadd x y) t = sup s`.  That yields both fields:
+membership in `S`, and `range (cut (cadd x y))` contained
+in the finite candidate set.  Blockers, exactly: the
+generic lower bound `inf_le_cut_cadd` is confirmed
+missing (the `Sheet.inf_le_cut_cadd` above is only for
+`U.Flag` and is itself a `sorry`; it does not apply to a
+general `Flags X`), and the generic upper bound
+`cut_cadd_le` is UNPROBED -- probe it first (all
+namespaces; source shape `s < t → cut (cadd x y) t ≤
+⨆ a, cut x a ⊓ cut y (s - a)`, `C04/Join/Basic.lean:49`).
+Neither bound alone suffices: `S` is not downward closed,
+so the upper bound does not give membership, and the lower
+bound does not bound the range.  The squeeze also needs
+generic left continuity of `cut` (`tendsto_cut_left` /
+`(isFil_cut _).left` in generic form, unprobed), continuity
+of `len` on `Obj X` (`continuous_len`/`Tendsto.len`,
+unprobed), and generic `eq_of_len_eq`/`antitone_cut`
+(unprobed; only the `Sheet`/`atCut` forms are confirmed in
+this file).  Decomposing a simple flag as a `cadd` of
+indicator spikes was also considered; proving that
+decomposition needs the same two cut bounds, so it is not
+an independent route.  Retained as a `sorry` pending
+`cut_cadd_le` + a generic lower bound (or `rec`). -/
 theorem SimpleOn.cadd (hx : SimpleOn S x) (hy : SimpleOn S y)
     (hS : IsSublattice S) : SimpleOn S (cadd x y) := by
   sorry
@@ -4158,18 +4236,58 @@ theorem SimpleOn.cadd (hx : SimpleOn S x) (hy : SimpleOn S y)
 `bsd-src` copy and the seed does not export
 `SimpleOn`/`IsBasisLattice` themselves, cf. the local
 definitions above, so there is no seed lemma to call).
-Blocker: the source proof is a rounding construction —
-cap `x` to a grid, approximate each grid cut in the cut
-metric by an element of the dense sublattice `S` (using
-`bot_mem`/`top_mem` at the ends and sup/inf closure to keep
-the rounded cuts antitone), assemble the resulting step
-flag, and estimate its distance to `x` via the
-`integral_gap_cut`/`area` formulas.  None of the rounding
-API (`Levels`/`Supports` for a general `Flags X`, step-flag
-assembly with a distance estimate) is available in this
-file or the seed list, and reconstructing it statically
-without a compiler is not conservative; retained as a
-genuine gap in this block. -/
+Rounding reconstruction designed but not formalised
+(statically, without a compiler, the name/shape risk below
+is not conservative).  Design: by `Metric.dense_iff` fix
+`x` and `ε > 0`.  Take a grid `a = g 0 < ... < g n = b`
+of small mesh, choose `W' i ∈ S` close to `cut x (g i)`
+by density of `S`, enforce antitonicity by
+`W i = ⨅ j ≤ i, W' j` (in `S` by `infClosed`), with
+`W 0 = ⊤` (`top_mem`), and assemble the step flag from
+`g t = ⨆ i, if t ≤ g i then W i else ⊥` (so `g t = ⊤`
+for `t ≤ a`, `g t = W i` on `(g (i-1), g i]`, `g t = ⊥`
+for `t > b`, using `bot_mem`); its range is finite and
+contained in `S`, giving `SimpleOn`.  Distance via
+`dist_eq_d1` + `integral_gap_cut` in both directions:
+`dist x y = ∫ t, dist (cut x t) (g t)`, bounded by the
+two tails `∫ t ≤ a, dist (cut x t) ⊤` and
+`∫ t > b, dist (cut x t) ⊥` (which are
+`gap (anchor a) x` and `gap x (anchor b)`, small for
+`a → -∞`, `b → ∞` by the `(isFil_cut x).tail`
+integrability) plus, on each grid interval,
+`mesh * (len (cut x (g (i-1))) - len (cut x (g i)))`
+(chain cuts: distance is the length drop) and
+`mesh * dist (cut x (g i)) (W i)`, summing to
+`mesh * total (Obj X)` plus the approximation error.
+Exact blockers (all UNPROBED in the seed; the confirmed
+uses in this file are the concrete `U.Flag` forms in the
+`Via` block below, which do not apply to a general
+`Flags X`): generic `assemble X`/`cut_assemble`/
+`isFil_bounded` (source `C04/First/DigitProof.lean:34,70`
+shows these exist generically in the source), the
+`IsFil` left-continuity/tail fields for a step function,
+generic `dist_eq_d1`/`integral_gap_cut`/
+`integrable_gap_cut` shapes, generic
+`len_top`/`len_bot`/`total`/`gap_of_ge`/`antitone_cut`,
+a bound `dist (⨅ j ≤ i, W' j) (cut x (g i))` from the
+individual approximations (`gap_inf_le`-type estimate),
+and the tail limits for `gap (anchor a) x` /
+`gap x (anchor b)`.  Shortcuts also unavailable:
+`dense_simple` (source `Flags/SimpleDensity.lean`, used
+`C03/Slope/StrongTilt.lean:98`) and the `Levels.round`/
+`supports_round`/`dist_round_clip` API (source
+`Flags/LevelsApprox.lean`, used
+`C14/Beacon/Rounding.lean`) are unprobed, and
+`Simple.levels`/`Levels`/`Supports` in `port-flag` come
+after this file and are specialised to `X.Flag` under a
+`Coh` metric, so they cannot be used here.  Also to check
+against the source: whether `dense_simpleOn` there
+carries extra `[CutTheory X]`/`[ScoreTheory X]` instances
+(the local statement has only `[Flags X]`; the sole
+downstream use is at `X.Flag`, `C03/Slope/RFlag.lean:84`).
+Retained as a `sorry`; probe the generic
+`assemble`/`integral_gap_cut`/`dist_eq_d1` names and
+`dense_simple`/`Levels.round` before formalising. -/
 theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
     (hd : Dense S) : Dense {x : X | SimpleOn S x} := by sorry
 
@@ -11525,7 +11643,7 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
         refine Set.indicator_of_notMem (fun hmem => ?_) _
         exact not_lt.mpr (hmem.2.trans (g.le_hi i.succ)) ht'
     rw [funext hF, MeasureTheory.integral_finsetSum _ (fun i _ =>
-      (MeasureTheory.integrableOn_const_iff.mpr (Or.inr (by
+      (MeasureTheory.integrableOn_const_iff).mpr (Or.inr (by
         rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top))).integrable_indicator
         measurableSet_Ioc)]
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -12681,13 +12799,16 @@ are the source signatures; `W : Coh`, `A B : W.C.Ob`, `X Y : W.G.Ob`,
   NOT in the seed/port-law — still a `sorry` below, see the gap note
   there; `T2Space SLaw` is proved in this file below via
   `slaw_call_ext`, no `sorry`).
-* `Deg.FullOn.call {L : Type*} [ValLat L] [OrderBot L] [LenZero L]
-    [MetricSpace L] [DistRank L] [IicComplete L] {D : Deg L ℝ} {u : L}
-    (h : D.FullOn u) (t : ℝ) : D.slope.call t = D.H t`
+* `Deg.FullOn.call {L : Type*} [ValLat L] [OrderBot L]
+    [PortAnnealAux.LenZero L] [MetricSpace L] [PortAnnealAux.DistRank L]
+    {D : Deg L ℝ} {u : L} (h : D.FullOn u) (t : ℝ) :
+    D.slope.call t = D.H t` (proved in this file below; the source
+  `LenZero`/`DistRank`/`IicComplete` classes are not in the seed and
+  are defined here in `PortAnnealAux` with `Sheet.Cut` instances)
 * `Deg.FullOn.mass (h : D.FullOn u) : D.slope.mass = len u`
-  (same context as `FullOn.call`)
+  (same context as `FullOn.call`, proved below)
 * `Deg.FullOn.moment (h : D.FullOn u) : D.slope.moment = D.deg u`
-  (same context)
+  (same context, proved below)
 * `Deg.FullOn.H_le_iff (h : D.FullOn u) {t z : ℝ} :
     D.H t ≤ z ↔ ∀ ⦃x : L⦄, D.Reg x → D.score t x ≤ z`
   (dot-notation parent of `FullOn` in the source is fine, as long as
@@ -12725,18 +12846,16 @@ are the source signatures; `W : Coh`, `A B : W.C.Ob`, `X Y : W.G.Ob`,
 * `Deg.ext {L V : Type*} {d e : Deg L V} :
     (∀ x, d.Reg x ↔ e.Reg x) → (∀ x, d.deg x = e.deg x) → d = e`,
   registered for `ext` (used in `Anneal.final_step`)
-* AR classes and facts: `ValLat`, `LenZero`, `DistRank`, `IicComplete`,
-  `len`, `d1`, with
-  `DistRank.eq {L : Type*} [ValLat L] [PseudoMetricSpace L] [DistRank L]
-      (x y : L) : dist x y = d1 x y`,
+* AR classes and facts: `ValLat`, `len`, `d1`, with
   `d1_eq_sub {L : Type*} [ValLat L] (x y : L) :
-      d1 x y = len (x ⊔ y) - len (x ⊓ y)`
-  (exact RHS only matters through the `linear_combination` in `Heat.step`;
-  any form definitionally equal to the source one is acceptable), and
-  instances making `Heat.step` applicable at `L := W.G.Cut` under
-  `[W.Strict] [W.Metric]`: `ValLat W.G.Cut`, `OrderBot W.G.Cut`,
-  `LenZero W.G.Cut`, `MetricSpace W.G.Cut`, `DistRank W.G.Cut`,
-  `IicComplete W.G.Cut`.  Also `Nonempty W.G.Cut` (for `Deg.hi`).
+      d1 x y = len (x ⊔ y) - len (x ⊓ y)`,
+  and instances making `Heat.step` applicable at `L := W.G.Cut`
+  under `[W.Strict] [W.Metric]`: `ValLat W.G.Cut`,
+  `OrderBot W.G.Cut`, `MetricSpace W.G.Cut`, `Nonempty W.G.Cut`
+  (for `Deg.hi`), plus `W.G.Length`/`W.G.Complete` (for the
+  `PortAnnealAux.LenZero/DistRank/IicComplete W.G.Cut` instances
+  defined in this file from `Sheet.Cut.len_bot`/`Sheet.Cut.dist_eq`/
+  `Sheet.Complete.complete`).
 * `Coh.Bundle.fullOn [W.Metric] (h : W.Bundle A) :
     (W.D A).FullOn (W.η.ob A).full`
 * `Coh.Bundle.mul {A B} : W.Bundle A → W.Bundle B → W.Bundle (A * B)`
@@ -12818,12 +12937,17 @@ Lemmas (all under `[W.Strict] [W.Metric]` unless noted):
   if `Sheet` is not opened at merge time, qualify it there)
 
 Status: merged law+support+flag+anneal compiled on LeanCompiler
-(run 51633251579) with the gaps below as `sorry`.  Remaining gaps in
-this file: `ContinuousMul SLaw`, `Deg.FullOn.call/mass/moment`
-(false as stated at the weak signature, see the warning there) and
-`Deg.FullOn.hi_opt`; `T2Space SLaw`, `Deg.FullOn.tilt` and
-`Deg.FullOn.continuous_slope_tilt` are now proved here (the last
-modulo the call/mass/moment gaps) and await merged recompilation.
+(run 51633251579) with the gaps below as `sorry`.  Since then, in
+this file: `T2Space SLaw`, `Deg.FullOn.tilt`,
+`Deg.FullOn.continuous_slope_tilt`, `SLaw.exists_law`
+(reconstructed via Stieltjes measure of the right-secant supremum,
+layer cake and a Dini lemma), `Deg.FullOn.call/mass/moment`
+(source `[LenZero] [DistRank]` context restored as `PortAnnealAux`
+classes with `Sheet.Cut` instances; H-tails via `exists_cone`) and
+`Deg.FullOn.hi_opt` (attainment via differentiability points of the
+convex `H`, stability and `IicComplete`) are proved here and await
+merged recompilation.  The only remaining `sorry` in this file is
+`ContinuousMul SLaw` (see the gap note there).
 -/
 
 noncomputable section
@@ -12839,8 +12963,8 @@ Proved here directly: the left secant of `call` at `t` tends to
 convergence for the upper tail), so `call` determines every
 `a.μ (Ici t)`, hence `a.μ` by `Measure.ext_of_Ici`, hence
 `a`.  This also supplies the `call_ext` half of
-`PortLawAux.LawFactsAux`; `exists_law` remains missing (see the
-`FullOn.call/mass/moment` gap below). -/
+`PortLawAux.LawFactsAux`; the `exists_law` half is reconstructed
+below (`slaw_exists_law`). -/
 
 /- Dominated convergence for real masses of sets converging
 pointwise (source `Slope/LawTail.lean`, `real_tendsto`). -/
@@ -12978,6 +13102,843 @@ instance : T2Space SLaw := by
   have he : Topology.IsInducing (fun a : SLaw ↦ (a.call, a.put)) := ⟨rfl⟩
   exact (Topology.IsEmbedding.mk he hinj).t2Space
 
+/-! ## `SLaw.exists_law` reconstructed (source `Slope/Law.lean`, there via
+AR `PricePair`/`StrikeExist`, not in the seed)
+
+Elementary route: for a convex antitone call candidate `C` with the
+parity/monotonicity hypotheses, let `φ t` be the supremum of the right
+secant magnitudes `(C t - C u)/(u - t)`, `u > t` (the magnitude of the
+right derivative).  Then `φ` is antitone, right-continuous, valued in
+`[0, m]`, tends to `0` at `+∞` and to `m` at `-∞` (the latter from the
+put tail).  The Stieltjes measure of `t ↦ m - φ t` has tail
+`μ (Ioi t) = φ t` and `μ (Iic t) = m - φ t`; layer-cake bounds give
+integrability of the call/put payoffs and `call t ≤ C (t - 1)`,
+`put t ≤ P (t + 1)`.  Both `C` and `call` have right derivative `-φ`
+(secant squeeze), and both `P` and `put` have right derivative `m - φ`;
+a Dini-derivative lemma (continuous + right derivative `0` everywhere
+implies constant) plus the tail limits gives `call = C`, `put = P`. -/
+
+/-- Secant magnitudes of a convex function decrease as the interval
+moves right. -/
+private lemma slaw_secant_mono {C : ℝ → ℝ} (hconv : ConvexOn ℝ Set.univ C)
+    {a b c : ℝ} (hab : a < b) (hbc : b < c) :
+    (C b - C c) / (c - b) ≤ (C a - C c) / (c - a) ∧
+    (C a - C c) / (c - a) ≤ (C a - C b) / (b - a) := by
+  have hca : a < c := hab.trans hbc
+  have hpos : (0 : ℝ) < c - a := sub_pos.mpr hca
+  have key : (c - a) * C b ≤ (c - b) * C a + (b - a) * C c := by
+    have h := hconv.2 (Set.mem_univ a) (Set.mem_univ c)
+      (show (0 : ℝ) ≤ (c - b) / (c - a) by positivity)
+      (show (0 : ℝ) ≤ (b - a) / (c - a) by positivity)
+      (by rw [← add_div, show c - b + (b - a) = c - a by ring,
+        div_self (sub_ne_zero.mpr hca.ne')])
+    simp only [smul_eq_mul] at h
+    have e : (c - b) / (c - a) * a + (b - a) / (c - a) * c = b := by
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div,
+        div_eq_iff (sub_ne_zero.mpr hca.ne')]
+      ring
+    rw [e] at h
+    have h' : C b ≤ ((c - b) * C a + (b - a) * C c) / (c - a) := by
+      convert h using 1
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, add_div]
+    have := (le_div_iff₀ hpos).mp h'
+    linarith
+  constructor
+  · rw [div_le_div_iff₀ (sub_pos.mpr hbc) hpos]
+    linear_combination key
+  · rw [div_le_div_iff₀ hpos (sub_pos.mpr hab)]
+    linear_combination key
+
+/-- Right secant magnitude supremum: `|C'_+ t|` for convex `C`. -/
+private def slawPhi (C : ℝ → ℝ) (t : ℝ) : ℝ :=
+  sSup ((fun u => (C t - C u) / (u - t)) '' Set.Ioi t)
+
+private lemma slawPhi_le {C : ℝ → ℝ} {m t : ℝ}
+    (h : ∀ u, t < u → (C t - C u) / (u - t) ≤ m) : slawPhi C t ≤ m :=
+  csSup_le ⟨_, t + 1, by simp only [Set.mem_Ioi]; linarith, rfl⟩
+    (by rintro _ ⟨u, hu, rfl⟩; exact h u (Set.mem_Ioi.mp hu))
+
+private lemma le_slawPhi {C : ℝ → ℝ} {m t u : ℝ}
+    (hm : ∀ v, t < v → (C t - C v) / (v - t) ≤ m) (hu : t < u) :
+    (C t - C u) / (u - t) ≤ slawPhi C t :=
+  le_csSup ⟨m, by rintro _ ⟨v, hv, rfl⟩; exact hm v (Set.mem_Ioi.mp hv)⟩
+    ⟨u, Set.mem_Ioi.mpr hu, rfl⟩
+
+private lemma slawPhi_antitone {C : ℝ → ℝ} (hconv : ConvexOn ℝ Set.univ C)
+    {m : ℝ} (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) :
+    Antitone (slawPhi C) := by
+  intro s t hst
+  rcases eq_or_lt_of_le hst with rfl | hlt
+  · exact le_rfl
+  refine slawPhi_le fun u hu => ?_
+  exact (slaw_secant_mono hconv hlt hu).1.trans
+    ((slaw_secant_mono hconv hlt hu).2.trans (le_slawPhi (hm s) hlt))
+
+private lemma slawPhi_nonneg {C : ℝ → ℝ} (hanti : Antitone C)
+    {m : ℝ} (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) (t : ℝ) :
+    0 ≤ slawPhi C t := by
+  refine (div_nonneg (sub_nonneg.mpr (hanti (by linarith : t ≤ t + 1)))
+    (by linarith)).trans ?_
+  have := le_slawPhi (hm t) (show t < t + 1 by linarith)
+  simpa using this
+
+/-- `φ` is right-continuous (as a limit along `𝓝[Ici t] t`). -/
+private lemma slawPhi_tendsto_Ici {C : ℝ → ℝ} (hconv : ConvexOn ℝ Set.univ C)
+    (hC : Continuous C) {m : ℝ}
+    (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) (t : ℝ) :
+    Tendsto (slawPhi C) (𝓝[Set.Ici t] t) (𝓝 (slawPhi C t)) := by
+  refine tendsto_order.mpr ⟨fun a' ha' => ?_, fun a' ha' => ?_⟩
+  · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_csSup_lt
+      ⟨_, t + 1, by simp only [Set.mem_Ioi]; linarith, rfl⟩ ha'
+    have hu' : t < u := Set.mem_Ioi.mp hu
+    have hcont : Tendsto (fun s => (C s - C u) / (u - s)) (𝓝 t)
+        (𝓝 ((C t - C u) / (u - t))) :=
+      (hC.sub continuous_const).continuousAt.div
+        (continuous_const.sub continuous_id).continuousAt
+        (sub_ne_zero.mpr hu'.ne')
+    filter_upwards [eventually_nhdsWithin_of_eventually_nhds
+        (hcont.eventually (gt_mem_nhds hsec)),
+      eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds hu'),
+      self_mem_nhdsWithin] with s hs hsu hst
+    rcases eq_or_lt_of_le hst with rfl | hs'
+    · exact ha'
+    · exact hs.trans_le (le_slawPhi (hm s) hsu)
+  · filter_upwards [self_mem_nhdsWithin] with s hs
+    exact (slawPhi_antitone hconv hm hs).trans_lt ha'
+
+/-- Right derivative of `C` is `-φ`. -/
+private lemma slaw_hasDerivWithinAt_C {C : ℝ → ℝ}
+    (hconv : ConvexOn ℝ Set.univ C) {m : ℝ}
+    (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) (t : ℝ) :
+    HasDerivWithinAt C (-slawPhi C t) (Set.Ioi t) t := by
+  rw [hasDerivWithinAt_iff_tendsto_slope]
+  have hsec : Tendsto (fun s => (C t - C s) / (s - t)) (𝓝[Set.Ioi t] t)
+      (𝓝 (slawPhi C t)) := by
+    refine tendsto_order.mpr ⟨fun a' ha' => ?_, fun a' ha' => ?_⟩
+    · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_csSup_lt
+        ⟨_, t + 1, by simp only [Set.mem_Ioi]; linarith, rfl⟩ ha'
+      have hu' : t < u := Set.mem_Ioi.mp hu
+      filter_upwards [self_mem_nhdsWithin,
+        eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds hu')]
+        with s hs hsu
+      exact hsec.trans_le (slaw_secant_mono hconv (Set.mem_Ioi.mp hs) hsu).2
+    · filter_upwards [self_mem_nhdsWithin] with s hs
+      exact (le_slawPhi (hm t) (Set.mem_Ioi.mp hs)).trans_lt ha'
+  refine (hsec.neg).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  rw [slope_def_field]
+  ring
+
+/-- Dini: a continuous function with nonnegative right derivative
+everywhere is monotone. -/
+private lemma slaw_le_of_right_deriv_nonneg {f g : ℝ → ℝ} (hf : Continuous f)
+    (hg : ∀ t, 0 ≤ g t)
+    (hd : ∀ t, HasDerivWithinAt f (g t) (Set.Ioi t) t)
+    {a b : ℝ} (hab : a ≤ b) : f a ≤ f b := by
+  by_contra hlt
+  push_neg at hlt
+  set ε := (f a - f b) / (2 * (b - a + 1)) with hεdef
+  have hε : 0 < ε := div_pos (sub_pos.mpr hlt) (by linarith)
+  have hεlt : f b + ε * b < f a + ε * a := by
+    have h1 : ε * (b - a) < f a - f b := by
+      rw [hεdef, div_mul_eq_mul_div,
+        div_lt_iff₀ (show (0 : ℝ) < 2 * (b - a + 1) by linarith)]
+      nlinarith [mul_pos (sub_pos.mpr hlt) (show (0 : ℝ) < b - a + 2 by linarith)]
+    linarith
+  set F : ℝ → ℝ := fun x => f x + ε * x with hFdef
+  have hFcont : Continuous F := hf.add (continuous_const.mul continuous_id)
+  have hFderiv : ∀ t, HasDerivWithinAt F (g t + ε) (Set.Ioi t) t := by
+    intro t
+    have h2 : HasDerivWithinAt (fun x => ε * x) ε (Set.Ioi t) t := by
+      simpa using ((hasDerivAt_id t).const_mul ε).hasDerivWithinAt
+    exact (hd t).add h2
+  set S : Set ℝ := {x ∈ Set.Icc a b | F a ≤ F x} with hSdef
+  have haS : a ∈ S := ⟨⟨le_rfl, hab⟩, le_rfl⟩
+  have hSne : S.Nonempty := ⟨a, haS⟩
+  have hSbdd : BddAbove S := ⟨b, fun _ hx => hx.1.2⟩
+  set c := sSup S with hcdef
+  have hc_le : c ≤ b := csSup_le hSne fun _ hx => hx.1.2
+  have hFc_ge : F a ≤ F c :=
+    closure_minimal (fun _ hx => hx.2)
+      (isClosed_le continuous_const hFcont) (Real.sSup_mem_closure hSne hSbdd)
+  have hc_lt_b : c < b := by
+    rcases eq_or_lt_of_le hc_le with h | h
+    · exfalso; rw [← h] at hεlt; exact not_lt.mpr hFc_ge hεlt
+    · exact h
+  have hFc_eq : F c = F a := by
+    refine le_antisymm ?_ hFc_ge
+    by_contra hne
+    push_neg at hne
+    obtain ⟨x, hxF, hxb, hxc⟩ := ((eventually_nhdsWithin_of_eventually_nhds
+      ((hFcont.tendsto c).eventually (gt_mem_nhds hne))).and
+      ((eventually_nhdsWithin_of_eventually_nhds
+        (eventually_lt_nhds hc_lt_b)).and self_mem_nhdsWithin)).exists
+    have hxS : x ∈ S := ⟨⟨(le_csSup hSbdd haS).trans hxc.le, hxb.le⟩, hxF.le⟩
+    exact not_lt.mpr (le_csSup hSbdd hxS) hxc
+  obtain ⟨x, hxslope, hxb, hxc⟩ :=
+    (((hasDerivWithinAt_iff_tendsto_slope.mp (hFderiv c)).eventually
+      (gt_mem_nhds (add_pos_of_nonneg_of_pos (hg c) hε))).and
+      ((eventually_nhdsWithin_of_eventually_nhds
+        (eventually_lt_nhds hc_lt_b)).and self_mem_nhdsWithin)).exists
+  rw [slope_def_field] at hxslope
+  have hxF : F a < F x := by
+    rw [← hFc_eq]
+    have hpos : (0 : ℝ) < x - c := sub_pos.mpr hxc
+    have hmul := mul_pos hxslope hpos
+    rw [div_mul_cancel₀ _ hpos.ne'] at hmul
+    linarith
+  have hxS : x ∈ S := ⟨⟨(le_csSup hSbdd haS).trans hxc.le, hxb.le⟩, hxF.le⟩
+  exact not_lt.mpr (le_csSup hSbdd hxS) hxc
+
+/-- Dini: continuous with right derivative `0` everywhere is constant. -/
+private lemma slaw_eq_of_right_deriv_zero {D : ℝ → ℝ} (hD : Continuous D)
+    (hd : ∀ t, HasDerivWithinAt D 0 (Set.Ioi t) t) (a b : ℝ) :
+    D a = D b := by
+  rcases le_total a b with hab | hab
+  · refine le_antisymm (slaw_le_of_right_deriv_nonneg hD (fun _ => le_rfl) hd hab) ?_
+    have hneg : ∀ t, HasDerivWithinAt (fun x => -D x) 0 (Set.Ioi t) t := by
+      intro t; simpa using (hd t).neg
+    have := slaw_le_of_right_deriv_nonneg (hD.neg) (fun _ => le_rfl) hneg hab
+    simpa using this
+  · have hneg : ∀ t, HasDerivWithinAt (fun x => -D x) 0 (Set.Ioi t) t := by
+      intro t; simpa using (hd t).neg
+    refine le_antisymm ?_ (slaw_le_of_right_deriv_nonneg hD (fun _ => le_rfl) hd hab)
+    have := slaw_le_of_right_deriv_nonneg (hD.neg) (fun _ => le_rfl) hneg hab
+    simpa using this
+
+open MeasureTheory in
+private lemma slaw_lintegral_call (μ : Measure ℝ) (t : ℝ) :
+    ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂μ =
+      ∫⁻ s in Set.Ioi t, μ (Set.Ioi s) := by
+  have h1 : ∀ x, ENNReal.ofReal (max (x - t) 0) =
+      ∫⁻ s in Set.Ioi t, (Set.Iio x).indicator 1 s := by
+    intro x
+    rw [lintegral_indicator_one measurableSet_Iio,
+      Measure.restrict_apply measurableSet_Iio]
+    have e : Set.Ioi t ∩ Set.Iio x = Set.Ioo t x := by
+      ext y; simp [Set.mem_Ioo, and_comm]
+    rw [e, Real.volume_Ioo, ENNReal.ofReal_max, ENNReal.ofReal_zero,
+      max_eq_left (zero_le _)]
+  calc ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂μ
+      = ∫⁻ x, ∫⁻ s in Set.Ioi t, (Set.Iio x).indicator 1 s ∂μ :=
+        lintegral_congr fun x => h1 x
+    _ = ∫⁻ s in Set.Ioi t, ∫⁻ x, (Set.Iio x).indicator 1 s ∂μ := by
+        apply lintegral_lintegral_swap
+        have e : Function.uncurry (fun x s => (Set.Iio x).indicator 1 s) =
+            {p : ℝ × ℝ | p.2 < p.1}.indicator 1 := by
+          funext ⟨x, s⟩; simp [Set.indicator_apply]
+        rw [e]
+        exact measurable_one.indicator
+          (measurableSet_lt measurable_snd measurable_fst)
+    _ = ∫⁻ s in Set.Ioi t, μ (Set.Ioi s) := by
+        apply lintegral_congr; intro s
+        have e : (fun x => (Set.Iio x).indicator 1 s) =
+            (Set.Ioi s).indicator 1 := by
+          funext x; simp [Set.indicator_apply]
+        rw [e, lintegral_indicator_one measurableSet_Ioi]
+
+open MeasureTheory in
+private lemma slaw_lintegral_put (μ : Measure ℝ) (t : ℝ) :
+    ∫⁻ x, ENNReal.ofReal (max (t - x) 0) ∂μ =
+      ∫⁻ s in Set.Iio t, μ (Set.Iio s) := by
+  have h1 : ∀ x, ENNReal.ofReal (max (t - x) 0) =
+      ∫⁻ s in Set.Iio t, (Set.Ioi x).indicator 1 s := by
+    intro x
+    rw [lintegral_indicator_one measurableSet_Ioi,
+      Measure.restrict_apply measurableSet_Ioi]
+    have e : Set.Iio t ∩ Set.Ioi x = Set.Ioo x t := by
+      ext y; simp [Set.mem_Ioo, and_comm]
+    rw [e, Real.volume_Ioo, ENNReal.ofReal_max, ENNReal.ofReal_zero,
+      max_eq_left (zero_le _)]
+  calc ∫⁻ x, ENNReal.ofReal (max (t - x) 0) ∂μ
+      = ∫⁻ x, ∫⁻ s in Set.Iio t, (Set.Ioi x).indicator 1 s ∂μ :=
+        lintegral_congr fun x => h1 x
+    _ = ∫⁻ s in Set.Iio t, ∫⁻ x, (Set.Ioi x).indicator 1 s ∂μ := by
+        apply lintegral_lintegral_swap
+        have e : Function.uncurry (fun x s => (Set.Ioi x).indicator 1 s) =
+            {p : ℝ × ℝ | p.1 < p.2}.indicator 1 := by
+          funext ⟨x, s⟩; simp [Set.indicator_apply]
+        rw [e]
+        exact measurable_one.indicator
+          (measurableSet_lt measurable_fst measurable_snd)
+    _ = ∫⁻ s in Set.Iio t, μ (Set.Iio s) := by
+        apply lintegral_congr; intro s
+        have e : (fun x => (Set.Ioi x).indicator 1 s) =
+            (Set.Iio s).indicator 1 := by
+          funext x; simp [Set.indicator_apply]
+        rw [e, lintegral_indicator_one measurableSet_Iio]
+
+open MeasureTheory in
+/-- Source `SLaw.exists_law` (`Slope/Law.lean`), reconstructed as
+described above; this is the `exists_law` half of
+`PortLawAux.LawFactsAux`. -/
+private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
+    (hc0 : ∀ t, 0 ≤ C t) (hp0 : ∀ t, 0 ≤ P t) (hc : Antitone C)
+    (hp : Monotone P) (hpar : ∀ t, C t - P t = M - m * t)
+    (hconv : ConvexOn ℝ Set.univ C) (hcp : Tendsto C atTop (𝓝 0))
+    (hpn : Tendsto P atBot (𝓝 0)) :
+    ∃ a : SLaw, a.call = C ∧ a.put = P ∧ a.mass = m ∧ a.moment = M := by
+  have hkey : ∀ s t : ℝ, s ≤ t → C s - C t ≤ m * (t - s) := by
+    intro s t hst
+    have h1 := hp hst
+    have h2 := hpar s
+    have h3 := hpar t
+    linarith
+  have hsec : ∀ t u : ℝ, t < u → (C t - C u) / (u - t) ≤ m := by
+    intro t u hu
+    exact (div_le_iff₀ (sub_pos.mpr hu)).mpr (hkey t u hu.le)
+  have hCcont : Continuous C := by
+    apply LipschitzWith.continuous (K := ⟨m, hm⟩)
+    apply LipschitzWith.of_dist_le_mul
+    intro s t
+    rw [Real.dist_eq, Real.dist_eq]
+    simp only [NNReal.coe_mk]
+    rcases le_total s t with h | h
+    · rw [abs_of_nonneg (sub_nonneg.mpr (hc h)),
+        abs_of_nonpos (sub_nonpos.mpr h)]
+      have := hkey s t h
+      linarith
+    · rw [abs_of_nonpos (sub_nonpos.mpr (hc h)),
+        abs_of_nonneg (sub_nonneg.mpr h)]
+      have := hkey t s h
+      linarith
+  have hPeq : P = fun t => C t - (M - m * t) :=
+    funext fun t => by have := hpar t; linarith
+  have hPcont : Continuous P := by
+    rw [hPeq]
+    exact hCcont.sub (continuous_const.sub (continuous_const.mul continuous_id))
+  set φ := slawPhi C with hφdef
+  have hφanti : Antitone φ := slawPhi_antitone hconv hsec
+  have hφnn : ∀ t, 0 ≤ φ t := fun t => slawPhi_nonneg hc hsec t
+  have hφle : ∀ t, φ t ≤ m := fun t => slawPhi_le (hsec t)
+  have hφright : ∀ t, Tendsto φ (𝓝[Set.Ioi t] t) (𝓝 (φ t)) := fun t =>
+    (slawPhi_tendsto_Ici hconv hCcont hsec t).mono_left
+      (nhdsWithin_mono t Set.Ioi_subset_Ici_self)
+  have hφdrop : ∀ s, φ (s + 1) ≤ C s - C (s + 1) := by
+    intro s
+    refine slawPhi_le fun u hu => ?_
+    have h := slaw_secant_mono hconv (show s < s + 1 by linarith) hu
+    simpa using h.1.trans h.2
+  have hφsec : ∀ s, C s - C (s + 1) ≤ φ s := by
+    intro s
+    simpa using le_slawPhi (hsec s) (show s < s + 1 by linarith)
+  have hφtop : ∀ t, Tendsto (fun n : ℕ => φ (t + n)) atTop (𝓝 0) := by
+    intro t
+    have hanti_seq : Antitone (fun n : ℕ => φ (t + n)) :=
+      fun i j hij => hφanti (add_le_add_left (by exact_mod_cast hij) t)
+    have hbdd : BddBelow (Set.range fun n : ℕ => φ (t + n)) :=
+      ⟨0, by rintro _ ⟨n, rfl⟩; exact hφnn _⟩
+    have hlim := tendsto_atTop_ciInf hanti_seq hbdd
+    have hLnn : 0 ≤ ⨅ n, φ (t + n) := le_ciInf fun n => hφnn _
+    have htele : ∀ n : ℕ, (n : ℝ) * (⨅ k, φ (t + k)) ≤ C t - C (t + n) := by
+      intro n
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        have h1 : (⨅ k, φ (t + k)) ≤ C (t + n) - C (t + (n + 1)) := by
+          refine (ciInf_le hbdd (n + 1)).trans ?_
+          have h2 := hφdrop (t + n)
+          simpa [Nat.cast_add, add_assoc] using h2
+        push_cast
+        linarith [ih, h1]
+    have hL0 : (⨅ n, φ (t + n)) = 0 := by
+      refine le_antisymm ?_ hLnn
+      by_contra hlt
+      push_neg at hlt
+      obtain ⟨n, hn⟩ := exists_nat_gt (C t / (⨅ k, φ (t + k)))
+      have h2 : C t < (n : ℝ) * (⨅ k, φ (t + k)) := (div_lt_iff₀ hlt).mp hn
+      have h3 := htele n
+      have h4 := hc0 (t + n)
+      linarith
+    rwa [hL0] at hlim
+  have hdiff : ∀ s, m - φ s ≤ P (s + 1) - P s := by
+    intro s
+    have h1 := hφsec s
+    have h2 := hpar s
+    have h3 := hpar (s + 1)
+    linarith
+  have hφbot : Tendsto (fun n : ℕ => φ (-(n : ℝ))) atTop (𝓝 m) := by
+    have hP1 : Tendsto (fun n : ℕ => P (-(n : ℝ) + 1)) atTop (𝓝 0) :=
+      hpn.comp (tendsto_atBot_add_const_right _ _
+        (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))
+    have hP0 : Tendsto (fun n : ℕ => P (-(n : ℝ))) atTop (𝓝 0) :=
+      hpn.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+    have hlim : Tendsto (fun n : ℕ => m - φ (-(n : ℝ))) atTop (𝓝 0) :=
+      squeeze_zero (fun n => sub_nonneg.mpr (hφle _)) (fun n => hdiff _)
+        (by simpa using hP1.sub hP0)
+    have := tendsto_const_nhds.sub hlim
+    simpa using this
+  -- The Stieltjes measure of `t ↦ m - φ t`.
+  let F : StieltjesFunction :=
+    { toFun := fun t => m - φ t
+      mono' := fun s t hst => sub_le_sub_left (hφanti hst) m
+      right_continuous' := fun t =>
+        tendsto_const_nhds.sub (slawPhi_tendsto_Ici hconv hCcont hsec t) }
+  let μ := F.measure
+  have hμIoc : ∀ a b, μ (Set.Ioc a b) = ENNReal.ofReal (φ a - φ b) := by
+    intro a b
+    show F.measure (Set.Ioc a b) = _
+    rw [StieltjesFunction.measure_Ioc]
+    congr 1
+    show (m - φ b) - (m - φ a) = φ a - φ b
+    ring
+  have hμIoi : ∀ t, μ (Set.Ioi t) = ENNReal.ofReal (φ t) := by
+    intro t
+    have hunion : Set.Ioi t = ⋃ n : ℕ, Set.Ioc t (t + n) := by
+      ext s
+      simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_Ioc]
+      constructor
+      · intro hs
+        obtain ⟨n, hn⟩ := exists_nat_gt (s - t)
+        exact ⟨n, hs, by linarith⟩
+      · rintro ⟨n, hs, -⟩
+        exact hs
+    have hmono : Monotone fun n : ℕ => Set.Ioc t (t + n) := by
+      intro i j hij s hs
+      exact ⟨hs.1, hs.2.trans (add_le_add_left (by exact_mod_cast hij) t)⟩
+    have hlim := tendsto_measure_iUnion hmono (μ := μ)
+    rw [← hunion] at hlim
+    refine tendsto_nhds_unique hlim ?_
+    have hcont : Tendsto (fun n : ℕ => ENNReal.ofReal (φ t - φ (t + n)))
+        atTop (𝓝 (ENNReal.ofReal (φ t))) := by
+      have h := (ENNReal.continuous_ofReal.tendsto _).comp
+        (tendsto_const_nhds.sub (hφtop t))
+      simpa [Function.comp_def] using h
+    exact hcont.congr fun n => (hμIoc t (t + n)).symm
+  have hμIic : ∀ t, μ (Set.Iic t) = ENNReal.ofReal (m - φ t) := by
+    intro t
+    have hunion : Set.Iic t = ⋃ n : ℕ, Set.Ioc (-(n : ℝ)) t := by
+      ext s
+      simp only [Set.mem_Iic, Set.mem_iUnion, Set.mem_Ioc]
+      constructor
+      · intro hs
+        obtain ⟨n, hn⟩ := exists_nat_gt (-s)
+        exact ⟨n, by linarith, hs⟩
+      · rintro ⟨n, -, hs⟩
+        exact hs
+    have hmono : Monotone fun n : ℕ => Set.Ioc (-(n : ℝ)) t := by
+      intro i j hij s hs
+      refine ⟨?_, hs.2⟩
+      have hcast : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
+      linarith [hs.1]
+    have hlim := tendsto_measure_iUnion hmono (μ := μ)
+    rw [← hunion] at hlim
+    refine tendsto_nhds_unique hlim ?_
+    have hcont : Tendsto (fun n : ℕ => ENNReal.ofReal (φ (-(n : ℝ)) - φ t))
+        atTop (𝓝 (ENNReal.ofReal (m - φ t))) := by
+      have h := (ENNReal.continuous_ofReal.tendsto _).comp
+        (hφbot.sub tendsto_const_nhds)
+      simpa [Function.comp_def] using h
+    exact hcont.congr fun n => (hμIoc (-(n : ℝ)) t).symm
+  have hμuniv : μ Set.univ = ENNReal.ofReal m := by
+    have hunion : Set.univ = Set.Iic 0 ∪ Set.Ioi 0 := by
+      ext s; simp [le_or_lt]
+    rw [hunion, measure_union
+      (Set.disjoint_left.mpr fun s hs1 hs2 => not_lt.mpr hs1 hs2)
+      measurableSet_Ioi, hμIic, hμIoi,
+      ← ENNReal.ofReal_add (sub_nonneg.mpr (hφle 0)) (hφnn 0)]
+    congr 1
+    ring
+  haveI : IsFiniteMeasure μ := ⟨by rw [hμuniv]; exact ENNReal.ofReal_lt_top⟩
+  have hμrealIoi : ∀ t, μ.real (Set.Ioi t) = φ t := by
+    intro t
+    rw [Measure.real, hμIoi, ENNReal.toReal_ofReal (hφnn t)]
+  have hμrealIic : ∀ t, μ.real (Set.Iic t) = m - φ t := by
+    intro t
+    rw [Measure.real, hμIic, ENNReal.toReal_ofReal (sub_nonneg.mpr (hφle t))]
+  -- Interval-integral bounds for `φ` and `m - φ`.
+  have hCint : ∀ a b, IntervalIntegrable C volume a b :=
+    fun a b => hCcont.intervalIntegrable a b
+  have hPint : ∀ a b, IntervalIntegrable P volume a b :=
+    fun a b => hPcont.intervalIntegrable a b
+  have hbound_call_int : ∀ t b : ℝ, t ≤ b → ∫ x in t..b, φ x ≤ C (t - 1) := by
+    intro t b hb
+    have hφle_diff : ∀ s, φ s ≤ C (s - 1) - C s := by
+      intro s
+      have h := hφdrop (s - 1)
+      simpa using h
+    calc ∫ x in t..b, φ x ≤ ∫ x in t..b, (C (x - 1) - C x) :=
+          intervalIntegral.integral_mono_on hb hφanti.intervalIntegrable
+            (((hCcont.comp (continuous_id.sub continuous_const)).sub
+              hCcont).intervalIntegrable t b) (fun x _ => hφle_diff x)
+      _ = (∫ x in t - 1..b - 1, C x) - (∫ x in t..b, C x) := by
+          rw [intervalIntegral.integral_sub
+            ((hCcont.comp (continuous_id.sub continuous_const)).intervalIntegrable t b)
+            (hCint t b),
+            intervalIntegral.integral_comp_sub_left (a := t) (b := b) C 1]
+      _ ≤ C (t - 1) := by
+          have hadj1 : (∫ x in t - 1..b - 1, C x) =
+              (∫ x in t - 1..t, C x) + (∫ x in t..b - 1, C x) :=
+            (intervalIntegral.integral_add_adjacent_intervals
+              (hCint _ _) (hCint _ _)).symm
+          have hadj2 : (∫ x in t..b, C x) =
+              (∫ x in t..b - 1, C x) + (∫ x in b - 1..b, C x) :=
+            (intervalIntegral.integral_add_adjacent_intervals
+              (hCint _ _) (hCint _ _)).symm
+          have hnn : 0 ≤ ∫ x in b - 1..b, C x := by
+            have h := intervalIntegral.integral_mono_on
+              (show b - 1 ≤ b by linarith) intervalIntegrable_const
+              (hCint _ _) (fun x _ => hc0 x)
+            simpa [intervalIntegral.integral_const] using h
+          have hle : ∫ x in t - 1..t, C x ≤ C (t - 1) := by
+            have h := intervalIntegral.integral_mono_on
+              (show t - 1 ≤ t by linarith) (hCint _ _) intervalIntegrable_const
+              (fun x hx => hc hx.1)
+            simp only [intervalIntegral.integral_const, smul_eq_mul,
+              show t - (t - 1) = (1 : ℝ) by ring, one_mul] at h
+            exact h
+          linarith [hadj1, hadj2, hnn, hle]
+  have hbound_put_int : ∀ t b : ℝ, b ≤ t →
+      ∫ x in b..t, (m - φ x) ≤ P (t + 1) := by
+    intro t b hb
+    have hmono : Monotone fun x => m - φ x :=
+      fun s t hst => sub_le_sub_left (hφanti hst) m
+    calc ∫ x in b..t, (m - φ x) ≤ ∫ x in b..t, (P (x + 1) - P x) :=
+          intervalIntegral.integral_mono_on hb hmono.intervalIntegrable
+            (((hPcont.comp (continuous_id.add continuous_const)).sub
+              hPcont).intervalIntegrable b t) (fun x _ => hdiff x)
+      _ = (∫ x in b + 1..t + 1, P x) - (∫ x in b..t, P x) := by
+          rw [intervalIntegral.integral_sub
+            ((hPcont.comp (continuous_id.add continuous_const)).intervalIntegrable b t)
+            (hPint b t),
+            intervalIntegral.integral_comp_add_right (a := b) (b := t) P 1]
+      _ ≤ P (t + 1) := by
+          have hadj1 : (∫ x in b + 1..t + 1, P x) =
+              (∫ x in b + 1..t, P x) + (∫ x in t..t + 1, P x) :=
+            (intervalIntegral.integral_add_adjacent_intervals
+              (hPint _ _) (hPint _ _)).symm
+          have hadj2 : (∫ x in b..t, P x) =
+              (∫ x in b..b + 1, P x) + (∫ x in b + 1..t, P x) :=
+            (intervalIntegral.integral_add_adjacent_intervals
+              (hPint _ _) (hPint _ _)).symm
+          have hnn : 0 ≤ ∫ x in b..b + 1, P x := by
+            have h := intervalIntegral.integral_mono_on
+              (show b ≤ b + 1 by linarith) intervalIntegrable_const
+              (hPint _ _) (fun x _ => hp0 x)
+            simpa [intervalIntegral.integral_const] using h
+          have hle : ∫ x in t..t + 1, P x ≤ P (t + 1) := by
+            have h := intervalIntegral.integral_mono_on
+              (show t ≤ t + 1 by linarith) (hPint _ _) intervalIntegrable_const
+              (fun x hx => hp hx.2)
+            simp only [intervalIntegral.integral_const, smul_eq_mul,
+              show t + 1 - t = (1 : ℝ) by ring, one_mul] at h
+            exact h
+          linarith [hadj1, hadj2, hnn, hle]
+  have hlintegral_φ : ∀ t, ∫⁻ s in Set.Ioi t, ENNReal.ofReal (φ s) ≤
+      ENNReal.ofReal (C (t - 1)) := by
+    intro t
+    have hunion : Set.Ioi t = ⋃ n : ℕ, Set.Ioc t (t + n) := by
+      ext s
+      simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_Ioc]
+      constructor
+      · intro hs
+        obtain ⟨n, hn⟩ := exists_nat_gt (s - t)
+        exact ⟨n, hs, by linarith⟩
+      · rintro ⟨n, hs, -⟩
+        exact hs
+    have hmono : Monotone fun n : ℕ => Set.Ioc t (t + n) := by
+      intro i j hij s hs
+      exact ⟨hs.1, hs.2.trans (add_le_add_left (by exact_mod_cast hij) t)⟩
+    rw [hunion, lintegral_iUnion (fun n => measurableSet_Ioc) hmono]
+    refine iSup_le fun n => ?_
+    rw [← ofReal_integral_eq_lintegral_ofReal
+      (hφanti.intervalIntegrable).1
+      (Filter.Eventually.of_forall fun s => hφnn s)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [← intervalIntegral.integral_of_le
+      (show t ≤ t + (n : ℝ) from le_add_of_nonneg_right (Nat.cast_nonneg n))]
+    exact hbound_call_int t (t + n)
+      (le_add_of_nonneg_right (Nat.cast_nonneg n))
+  have hlintegral_mφ : ∀ t, ∫⁻ s in Set.Iio t, ENNReal.ofReal (m - φ s) ≤
+      ENNReal.ofReal (P (t + 1)) := by
+    intro t
+    have hunion : Set.Iio t = ⋃ n : ℕ, Set.Ioc (t - (n + 1)) t := by
+      ext s
+      simp only [Set.mem_Iio, Set.mem_iUnion, Set.mem_Ioc]
+      constructor
+      · intro hs
+        obtain ⟨n, hn⟩ := exists_nat_gt (t - s)
+        refine ⟨n, by push_cast; linarith, hs⟩
+      · rintro ⟨n, -, hs⟩
+        exact hs
+    have hmono : Monotone fun n : ℕ => Set.Ioc (t - (n + 1)) t := by
+      intro i j hij s hs
+      refine ⟨?_, hs.2⟩
+      have hcast : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
+      push_cast
+      linarith [hs.1]
+    have hmonoφ : Monotone fun x => m - φ x :=
+      fun s t hst => sub_le_sub_left (hφanti hst) m
+    rw [hunion, lintegral_iUnion (fun n => measurableSet_Ioc) hmono]
+    refine iSup_le fun n => ?_
+    rw [← ofReal_integral_eq_lintegral_ofReal
+      (hmonoφ.intervalIntegrable).1
+      (Filter.Eventually.of_forall fun s => sub_nonneg.mpr (hφle s))]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [← intervalIntegral.integral_of_le
+      (show t - ((n : ℝ) + 1) ≤ t by
+        have := Nat.cast_nonneg n; linarith)]
+    exact hbound_put_int t (t - ((n : ℝ) + 1)) (by
+      have := Nat.cast_nonneg n; linarith)
+  -- Payoff integrability and tail bounds.
+  have hcall_int : ∀ t, Integrable (fun x => max (x - t) 0) μ := by
+    intro t
+    refine ⟨((continuous_id.sub continuous_const).max
+      continuous_const).aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal
+      (Filter.Eventually.of_forall fun x => le_max_right _ _)]
+    refine lt_of_le_of_lt ?_ ENNReal.ofReal_lt_top
+    rw [slaw_lintegral_call]
+    exact (lintegral_mono fun s => le_of_eq (hμIoi s)).trans
+      (hlintegral_φ t)
+  have hput_int : ∀ t, Integrable (fun x => max (t - x) 0) μ := by
+    intro t
+    refine ⟨((continuous_const.sub continuous_id).max
+      continuous_const).aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal
+      (Filter.Eventually.of_forall fun x => le_max_right _ _)]
+    refine lt_of_le_of_lt ?_ ENNReal.ofReal_lt_top
+    rw [slaw_lintegral_put]
+    refine (lintegral_mono fun s => ?_).trans (hlintegral_mφ t)
+    exact (measure_mono Set.Iio_subset_Iic_self).trans (le_of_eq (hμIic s))
+  have hint_id : Integrable (fun x : ℝ => x) μ := by
+    refine Integrable.mono' ((hcall_int 0).add (hput_int 0))
+      continuous_id.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x => ?_)
+    simp only [Real.norm_eq_abs]
+    have h1 : max (x - 0) 0 = max x 0 := by simp
+    have h2 : max (0 - x) 0 = max (-x) 0 := by simp
+    rw [h1, h2]
+    rcases le_total 0 x with hx | hx
+    · rw [max_eq_left hx, max_eq_right (by linarith), abs_of_nonneg hx]
+      linarith
+    · rw [max_eq_right hx, max_eq_left (by linarith), abs_of_nonpos hx]
+      linarith
+  let a : SLaw := ⟨μ, hint_id⟩
+  have hcall_le : ∀ t, a.call t ≤ C (t - 1) := by
+    intro t
+    have h1 : ENNReal.ofReal (a.call t) ≤ ENNReal.ofReal (C (t - 1)) := by
+      show ENNReal.ofReal (∫ x, max (x - t) 0 ∂μ) ≤ _
+      rw [ofReal_integral_eq_lintegral_ofReal (hcall_int t)
+        (Filter.Eventually.of_forall fun x => le_max_right _ _),
+        slaw_lintegral_call]
+      exact (lintegral_mono fun s => le_of_eq (hμIoi s)).trans
+        (hlintegral_φ t)
+    exact (ENNReal.ofReal_le_ofReal_iff (hc0 (t - 1))).mp h1
+  have hput_le : ∀ t, a.put t ≤ P (t + 1) := by
+    intro t
+    have h1 : ENNReal.ofReal (a.put t) ≤ ENNReal.ofReal (P (t + 1)) := by
+      show ENNReal.ofReal (∫ x, max (t - x) 0 ∂μ) ≤ _
+      rw [ofReal_integral_eq_lintegral_ofReal (hput_int t)
+        (Filter.Eventually.of_forall fun x => le_max_right _ _),
+        slaw_lintegral_put]
+      refine (lintegral_mono fun s => ?_).trans (hlintegral_mφ t)
+      exact (measure_mono Set.Iio_subset_Iic_self).trans (le_of_eq (hμIic s))
+    exact (ENNReal.ofReal_le_ofReal_iff (hp0 (t + 1))).mp h1
+  -- Right derivatives of `a.call` and `a.put` by secant squeeze.
+  have hderiv_call : ∀ t, HasDerivWithinAt a.call (-φ t) (Set.Ioi t) t := by
+    intro t
+    rw [hasDerivWithinAt_iff_tendsto_slope]
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      ((hφright t).neg) ?_ ?_ <;>
+      filter_upwards [self_mem_nhdsWithin] with s hs
+    all_goals
+      have hs' : t < s := Set.mem_Ioi.mp hs
+      have hpt : ∀ x, (Set.Ioi s).indicator (fun _ => (1 : ℝ)) x ≤
+            (max (x - t) 0 - max (x - s) 0) / (s - t) ∧
+          (max (x - t) 0 - max (x - s) 0) / (s - t) ≤
+            (Set.Ioi t).indicator (fun _ => (1 : ℝ)) x := by
+        intro x
+        by_cases hx : x ≤ t
+        · have e1 : max (x - t) 0 = 0 := max_eq_right (sub_nonpos.mpr hx)
+          have e2 : max (x - s) 0 = 0 :=
+            max_eq_right (sub_nonpos.mpr (hx.trans hs'.le))
+          rw [e1, e2]
+          simp [Set.indicator_apply, hx.not_gt, (hx.trans_lt hs').not_gt]
+        · have hx : t < x := lt_of_not_ge hx
+          rcases le_or_lt x s with hxs | hxs
+          · have e1 : max (x - t) 0 = x - t :=
+              max_eq_left (sub_nonneg.mpr hx.le)
+            have e2 : max (x - s) 0 = 0 := max_eq_right (sub_nonpos.mpr hxs)
+            rw [e1, e2]
+            simp only [Set.indicator_apply, Set.mem_Ioi, hxs.not_gt, hx,
+              if_false, if_true, sub_zero]
+            exact ⟨div_nonneg (sub_nonneg.mpr hx.le) (sub_pos.mpr hs').le,
+              (div_le_iff₀ (sub_pos.mpr hs')).mpr (by linarith)⟩
+          · have e1 : max (x - t) 0 = x - t :=
+              max_eq_left (sub_nonneg.mpr hx.le)
+            have e2 : max (x - s) 0 = x - s :=
+              max_eq_left (sub_nonneg.mpr hxs.le)
+            rw [e1, e2,
+              show (x - t - (x - s)) / (s - t) = 1 by
+                rw [div_eq_one_iff_eq (sub_pos.mpr hs').ne']; ring]
+            simp [Set.indicator_apply, hxs, hs'.trans hxs]
+      have hbound : φ s ≤ ∫ x, (max (x - t) 0 - max (x - s) 0) / (s - t) ∂μ ∧
+          ∫ x, (max (x - t) 0 - max (x - s) 0) / (s - t) ∂μ ≤ φ t := by
+        constructor
+        · have hle := integral_mono
+            ((integrable_const (1 : ℝ)).indicator measurableSet_Ioi)
+            (((hcall_int t).sub (hcall_int s)).div_const _)
+            (fun x => (hpt x).1)
+          rwa [integral_indicator_const _ measurableSet_Ioi, smul_eq_mul,
+            mul_one, hμrealIoi] at hle
+        · have hle := integral_mono
+            (((hcall_int t).sub (hcall_int s)).div_const _)
+            ((integrable_const (1 : ℝ)).indicator measurableSet_Ioi)
+            (fun x => (hpt x).2)
+          rwa [integral_indicator_const _ measurableSet_Ioi, smul_eq_mul,
+            mul_one, hμrealIoi] at hle
+      have hslope : slope a.call t s =
+          -∫ x, (max (x - t) 0 - max (x - s) 0) / (s - t) ∂μ := by
+        rw [slope_def_field]
+        show (∫ x, max (x - s) 0 ∂μ - ∫ x, max (x - t) 0 ∂μ) / (s - t) = _
+        rw [← integral_sub (hcall_int s) (hcall_int t), ← integral_div,
+          ← integral_neg]
+        apply integral_congr_ae
+        filter_upwards with x
+        ring
+      rw [hslope]
+      linarith [hbound.1, hbound.2]
+  have hderiv_put : ∀ t, HasDerivWithinAt a.put (m - φ t) (Set.Ioi t) t := by
+    intro t
+    have hupper : Tendsto (fun s => μ.real (Set.Iio s)) (𝓝[Set.Ioi t] t)
+        (𝓝 (m - φ t)) := by
+      have hpoint : ∀ x, ∀ᶠ s in 𝓝[Set.Ioi t] t,
+          x ∈ Set.Iio s ↔ x ∈ Set.Iic t := by
+        intro x
+        rcases le_or_lt x t with hx | hx
+        · filter_upwards [self_mem_nhdsWithin] with s hs
+          exact iff_of_true (hx.trans_lt (Set.mem_Ioi.mp hs)) hx
+        · filter_upwards [eventually_nhdsWithin_of_eventually_nhds
+            (eventually_lt_nhds hx)] with s hs
+          exact iff_of_false (not_lt.mpr hs.le) (not_le.mpr hx)
+      have h := slaw_real_tendsto a (S := fun s => Set.Iio s)
+        (T := Set.Iic t) (l := 𝓝[Set.Ioi t] t)
+        (fun _ => measurableSet_Iio) measurableSet_Iic hpoint
+      have haμ : a.μ = μ := rfl
+      rw [haμ, hμrealIic] at h
+      exact h
+    rw [hasDerivWithinAt_iff_tendsto_slope]
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      hupper ?_ ?_ <;>
+      filter_upwards [self_mem_nhdsWithin] with s hs
+    all_goals
+      have hs' : t < s := Set.mem_Ioi.mp hs
+      have hpt : ∀ x, (Set.Iic t).indicator (fun _ => (1 : ℝ)) x ≤
+            (max (s - x) 0 - max (t - x) 0) / (s - t) ∧
+          (max (s - x) 0 - max (t - x) 0) / (s - t) ≤
+            (Set.Iio s).indicator (fun _ => (1 : ℝ)) x := by
+        intro x
+        rcases le_or_lt x t with hx | hx
+        · have e1 : max (s - x) 0 = s - x :=
+            max_eq_left (sub_nonneg.mpr (hx.trans hs'.le))
+          have e2 : max (t - x) 0 = t - x :=
+            max_eq_left (sub_nonneg.mpr hx)
+          rw [e1, e2,
+            show (s - x - (t - x)) / (s - t) = 1 by
+              rw [div_eq_one_iff_eq (sub_pos.mpr hs').ne']; ring]
+          simp [Set.indicator_apply, hx, hx.trans_lt hs']
+        · rcases lt_or_ge x s with hxs | hxs
+          · have e1 : max (s - x) 0 = s - x :=
+              max_eq_left (sub_nonneg.mpr hxs.le)
+            have e2 : max (t - x) 0 = 0 :=
+              max_eq_right (sub_nonpos.mpr hx.le)
+            rw [e1, e2]
+            simp only [Set.indicator_apply, Set.mem_Iic, Set.mem_Iio,
+              hx.not_ge, hxs, if_false, if_true, sub_zero]
+            exact ⟨div_nonneg (sub_nonneg.mpr hxs.le) (sub_pos.mpr hs').le,
+              (div_le_iff₀ (sub_pos.mpr hs')).mpr (by linarith)⟩
+          · have e1 : max (s - x) 0 = 0 :=
+              max_eq_right (sub_nonpos.mpr hxs)
+            have e2 : max (t - x) 0 = 0 :=
+              max_eq_right (sub_nonpos.mpr (hs'.le.trans hxs))
+            rw [e1, e2]
+            simp [Set.indicator_apply, hxs.not_lt, (hs'.trans_le hxs).not_ge]
+      have hbound : m - φ t ≤
+            ∫ x, (max (s - x) 0 - max (t - x) 0) / (s - t) ∂μ ∧
+          ∫ x, (max (s - x) 0 - max (t - x) 0) / (s - t) ∂μ ≤
+            μ.real (Set.Iio s) := by
+        constructor
+        · have hle := integral_mono
+            ((integrable_const (1 : ℝ)).indicator measurableSet_Iic)
+            (((hput_int s).sub (hput_int t)).div_const _)
+            (fun x => (hpt x).1)
+          rwa [integral_indicator_const _ measurableSet_Iic, smul_eq_mul,
+            mul_one, hμrealIic] at hle
+        · have hle := integral_mono
+            (((hput_int s).sub (hput_int t)).div_const _)
+            ((integrable_const (1 : ℝ)).indicator measurableSet_Iio)
+            (fun x => (hpt x).2)
+          rwa [integral_indicator_const _ measurableSet_Iio, smul_eq_mul,
+            mul_one] at hle
+      have hslope : slope a.put t s =
+          ∫ x, (max (s - x) 0 - max (t - x) 0) / (s - t) ∂μ := by
+        rw [slope_def_field]
+        show (∫ x, max (s - x) 0 ∂μ - ∫ x, max (t - x) 0 ∂μ) / (s - t) = _
+        rw [← integral_sub (hput_int s) (hput_int t), ← integral_div]
+      rw [hslope]
+      linarith [hbound.1, hbound.2]
+  -- Dini constancy plus tail limits.
+  have hcall_tendsto : Tendsto a.call atTop (𝓝 0) := by
+    refine squeeze_zero (fun t => integral_nonneg fun x => le_max_right _ _)
+      hcall_le ?_
+    exact (hcp.comp (tendsto_atTop_add_const_right _ _ tendsto_id)).congr
+      fun t => congrArg C (by ring)
+  have hput_tendsto : Tendsto a.put atBot (𝓝 0) := by
+    refine squeeze_zero (fun t => integral_nonneg fun x => le_max_right _ _)
+      hput_le ?_
+    exact hpn.comp (tendsto_atBot_add_const_right _ _ tendsto_id)
+  have hcall_eq : a.call = C := by
+    funext t
+    have hconst : ∀ s, C s - a.call s = C t - a.call t := fun s =>
+      slaw_eq_of_right_deriv_zero
+        (hCcont.sub (PortLawAux.call_continuousAux a))
+        (fun u => by
+          have h1 := slaw_hasDerivWithinAt_C hconv hsec u
+          have h2 := hderiv_call u
+          simpa [hφdef] using h1.sub h2) s t
+    have hlim : Tendsto (fun s => C s - a.call s) atTop (𝓝 0) := by
+      simpa using hcp.sub hcall_tendsto
+    have h0 : (0 : ℝ) = C t - a.call t :=
+      tendsto_nhds_unique (hlim.congr hconst) tendsto_const_nhds
+    linarith
+  have hput_eq : a.put = P := by
+    funext t
+    have hput_cont : Continuous a.put := by
+      have he : a.put = fun t => a.call t - (a.moment - a.mass * t) :=
+        funext fun t => PortLawAux.put_eqAux a t
+      rw [he]
+      exact (PortLawAux.call_continuousAux a).sub
+        (continuous_const.sub (continuous_const.mul continuous_id))
+    have hderiv_P : ∀ u, HasDerivWithinAt P (m - φ u) (Set.Ioi u) u := by
+      intro u
+      rw [hPeq]
+      have h1 := slaw_hasDerivWithinAt_C hconv hsec u
+      have h2 : HasDerivWithinAt (fun t => M - m * t) (-m) (Set.Ioi u) u := by
+        simpa using (((hasDerivAt_id u).const_mul m).const_sub M).hasDerivWithinAt
+      convert h1.sub h2 using 1
+      rw [hφdef]
+      ring
+    have hconst : ∀ s, P s - a.put s = P t - a.put t := fun s =>
+      slaw_eq_of_right_deriv_zero (hPcont.sub hput_cont)
+        (fun u => by
+          have h1 := hderiv_P u
+          have h2 := hderiv_put u
+          simpa [hφdef] using h1.sub h2) s t
+    have hlim : Tendsto (fun s => P s - a.put s) atBot (𝓝 0) := by
+      simpa using hpn.sub hput_tendsto
+    have h0 : (0 : ℝ) = P t - a.put t :=
+      tendsto_nhds_unique (hlim.congr hconst) tendsto_const_nhds
+    linarith
+  have hmass : a.mass = m := by
+    show μ.real Set.univ = m
+    rw [Measure.real, hμuniv, ENNReal.toReal_ofReal hm]
+  refine ⟨a, hcall_eq, hput_eq, hmass, ?_⟩
+  have hparity := PortLawAux.parityAux a 0
+  rw [hcall_eq, hput_eq, hmass] at hparity
+  have hpar0 := hpar 0
+  linarith
+
 -- GAP: `ContinuousMul SLaw` (source `Slope/LawWasserstein.lean`,
 -- `tendsto_mul`/`ContinuousMul` instance, via the quantile distance
 -- `qdist`: `qdist_lim`, `call_mul_qdist`, `tendsto_of_call`).  None
@@ -12997,6 +13958,22 @@ instance : T2Space SLaw := by
 -- an equivalent verified import added at the head of port-law
 -- (imports are stripped in the merged file).  Needed by
 -- `TiltCompat.mul_ext`/`tensor_fresh` (`Tendsto.mul`) below.
+-- Elementary alternative (not yet formalized): via
+-- `tendsto_of_callAux` it suffices to show mass/moment/call of the
+-- product converge.  Mass/moment are `LawConv.mass_mul/moment_mul`
+-- (short integral computations from `(a * b).μ = a.μ.conv b.μ`), and
+-- `call_mul : (a * b).call t = ∫ x, b.call (t - x) ∂a.μ`.  For
+-- `aᵢ → a`, `bᵢ → b`, sandwich `b.call` (and uniformly eventually
+-- `bᵢ.call`, using call/put convergence at the breakpoints) between
+-- secant piecewise-linear functions on a grid `s₀ < … < sₙ` with
+-- left asymptote slope `-mass` and right constant tail: the error is
+-- `≤ put s₀ + call sₙ + 2 * mass * mesh`, and a secant PL function
+-- is an affine function plus a finite hinge sum
+-- `∑ αₖ max (s - sₖ) 0` with `αₖ ≥ 0` the secant-slope jumps, whose
+-- integral against `aᵢ.μ` is a finite combination of
+-- `aᵢ.mass/moment/put (t - sₖ)`, hence convergent.  The formalization
+-- cost is the PL hinge representation and the uniform sandwich for
+-- `bᵢ.call`; estimated comparable to the quantile port.
 instance : ContinuousMul SLaw := sorry
 
 /-- Extensionality for `Deg` (no `Deg.ext` in the seed). -/
@@ -13020,10 +13997,9 @@ here from the source proofs, using the AR/Sha flag facts
 `continuous_ind` (all opened from `HeckeWeil.AR`/`ShaFiniteness`
 above; `ind_top`/`pair_anchor`/`pair_dil_left` from the same layer
 are already used below) plus `Deg.deg_tilt` from the seed.
-`continuous_slope_tilt` additionally consumes the
-`FullOn.call/mass/moment` gap lemmas below at `L := C.Cut`, exactly
-as the source consumes `Slope.lean`; it is therefore only as good as
-those three `sorry`s. -/
+`continuous_slope_tilt` additionally consumes
+`FullOn.call/mass/moment` below at `L := C.Cut` (instances from
+`[C.Length]`), exactly as the source consumes `Slope.lean`. -/
 
 private lemma continuous_pair_apply_aux {C : Sheet} [C.Length] [C.Complete]
     {U : C.Cut}
@@ -13156,52 +14132,565 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.tilt {C : Sheet} [C.Length]
   top := h.top
   le := h.le
 
--- GAP: source `Deg.FullOn.call/mass/moment` (`Slope/Slope.lean`) and
--- `Deg.FullOn.hi_opt` (`Slope/Attainment.lean`, via `Good.hi_opt`) are
--- not in the seed.  Port-law has only the conditional versions
--- `PortLawAux.fullOn_callAux/fullOn_massAux/fullOn_momentAux` (needing
--- `hlen_*`, `LawFactsAux` and the two H-tail limits) and
--- `PortLawAux.hi_optAux` (needing `AttainmentAux`), none of which are
--- available in the `Heat.step` context below; stated here so the
--- dot-notation uses there resolve.
--- WARNING: the context below (`[ValLat L] [OrderBot L] [MetricSpace L]`,
--- and `Heat.step` likewise, compensated only by its `hdist`
--- hypothesis) is strictly weaker than the source context
--- (`[LenZero L] [DistRank L] [IicComplete L]` in `Slope.lean` /
--- `Attainment.lean` / `Heat.lean`).  As stated these four are not
--- provable in general, in fact `mass` is false as stated: `ValLat`
--- only asks `len_mono`/`len_val`, both preserved by shifting
--- `len ↦ len + c`, so `len u` can be negative while
--- `D.slope.mass ≥ 0`; likewise `D.slope`/`D.hi` are epsilon choices
--- that are only correct under the source hypotheses (no attainment
--- of the score supremum in a general metric `L`, and `D.H` need not
--- be a call transform when `len` is shifted).  Filling them requires
--- restoring the source instances in these signatures and in
--- `Heat.step` (the application at `L := W.G.Cut` under
--- `[W.Strict] [W.Metric]` should still synthesize them), plus:
--- `exists_law` (source `Slope/Law.lean` via AR `PricePair` /
--- `StrikeExist`, not in the seed; the `call_ext` half of
--- `LawFactsAux` is now proved above as `slaw_call_ext`), the H-tail
--- limits (source `Slope/Optimizer.lean`, `RelativeLaw.H_tail_*` via
--- `exists_cone`, needing `DistRank`/`IicComplete` and upper
--- semicontinuity), and attainment (source `Slope/Attainment.lean`,
--- `ClosedLaw.hi_spec` via differentiability points of the convex
--- `H`, `Sortable.stable`, `IicComplete`).  That is a signature
--- change plus those three ports, not done here.
+/-! ## Source instance classes for `FullOn.call/mass/moment/hi_opt`
+
+The source signatures (`Slope/Slope.lean`, `Slope/Attainment.lean`,
+`Slope/Heat.lean`) carry `[LenZero L] [DistRank L]` (and
+`[IicComplete L]` for attainment), classes defined in
+`Slope/Transform.lean` / `Slope/Sorted.lean`, which are not in the
+seed (no occurrence in port-support/port-flag; the weak signature
+previously used here is false in general, e.g. `mass` under shifting
+`len`).  They are therefore defined here in `PortAnnealAux`, with the
+source instances for `Sheet.Cut`: `LenZero` from `Sheet.Cut.len_bot`
+and `DistRank` from `Sheet.Cut.dist_eq` (both already used in
+port-flag/port-support, from `Cat/Length.lean`), `IicComplete` from
+the `Sheet.Complete.complete` field.  Application points:
+`continuous_slope_tilt` at `L := C.Cut` under `[C.Length] [C.Complete]`
+and `Heat.step` at `L := W.G.Cut` under `[W.Strict] [W.Metric]`
+(which already synthesize `W.G.Length`/`W.G.Complete`, as
+`Bundle.continuous_slope_tilt` compiled) both synthesize these
+instances; no law/flag application point uses these four lemmas. -/
+
+namespace PortAnnealAux
+
+/-- Length normalized at bottom (source `Slope/Transform.lean`). -/
+class LenZero (L : Type*) [Len L] [Bot L] : Prop where
+  len_bot : len (⊥ : L) = 0
+
+/-- The rank pseudometric (source `Slope/Sorted.lean`). -/
+class DistRank (L : Type*) [ValLat L] [PseudoMetricSpace L] : Prop where
+  eq (x y : L) : dist x y = d1 x y
+
+/-- Completeness on bounded-above intervals (source
+`Slope/Sorted.lean`). -/
+class IicComplete (L : Type*) [Preorder L] [UniformSpace L] : Prop where
+  complete (u : L) : IsComplete (Set.Iic u)
+
+instance {C : Sheet} [C.Length] : LenZero C.Cut := ⟨Sheet.Cut.len_bot⟩
+
+instance {C : Sheet} [C.Length] : DistRank C.Cut :=
+  ⟨fun x y => Sheet.Cut.dist_eq x y⟩
+
+instance {C : Sheet} [C.Length] [C.Complete] : IicComplete C.Cut :=
+  ⟨fun U => completeSpace_coe_iff_isComplete.mp
+    (Sheet.Complete.complete (C := C) U)⟩
+
+lemma LenZero.nonneg {L : Type*} [ValLat L] [OrderBot L] [LenZero L]
+    (x : L) : 0 ≤ len x := by
+  rw [← LenZero.len_bot (L := L)]
+  exact ValLat.len_mono bot_le
+
+end PortAnnealAux
+
+open PortAnnealAux in
+private lemma deg_len_nonneg {L : Type*} [ValLat L] [OrderBot L]
+    [PortAnnealAux.LenZero L] (x : L) : 0 ≤ len x :=
+  PortAnnealAux.LenZero.nonneg x
+
+private lemma deg_score_le_H {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) (t : ℝ) {x : L} (hx : D.Reg x) :
+    D.score t x ≤ D.H t :=
+  PortLawAux.fullOn_score_le_HAux (fun z => deg_len_nonneg z)
+    (fun hle => ValLat.len_mono hle) h t hx
+
+private lemma deg_H_le_iff {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) {t c : ℝ} :
+    D.H t ≤ c ↔ ∀ x, D.Reg x → D.score t x ≤ c :=
+  PortLawAux.fullOn_H_le_iffAux (fun z => deg_len_nonneg z)
+    (fun hle => ValLat.len_mono hle) h
+
+private lemma deg_score_supermod {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] {D : Deg L ℝ} {u : L} (h : D.FullOn u) {x y : L}
+    (hx : D.Reg x) (hy : D.Reg y) (t : ℝ) :
+    D.score t x + D.score t y ≤ D.score t (x ⊔ y) + D.score t (x ⊓ y) :=
+  PortLawAux.fullOn_score_supermodAux
+    (fun z w => by have hv := ValLat.len_val z w; linarith) h hx hy t
+
+private lemma deg_abs_sub_len_le_dist {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.DistRank L] (x y : L) :
+    |len x - len y| ≤ dist x y := by
+  rw [PortAnnealAux.DistRank.eq, d1_eq_sub, abs_sub_le_iff]
+  constructor <;>
+    linarith [ValLat.len_mono (inf_le_left : x ⊓ y ≤ x),
+      ValLat.len_mono (inf_le_right : x ⊓ y ≤ y),
+      ValLat.len_mono (le_sup_left : x ≤ x ⊔ y),
+      ValLat.len_mono (le_sup_right : y ≤ x ⊔ y)]
+
+private lemma deg_continuous_len {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.DistRank L] :
+    Continuous (len : L → ℝ) := by
+  apply LipschitzWith.continuous (K := 1)
+  apply LipschitzWith.of_dist_le_mul
+  intro x y
+  rw [Real.dist_eq]
+  simpa using deg_abs_sub_len_le_dist x y
+
+private lemma deg_antitone_H {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) : Antitone D.H := by
+  intro s t hst
+  rw [deg_H_le_iff h]
+  intro x hx
+  refine (sub_le_sub_left
+    (mul_le_mul_of_nonneg_right hst (deg_len_nonneg x)) _).trans ?_
+  exact deg_score_le_H h s hx
+
+private lemma deg_convexOn_H {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) : ConvexOn ℝ Set.univ D.H := by
+  refine ⟨convex_univ, fun s _ t _ p q hp hq hpq => ?_⟩
+  simp only [smul_eq_mul]
+  rw [deg_H_le_iff h]
+  intro x hx
+  calc D.score (p * s + q * t) x
+      = p * D.score s x + q * D.score t x := by
+        unfold Deg.score
+        linear_combination -D.deg x * hpq
+    _ ≤ p * D.H s + q * D.H t :=
+        add_le_add (mul_le_mul_of_nonneg_left (deg_score_le_H h s hx) hp)
+          (mul_le_mul_of_nonneg_left (deg_score_le_H h t hx) hq)
+
+private lemma deg_continuous_H {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) : Continuous D.H := by
+  have aux : ∀ s t : ℝ, D.H s ≤ D.H t + len u * |t - s| := by
+    intro s t
+    rw [deg_H_le_iff h]
+    intro x hx
+    have hlenx : len x ≤ len u := ValLat.len_mono (h.le hx)
+    have hscore : D.score s x ≤ D.H t + len x * |t - s| := by
+      have h1 := deg_score_le_H h t hx
+      unfold Deg.score at h1 ⊢
+      have h2 : len x * (t - s) ≤ len x * |t - s| :=
+        mul_le_mul_of_nonneg_left (le_abs_self _) (deg_len_nonneg x)
+      linarith
+    exact hscore.trans (add_le_add_left
+      (mul_le_mul_of_nonneg_right hlenx (abs_nonneg _)) _)
+  apply LipschitzWith.continuous (K := (len u).toNNReal)
+  apply LipschitzWith.of_dist_le_mul
+  intro s t
+  rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (deg_len_nonneg u),
+    abs_sub_le_iff]
+  refine ⟨?_, ?_⟩
+  · have h1 := aux s t
+    rw [abs_sub_comm t s] at h1
+    linarith
+  · have h1 := aux t s
+    linarith
+
+/-- Cone estimate (source `Deg.RelativeLaw.exists_cone`,
+`Slope/Optimizer.lean`): upper semicontinuity from `h.closed` plus
+boundedness. -/
+private lemma deg_exists_cone {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u x : L}
+    (h : D.FullOn u) (hx : D.Reg x) {ε : ℝ} (hε : 0 < ε) :
+    ∃ K : ℝ, ∀ y, D.Reg y → D.deg y ≤ D.deg x + ε + K * d1 y x := by
+  have loc : ∀ᶠ y in 𝓝 x, D.Reg y → D.deg y ≤ D.deg x + ε := by
+    have hmem : ∀ᶠ p in 𝓝 (x, D.deg x + ε),
+        p ∈ {p : L × ℝ | D.Reg p.1 ∧ p.2 ≤ D.deg p.1}ᶜ :=
+      h.closed.isOpen_compl.mem_nhds (fun hcon => by
+        have h2 := hcon.2
+        dsimp only at h2
+        linarith)
+    have htend : Tendsto (fun y => (y, D.deg x + ε)) (𝓝 x)
+        (𝓝 (x, D.deg x + ε)) :=
+      (continuous_id.prodMk continuous_const).tendsto x
+    exact (htend.eventually hmem).mono fun y hy hreg =>
+      le_of_not_gt fun hgt => hy ⟨hreg, hgt.le⟩
+  obtain ⟨b, hb⟩ := h.bdd
+  obtain ⟨r, hr, hnear⟩ := Metric.eventually_nhds_iff.mp loc
+  let K := max 0 ((b - (D.deg x + ε)) / r)
+  have hk : 0 ≤ K := le_max_left ..
+  refine ⟨K, fun y hy => ?_⟩
+  rw [← PortAnnealAux.DistRank.eq]
+  rcases lt_or_ge (dist y x) r with hl | hl
+  · exact (hnear hl hy).trans
+      (le_add_of_nonneg_right (mul_nonneg hk dist_nonneg))
+  · have hc : b - (D.deg x + ε) ≤ K * r :=
+      (div_le_iff₀ hr).mp (le_max_right ..)
+    exact (hb hy).trans (sub_le_iff_le_add'.mp
+      (hc.trans (mul_le_mul_of_nonneg_left hl hk)))
+
+private lemma deg_d1_of_ge {L : Type*} [ValLat L] {x y : L} (hle : x ≤ y) :
+    d1 y x = len y - len x := by
+  rw [d1_eq_sub, sup_eq_left.mpr hle, inf_eq_right.mpr hle]
+
+private lemma deg_d1_of_le {L : Type*} [ValLat L] {x y : L} (hle : y ≤ x) :
+    d1 y x = len x - len y := by
+  rw [d1_eq_sub, sup_eq_right.mpr hle, inf_eq_left.mpr hle]
+
+/-- H-tail at `+∞` (source `Deg.RelativeLaw.H_tail_atTop`). -/
+private lemma deg_H_tail_atTop {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] [PortAnnealAux.DistRank L]
+    {D : Deg L ℝ} {u x : L} (h : D.FullOn u) (hx : D.Reg x)
+    (lo : ∀ ⦃y⦄, D.Reg y → x ≤ y) :
+    Tendsto (fun t => D.H t - D.score t x) atTop (𝓝 0) := by
+  refine tendsto_order.mpr ⟨fun _ hl => Eventually.of_forall fun t =>
+    hl.trans_le (sub_nonneg.mpr (deg_score_le_H h t hx)), fun ε hε => ?_⟩
+  obtain ⟨K, hK⟩ := deg_exists_cone h hx (half_pos hε)
+  filter_upwards [eventually_ge_atTop K] with t ht
+  refine lt_of_le_of_lt (sub_le_iff_le_add'.mpr ((deg_H_le_iff h).mpr
+    fun y hy => ?_)) (half_lt_self hε)
+  rw [Deg.score, Deg.score]
+  specialize hK y hy
+  rw [deg_d1_of_ge (lo hy)] at hK
+  linear_combination hK + mul_nonneg (sub_nonneg.mpr ht)
+    (sub_nonneg.mpr (ValLat.len_mono (lo hy)))
+
+/-- H-tail at `-∞` (source `Deg.RelativeLaw.H_tail_atBot`). -/
+private lemma deg_H_tail_atBot {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] [PortAnnealAux.DistRank L]
+    {D : Deg L ℝ} {u x : L} (h : D.FullOn u) (hx : D.Reg x)
+    (hi : ∀ ⦃y⦄, D.Reg y → y ≤ x) :
+    Tendsto (fun t => D.H t - D.score t x) atBot (𝓝 0) := by
+  refine tendsto_order.mpr ⟨fun _ hl => Eventually.of_forall fun t =>
+    hl.trans_le (sub_nonneg.mpr (deg_score_le_H h t hx)), fun ε hε => ?_⟩
+  obtain ⟨K, hK⟩ := deg_exists_cone h hx (half_pos hε)
+  filter_upwards [eventually_le_atBot (-K)] with t ht
+  refine lt_of_le_of_lt (sub_le_iff_le_add'.mpr ((deg_H_le_iff h).mpr
+    fun y hy => ?_)) (half_lt_self hε)
+  rw [Deg.score, Deg.score]
+  specialize hK y hy
+  rw [deg_d1_of_le (hi hy)] at hK
+  linear_combination hK + mul_nonneg (sub_nonneg.mpr ht)
+    (sub_nonneg.mpr (ValLat.len_mono (hi hy)))
+
+/-! ## Attainment (source `Slope/Attainment.lean`, `Slope/Sorted.lean`)
+
+Only the parts needed for `FullOn.hi_opt`: differentiability points
+of the convex `H` are dense, near-optimizers there are `d1`-stable,
+hence attainment at differentiability points by `IicComplete`;
+optimizers from the left then converge (antitone, `IicComplete`) to
+the greatest optimizer. -/
+
+private lemma deg_hasDerivAt_of_sides {f : ℝ → ℝ} {t v : ℝ}
+    (hl : HasDerivWithinAt f v (Set.Iio t) t)
+    (hr : HasDerivWithinAt f v (Set.Ioi t) t) :
+    HasDerivAt f v t := by
+  have := hasDerivWithinAt_iff_tendsto_slope.mp (hl.union hr)
+  rw [hasDerivAt_iff_tendsto_slope]
+  rwa [Set.Iio_union_Ioi, Set.sdiff_eq, Set.inter_self] at this
+
+private lemma deg_countable_not_diff {f : ℝ → ℝ}
+    (h : ConvexOn ℝ Set.univ f) :
+    {x | ¬ DifferentiableAt ℝ f x}.Countable := by
+  let a x := derivWithin f (Set.Iio x) x
+  let b x := derivWithin f (Set.Ioi x) x
+  have hi (x : ℝ) : x ∈ interior (Set.univ : Set ℝ) := by simp
+  have disj {x y} (hxy : x < y) :
+      Disjoint (Set.Ioo (a x) (b x)) (Set.Ioo (a y) (b y)) := by
+    refine Set.disjoint_left.mpr fun z hz hz' => hz.2.not_ge ?_
+    exact (h.rightDeriv_le_slope_of_mem_interior (hi x) trivial hxy).trans
+      ((h.slope_le_leftDeriv_of_mem_interior trivial (hi y) hxy).trans hz'.1.le)
+  apply PairwiseDisjoint.countable_of_isOpen (s := fun x => Set.Ioo (a x) (b x))
+  · intro x _ y _ ne
+    rcases ne.lt_or_gt with l | g
+    · exact disj l
+    · exact (disj g).symm
+  · exact fun _ _ => isOpen_Ioo
+  · intro x hx
+    refine Set.nonempty_Ioo.mpr
+      ((h.leftDeriv_le_rightDeriv_of_mem_interior (hi x)).lt_of_ne fun he => ?_)
+    have hl := h.hasDerivWithinAt_leftDeriv_of_mem_interior (hi x)
+    rw [he] at hl
+    exact hx (deg_hasDerivAt_of_sides hl
+      (h.hasDerivWithinAt_rightDeriv_of_mem_interior (hi x))).differentiableAt
+
+open MeasureTheory in
+private lemma deg_dense_diff {f : ℝ → ℝ} (h : ConvexOn ℝ Set.univ f) :
+    Dense {x | DifferentiableAt ℝ f x} :=
+  Measure.dense_of_ae (μ := volume)
+    (ae_iff.mpr ((deg_countable_not_diff h).measure_zero volume))
+
+private lemma deg_tendsto_second_diff {f : ℝ → ℝ} {t : ℝ}
+    (hd : DifferentiableAt ℝ f t) :
+    Tendsto (fun a => (f (t + a) + f (t - a) - 2 * f t) / a)
+      (𝓝[Set.Ioi 0] 0) (𝓝 0) := by
+  have hs := hd.hasDerivAt.tendsto_slope_zero
+  have hn : Tendsto Neg.neg (𝓝[Set.Ioi (0 : ℝ)] 0) (𝓝[Set.Iio 0] 0) := by
+    simpa using tendsto_neg_nhdsGT (a := (0 : ℝ))
+  have h := (hs.mono_left (nhdsGT_le_nhdsNE 0)).sub
+    ((hs.mono_left (nhdsLT_le_nhdsNE 0)).comp hn)
+  rw [sub_self] at h
+  refine h.congr fun a => ?_
+  simp only [Function.comp_apply, inv_neg, smul_eq_mul, sub_eq_add_neg]
+  ring
+
+private lemma deg_exists_small_second_diff {f : ℝ → ℝ} {t : ℝ}
+    (hd : DifferentiableAt ℝ f t) {ε : ℝ} (hε : 0 < ε) :
+    ∃ a : ℝ, 0 < a ∧ f (t + a) + f (t - a) - 2 * f t < a * ε :=
+  let ⟨a, he, hp⟩ := (((deg_tendsto_second_diff hd).eventually
+    (gt_mem_nhds hε)).and eventually_mem_nhdsWithin).exists
+  ⟨a, hp, (div_lt_iff₀' hp).mp he⟩
+
+private lemma deg_tangent_at {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u x : L}
+    (h : D.FullOn u) (hx : D.Reg x) (t s : ℝ) :
+    D.score t x + (t - s) * len x ≤ D.H s := by
+  have k := deg_score_le_H h s hx
+  unfold Deg.score at k ⊢
+  linarith
+
+private lemma deg_d1_le {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u x y : L}
+    (h : D.FullOn u) (hx : D.Reg x) (hy : D.Reg y) (t a : ℝ) :
+    a * d1 x y ≤ D.H (t + a) + D.H (t - a) - (D.score t x + D.score t y) := by
+  rw [d1_eq_sub]
+  linear_combination deg_score_supermod h hx hy t +
+    deg_tangent_at h (h.sup hx hy) t (t - a) +
+    deg_tangent_at h (h.inf hx hy) t (t + a)
+
+/-- Stability of near-optimizers at differentiability points (source
+`Deg.Sortable.stable`). -/
+private lemma deg_stable {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) {t : ℝ} (hd : DifferentiableAt ℝ D.H t)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ ⦃x y : L⦄, D.Reg x → D.Reg y →
+      D.H t - D.score t x ≤ δ → D.H t - D.score t y ≤ δ → d1 x y < ε := by
+  obtain ⟨a, ha, hlt⟩ := deg_exists_small_second_diff hd (half_pos hε)
+  refine ⟨a * ε / 4, by positivity, fun x y hx hy h1 h2 =>
+    (mul_lt_mul_iff_right₀ ha).mp ?_⟩
+  linear_combination deg_d1_le h hx hy t a + hlt + h1 + h2
+
+private lemma deg_exists_seq_score_tendsto {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] [PortAnnealAux.LenZero L]
+    {D : Deg L ℝ} {u : L} (h : D.FullOn u) (t : ℝ) :
+    ∃ v : ℕ → L, (∀ n, D.Reg (v n)) ∧
+      Tendsto (fun n => D.score t (v n)) atTop (𝓝 (D.H t)) := by
+  have ne : (D.score t '' {x | D.Reg x}).Nonempty :=
+    Set.Nonempty.image _ ⟨⊥, h.bot⟩
+  have bd : BddAbove (D.score t '' {x | D.Reg x}) := by
+    refine ⟨D.H t, ?_⟩
+    rintro _ ⟨z, hz, rfl⟩
+    exact deg_score_le_H h t hz
+  obtain ⟨v, -, hv, hv'⟩ := exists_seq_tendsto_sSup ne bd
+  choose w hw eq using hv'
+  exact ⟨w, hw, hv.congr fun n => (eq n).symm⟩
+
+/-- Limits of near-optimizers are optimizers (source
+`Deg.ClosedLaw.opt_limit`, sequence form). -/
+private lemma deg_opt_of_tendsto {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u x : L} (h : D.FullOn u)
+    {t : ℝ} {v : ℕ → L} (hv : ∀ n, D.Reg (v n))
+    (ht : Tendsto (fun n => D.score t (v n)) atTop (𝓝 (D.H t)))
+    (hx : Tendsto v atTop (𝓝 x)) : D.Opt t x := by
+  have hdeg : Tendsto (fun n => D.deg (v n)) atTop
+      (𝓝 (D.H t + t * len x)) := by
+    have hlen : Tendsto (fun n => t * len (v n)) atTop (𝓝 (t * len x)) :=
+      tendsto_const_nhds.mul ((deg_continuous_len.tendsto x).comp hx)
+    have hsum := ht.add hlen
+    refine hsum.congr fun n => ?_
+    unfold Deg.score
+    ring
+  have hmem : (x, D.H t + t * len x) ∈
+      {p : L × ℝ | D.Reg p.1 ∧ p.2 ≤ D.deg p.1} :=
+    h.closed.mem_of_tendsto (hx.prodMk_nhds hdeg)
+      (Filter.Eventually.of_forall fun n => ⟨hv n, le_rfl⟩)
+  refine ⟨hmem.1, (deg_score_le_H h t hmem.1).antisymm ?_⟩
+  unfold Deg.score
+  linarith [hmem.2]
+
+private lemma deg_isClosed_opt {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u : L} (h : D.FullOn u) :
+    IsClosed {p : ℝ × L | D.Opt p.1 p.2} := by
+  have hc : Continuous (fun p : ℝ × L => (p.2, D.H p.1 + p.1 * len p.2)) :=
+    continuous_snd.prodMk ((deg_continuous_H h).comp continuous_fst |>.add
+      (continuous_fst.mul (deg_continuous_len.comp continuous_snd)))
+  convert h.closed.preimage hc using 1
+  ext p
+  show D.Opt p.1 p.2 ↔ D.Reg p.2 ∧ D.H p.1 + p.1 * len p.2 ≤ D.deg p.2
+  refine and_congr_right fun hx => ?_
+  unfold Deg.Opt Deg.score
+  constructor
+  · intro he; linarith [he]
+  · intro he
+    have hle := deg_score_le_H h p.1 hx
+    unfold Deg.score at hle
+    linarith
+
+/-- Comparative sorting (source `Deg.Sortable.opt_le`, without the
+`Strict` instance: `d1` vanishing gives equality in the metric). -/
+private lemma deg_opt_le {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u x y : L}
+    (h : D.FullOn u) {s t : ℝ} (hx : D.Opt s x) (hy : D.Opt t y)
+    (hst : s < t) : y ≤ x := by
+  have hΔnn : 0 ≤ len y - len (y ⊓ x) :=
+    sub_nonneg.mpr (ValLat.len_mono inf_le_left)
+  have hΔ : len y - len (y ⊓ x) = 0 := by
+    have h1 : D.score s y ≤ D.score s (x ⊓ y) := by
+      have hsup := deg_score_supermod h hx.1 hy.1 s
+      have hle := deg_score_le_H h s (h.sup hx.1 hy.1)
+      rw [hx.2] at hsup
+      linarith
+    have h2 : D.score t (x ⊓ y) ≤ D.score t y := by
+      have hle := deg_score_le_H h t (h.inf hx.1 hy.1)
+      rw [hy.2] at hle
+      exact hle
+    unfold Deg.score at h1 h2
+    rw [inf_comm x y] at h1 h2
+    by_contra hne
+    have hpos : 0 < len y - len (y ⊓ x) := lt_of_le_of_ne hΔnn (Ne.symm hne)
+    nlinarith [mul_pos (sub_pos.mpr hst) hpos]
+  have hdist : dist (y ⊓ x) y = 0 := by
+    rw [PortAnnealAux.DistRank.eq, deg_d1_of_le inf_le_left]
+    linarith [hΔ]
+  have heq : y ⊓ x = y := dist_eq_zero.mp hdist
+  exact inf_eq_left.mp heq
+
+/-- Antitone sequences converge under `IicComplete` (source
+`IicComplete.antitone`, via `d1` Cauchy estimate instead of
+`SortMetric`). -/
+private lemma deg_antitone_tendsto {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] [PortAnnealAux.IicComplete L]
+    {v : ℕ → L} (hv : Antitone v) : ∃ x, Tendsto v atTop (𝓝 x) := by
+  have hlen_anti : Antitone fun n => len (v n) :=
+    fun i j hij => ValLat.len_mono (hv hij)
+  have hbdd : BddBelow (Set.range fun n => len (v n)) :=
+    ⟨0, by rintro _ ⟨n, rfl⟩; exact deg_len_nonneg _⟩
+  have hcauchy_len : CauchySeq fun n => len (v n) :=
+    (tendsto_atTop_ciInf hlen_anti hbdd).cauchySeq
+  have hcauchy : CauchySeq v := by
+    rw [Metric.cauchySeq_iff] at hcauchy_len ⊢
+    intro ε hε
+    obtain ⟨N, hN⟩ := hcauchy_len ε hε
+    refine ⟨N, fun m hm n hn => ?_⟩
+    rcases le_total m n with hmn | hmn
+    · have hdist : dist (v m) (v n) = len (v m) - len (v n) := by
+        rw [PortAnnealAux.DistRank.eq, deg_d1_of_le (hv hmn)]
+      rw [hdist, ← abs_of_nonneg (sub_nonneg.mpr (hlen_anti hmn)),
+        ← Real.dist_eq]
+      exact hN m hm n hn
+    · have hdist : dist (v m) (v n) = len (v n) - len (v m) := by
+        rw [dist_comm, PortAnnealAux.DistRank.eq, deg_d1_of_le (hv hmn)]
+      rw [hdist, ← abs_of_nonneg (sub_nonneg.mpr (hlen_anti hmn)),
+        ← Real.dist_eq]
+      exact hN n hn m hm
+  obtain ⟨x, -, hx⟩ := PortAnnealAux.IicComplete.complete (v 0) hcauchy
+    (le_principal_iff.mpr (mem_map.mpr
+      (Filter.Eventually.of_forall fun n => hv (Nat.zero_le n))))
+  exact ⟨x, hx⟩
+
+/-- Attainment at differentiability points (source
+`Deg.ClosedLaw.exists_opt_diff`). -/
+private lemma deg_exists_opt_diff {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] [PortAnnealAux.IicComplete L]
+    {D : Deg L ℝ} {u : L} (h : D.FullOn u) {t : ℝ}
+    (hd : DifferentiableAt ℝ D.H t) : ∃ x, D.Opt t x := by
+  obtain ⟨v, hv, tv⟩ := deg_exists_seq_score_tendsto h t
+  have hcauchy : CauchySeq v := by
+    refine Metric.cauchySeq_iff.mpr fun ε hε => ?_
+    obtain ⟨δ, hδ, hs⟩ := deg_stable h hd hε
+    have he : ∀ᶠ n in atTop, D.H t - D.score t (v n) ≤ δ := by
+      have td := (tendsto_const_nhds (x := D.H t)).sub tv
+      rw [sub_self] at td
+      exact td.eventually (ge_mem_nhds hδ)
+    obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp he
+    exact ⟨N, fun m hm n hn => by
+      rw [PortAnnealAux.DistRank.eq]
+      exact hs (hv m) (hv n) (hN m hm) (hN n hn)⟩
+  obtain ⟨b, hb⟩ := h.host
+  obtain ⟨x, -, tx⟩ := PortAnnealAux.IicComplete.complete b hcauchy
+    (le_principal_iff.mpr (mem_map.mpr
+      (Filter.Eventually.of_forall fun n => hb (hv n))))
+  exact ⟨x, deg_opt_of_tendsto h hv tv tx⟩
+
+/-- Greatest optimizer exists (the existence half of source
+`Deg.ClosedLaw.hi_spec`). -/
+private lemma deg_exists_opt_len_max {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] [PortAnnealAux.IicComplete L]
+    {D : Deg L ℝ} {u : L} (h : D.FullOn u) (t : ℝ) :
+    ∃ x, D.Opt t x ∧ ∀ y, D.Opt t y → len y ≤ len x := by
+  obtain ⟨s, hs, hsd, ts⟩ :=
+    (deg_dense_diff (deg_convexOn_H h)).exists_seq_strictMono_tendsto t
+  choose v hv using fun n => deg_exists_opt_diff h (hsd n).2
+  have hmono : Antitone v := antitone_iff_forall_lt.mpr fun _ _ l =>
+    deg_opt_le h (hv _) (hv _) (hs l)
+  obtain ⟨x, tx⟩ := deg_antitone_tendsto hmono
+  have hx : D.Opt t x := (deg_isClosed_opt h).mem_of_tendsto
+    (ts.prodMk_nhds tx) (Filter.Eventually.of_forall hv)
+  refine ⟨x, hx, fun y hy => ValLat.len_mono ?_⟩
+  -- `y ≤ x` since `y ≤ v n` for all `n` and `v n → x`, via the gap
+  -- estimate `len y - len (y ⊓ x) ≤ dist (v n) x`.
+  have hΔnn : 0 ≤ len y - len (y ⊓ x) :=
+    sub_nonneg.mpr (ValLat.len_mono inf_le_left)
+  have hΔle : ∀ n, len y - len (y ⊓ x) ≤ dist (v n) x := by
+    intro n
+    have hyv : y ≤ v n := deg_opt_le h (hv n) hy (hsd n).1
+    have h1 : len y - len (y ⊓ x) ≤ len (v n) - len (v n ⊓ x) := by
+      have e1 := ValLat.len_val y x
+      have e2 := ValLat.len_val (v n) x
+      have hle : len (y ⊔ x) ≤ len (v n ⊔ x) :=
+        ValLat.len_mono (sup_le_sup hyv le_rfl)
+      linarith
+    have h2 : len (v n) - len (v n ⊓ x) ≤ dist (v n) x := by
+      rw [PortAnnealAux.DistRank.eq, d1_eq_sub]
+      have hle1 : len (v n) ≤ len (v n ⊔ x) := ValLat.len_mono le_sup_left
+      have hle2 : len (v n ⊓ x) ≤ len x := ValLat.len_mono inf_le_right
+      have e := ValLat.len_val (v n) x
+      linarith
+    exact h1.trans h2
+  have hdist : Tendsto (fun n => dist (v n) x) atTop (𝓝 0) :=
+    tendsto_iff_dist_tendsto_zero.mp tx
+  have hΔ : len y - len (y ⊓ x) = 0 :=
+    le_antisymm (le_of_tendsto_of_tendsto tendsto_const_nhds hdist
+      (Filter.Eventually.of_forall hΔle)) hΔnn
+  have hdist0 : dist (y ⊓ x) y = 0 := by
+    rw [PortAnnealAux.DistRank.eq, deg_d1_of_le inf_le_left]
+    linarith [hΔ]
+  exact inf_eq_left.mp (dist_eq_zero.mp hdist0)
+
+/-- Source `Deg.FullOn.data` (`Slope/Slope.lean`), via port-law's
+conditional `fullOn_dataAux` with `LawFactsAux` now supplied by
+`slaw_call_ext` + `slaw_exists_law` and the H-tails above. -/
+private lemma deg_fullOn_data {L : Type*} [ValLat L] [OrderBot L]
+    [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u : L} (h : D.FullOn u) :
+    (∀ t, D.slope.call t = D.H t) ∧
+    (∀ t, D.slope.put t = D.H t - D.score t u) ∧
+    D.slope.mass = len u ∧ D.slope.moment = D.deg u := by
+  have hlaw : PortLawAux.LawFactsAux :=
+    { call_ext := by
+        intro a b hcall
+        exact slaw_call_ext hcall
+      exists_law := by
+        intro C P m M hm hc0 hp0 hc hp hpar hconv hcp hpn
+        exact slaw_exists_law hm hc0 hp0 hc hp hpar hconv hcp hpn }
+  have hct : Tendsto D.H atTop (𝓝 0) := by
+    have htail := deg_H_tail_atTop h h.bot (fun _ _ => bot_le)
+    simpa [Deg.score, h.deg_bot, PortAnnealAux.LenZero.len_bot] using htail
+  have hpt : Tendsto (fun t => D.H t - D.score t u) atBot (𝓝 0) :=
+    deg_H_tail_atBot h h.top (fun _ hy => h.le hy)
+  exact PortLawAux.fullOn_dataAux (fun z => deg_len_nonneg z)
+    (fun hle => ValLat.len_mono hle) PortAnnealAux.LenZero.len_bot
+    hlaw h hct hpt
+
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.call {L : Type*} [ValLat L]
-    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
-    (h : D.FullOn u) (t : ℝ) : D.slope.call t = D.H t := by
-  sorry
+    [OrderBot L] [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) (t : ℝ) : D.slope.call t = D.H t :=
+  (deg_fullOn_data h).1 t
 
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.mass {L : Type*} [ValLat L]
-    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
-    (h : D.FullOn u) : D.slope.mass = len u := by
-  sorry
+    [OrderBot L] [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) : D.slope.mass = len u :=
+  (deg_fullOn_data h).2.2.1
 
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.moment {L : Type*} [ValLat L]
-    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
-    (h : D.FullOn u) : D.slope.moment = D.deg u := by
-  sorry
+    [OrderBot L] [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) : D.slope.moment = D.deg u :=
+  (deg_fullOn_data h).2.2.2
+
 
 /-- Source `Deg.Feasible.score_le_H` / `Deg.Good.score_le_H`
 (`Slope/Transform.lean`), not exported by the seed in any form
@@ -13303,9 +14792,8 @@ private lemma continuous_H_tilt_aux {C : Sheet} [C.Length] [C.Complete]
 
 /-- Source `Deg.FullOn.continuous_slope_tilt` (`Slope/Tilt.lean`).
 The proof is the source one, with `SLaw.tendsto_of_call` replaced by
-port-law's `tendsto_of_callAux`; it consumes the
-`FullOn.call/mass/moment` gap lemmas above at `L := C.Cut`, so it
-inherits those three `sorry`s. -/
+port-law's `tendsto_of_callAux`; it consumes
+`FullOn.call/mass/moment` above at `L := C.Cut`. -/
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.continuous_slope_tilt
     {C : Sheet} [C.Length] [C.Complete] {D : Deg C.Cut ℝ} {U : C.Cut}
     (h : D.FullOn U) {ι : Type*} [Fintype ι] :
@@ -13321,13 +14809,17 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.continuous_slope_tilt
     simp only [(h.tilt _).call]
     exact (continuous_H_tilt_aux h t).tendsto x
 
--- GAP: see the `FullOn.call/mass/moment` warning above; `hi_opt`
--- additionally needs attainment (`PortLawAux.AttainmentAux`, source
--- `Slope/Attainment.lean` `ClosedLaw.hi_spec`).
+/-- Source `Deg.FullOn.hi_opt` (`Slope/Attainment.lean`, via
+`ClosedLaw.hi_spec`), with the source `[LenZero] [DistRank]
+[IicComplete]` context restored (see `PortAnnealAux` above);
+attainment is `deg_exists_opt_len_max`. -/
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.hi_opt {L : Type*} [ValLat L]
-    [OrderBot L] [MetricSpace L] [Nonempty L] {D : Deg L ℝ} {u : L}
-    (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t) := by
-  sorry
+    [OrderBot L] [MetricSpace L] [PortAnnealAux.LenZero L]
+    [PortAnnealAux.DistRank L] [PortAnnealAux.IicComplete L]
+    [Nonempty L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t) :=
+  (Classical.epsilon_spec (p := fun x => D.Opt t x ∧
+    ∀ y, D.Opt t y → len y ≤ len x) (deg_exists_opt_len_max h t)).1
 
 namespace Conjectures.Bsd.SeedC03.Heat
 
@@ -13355,6 +14847,8 @@ private lemma midpoint (a : SLaw) (t δ : ℝ) :
   linear_combination x + y
 
 theorem step {L : Type*} [ValLat L] [OrderBot L] [MetricSpace L]
+    [PortAnnealAux.LenZero L] [PortAnnealAux.DistRank L]
+    [PortAnnealAux.IicComplete L]
     {u : L} {D : Deg L ℝ} {E : ℕ → Deg L ℝ}
     (hd : D.FullOn u) (he : ∀ i, (E i).FullOn u)
     (reg : ∀ i x, (E i).Reg x ↔ D.Reg x)
