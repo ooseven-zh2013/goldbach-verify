@@ -11491,7 +11491,9 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
         have hfull : x.atCut t = X.full := by
           apply le_antisymm (x.atCut_le t)
           have hle := Sheet.atCut_antitone x (show t ≤ g.lo by rw [hlo]; exact ht)
-          rwa [congrArg Subtype.val (anchor_le_iff.mp h.cap.1)] at hle
+          have e : x.atCut g.lo = X.full :=
+            congrArg Subtype.val (anchor_le_iff.mp h.cap.1)
+          rwa [e] at hle
         rw [if_pos ht, hfull, inf_eq_left.mpr U.property, sub_self]
         refine (Finset.sum_eq_zero fun i _ => ?_).symm
         refine Set.indicator_of_notMem (fun hmem => ?_) _
@@ -11523,13 +11525,13 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
         refine Set.indicator_of_notMem (fun hmem => ?_) _
         exact not_lt.mpr (hmem.2.trans (g.le_hi i.succ)) ht'
     rw [funext hF, MeasureTheory.integral_finsetSum _ (fun i _ =>
-      (MeasureTheory.integrableOn_const.mpr (Or.inr (by
+      (MeasureTheory.integrableOn_const_iff.mpr (Or.inr (by
         rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top))).integrable_indicator
         measurableSet_Ioc)]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [MeasureTheory.integral_indicator_const _ measurableSet_Ioc,
-      Real.volume_Ioc,
-      ENNReal.toReal_ofReal (sub_nonneg.mpr (g.lt_succ i).le), smul_eq_mul]
+      Real.volume_real_Ioc,
+      max_eq_left (sub_nonneg.mpr (g.lt_succ i).le), smul_eq_mul]
     rfl
   -- Shift the grid and the flag by `-g.lo`.
   let g' : Levels := ⟨g.n, fun i => g i - g.lo,
@@ -13026,18 +13028,41 @@ those three `sorry`s. -/
 private lemma continuous_pair_apply_aux {C : Sheet} [C.Length] [C.Complete]
     {U : C.Cut}
     {L : Type*} [TopologicalSpace L] {f g : L → U.Flag} (hf : Continuous f)
-    (hg : Continuous g) : Continuous (fun u ↦ pair (f u) (g u)) :=
-  Conjectures.Bsd.SeedC03.HeckeWeil.AR.continuous_pair.comp (hf.prodMk hg)
+    (hg : Continuous g) : Continuous (fun u ↦ pair (f u) (g u)) := by
+  -- Run 51655245429: the one-line term
+  -- `AR.continuous_pair.comp (hf.prodMk hg)` timed out at `whnf`
+  -- (merged line 13026), cascading into kernel "unknown constant"
+  -- errors at the two declarations using this lemma (merged lines
+  -- 13068, 13239).  The unifier had to determine the flag type of
+  -- `continuous_pair` through the `Continuous.comp` application
+  -- against the goal, unfolding the `Flag` definition.  Pin every
+  -- step with a type annotation instead, so the flag type is read
+  -- off the annotation directly and no `Flag` unfolding is needed;
+  -- the final `show` only unfolds `Function.comp` and beta-reduces.
+  have hpair : Continuous (fun p : U.Flag × U.Flag ↦ pair p.1 p.2) :=
+    Conjectures.Bsd.SeedC03.HeckeWeil.AR.continuous_pair
+  have hfg : Continuous (fun u ↦ (f u, g u)) := hf.prodMk hg
+  show Continuous ((fun p : U.Flag × U.Flag ↦ pair p.1 p.2) ∘
+    (fun u ↦ (f u, g u)))
+  exact hpair.comp hfg
 
 private lemma size_indic_bound_aux {C : Sheet} [C.Length] [C.Complete]
     {U X : C.Cut} : size (indic (U.bound X)) ≤ Real.sqrt (len U) := by
+  -- `size_sq_ind` is about `len` on `Set.Iic U`, not on `C.Cut`:
+  -- its RHS `len (U.bound X)` carries a different `ValLat` instance
+  -- from `len (U.bound X).val`, so `rw [← size_sq_ind]` cannot find
+  -- its pattern `len ?U` in the goal even after rewriting the goal
+  -- to `√(len (U.bound X))` (run 51655245429, merged line 13040),
+  -- although the two `len`s are definitionally equal.  State the
+  -- squared identity with the `C.Cut` `len` in a type annotation
+  -- instead: elaborating `size_sq_ind _` against the annotation
+  -- only needs that definitional equality (the same one the old
+  -- `rfl` proof checked), and the subsequent rewrite then matches
+  -- `len (U.bound X).val` syntactically.
+  have hsq : size (indic (U.bound X)) ^ 2 = len (U.bound X).val :=
+    size_sq_ind _
   have e : size (indic (U.bound X)) = Real.sqrt (len (U.bound X).val) := by
-    -- `size_sq_ind` is about `len` on `Set.Iic U`, not on `C.Cut`:
-    -- its RHS pattern is `len (U.bound X)`, which does not match
-    -- `len (U.bound X).val` syntactically (different `ValLat`
-    -- instance), although the two are definitionally equal.
-    rw [show len (U.bound X).val = len (U.bound X) from rfl,
-      ← size_sq_ind, Real.sqrt_sq (size_nonneg _)]
+    rw [← hsq, Real.sqrt_sq (size_nonneg _)]
   rw [e]
   exact Real.sqrt_le_sqrt (len_mono (U.bound X).2)
 
