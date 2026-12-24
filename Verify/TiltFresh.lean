@@ -7150,7 +7150,9 @@ lemma ShaFiniteness.Simple.levels_cap {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.F
     · have full_le : ∀ {u : ℝ}, u ≤ a → X.full ≤ x.atCut u := by
         intro u hu
         have hle := Sheet.atCut_antitone x hu
-        rwa [congrArg Subtype.val (anchor_le_iff.mp h.1)] at hle
+        have e : x.atCut a = X.full :=
+          congrArg Subtype.val (anchor_le_iff.mp h.1)
+        rwa [e] at hle
       rw [le_antisymm (x.atCut_le s) (full_le la),
         le_antisymm (x.atCut_le t) (full_le (low.mp la))]
     by_cases lb : s ≤ b
@@ -8055,6 +8057,37 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.moment {L : Type*} [ValLat L]
 theorem Conjectures.Bsd.SeedC03.Deg.FullOn.hi_opt {L : Type*} [ValLat L]
     [OrderBot L] [MetricSpace L] [Nonempty L] {D : Deg L ℝ} {u : L}
     (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t) := by
+  sorry
+
+/-- Source `Deg.Good.H_le_iff` (`Slope/Transform.lean`), not exported by
+the seed (only `Good.score_le_H` is).  Proved here from `score_le_H`
+plus `csSup_le`, with `⊥` witnessing nonemptiness of the regular locus;
+this avoids the `hlen_nonneg`/`hlen_mono` hypotheses of
+`PortLawAux.fullOn_H_le_iffAux`, which are unavailable in the
+`Heat.step` context.  Stated on `FullOn` so `hd.H_le_iff` /
+`(he i).H_le_iff` resolve. -/
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.H_le_iff {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) {t z : ℝ} :
+    D.H t ≤ z ↔ ∀ x, D.Reg x → D.score t x ≤ z := by
+  refine ⟨fun k x hx ↦ (h.score_le_H t hx).trans k, fun k ↦ ?_⟩
+  refine csSup_le ⟨D.score t ⊥, ⊥, h.bot, rfl⟩ ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact k x hx
+
+-- GAP: source `Deg.FullOn.tilt` (`Slope/Tilt.lean`), not in the seed.
+-- Its proof needs `Deg.Good.tilt`/`Deg.Law.tilt`, i.e. the flag-layer
+-- facts `pair_supermod`, `indic_bot/inf/sup`, `continuous_indic`,
+-- `abs_pair_sub_left`, `size_indic_le` and `Good.usc.plus`, none of
+-- which the seed or the other port layers provide (port-law only has
+-- the conditional `PortLawAux.fullOn_plusAux`, whose closedness /
+-- boundedness / supermodularity inputs are exactly those facts).
+-- Stated with the source signature so `(hb.bundle.fullOn' hb.eta).tilt _`
+-- in `Anneal.move_step` resolves, as with `continuous_slope_tilt` above.
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.tilt {C : Sheet} [C.Length]
+    [C.Complete] {D : Deg C.Cut ℝ} {U : C.Cut} (h : D.FullOn U)
+    {ι : Type*} [Fintype ι] (x : ι → U.Flag) :
+    (D.tilt x).FullOn U := by
   sorry
 
 namespace Conjectures.Bsd.SeedC03.Heat
