@@ -4368,8 +4368,15 @@ theorem gap_map_le (x y : U.Flag) : gap (F x) (F y) ≤ c * gap x y := by
     ← MeasureTheory.integral_const_mul]
   refine MeasureTheory.integral_mono (integrable_gap_cut (F x) (F y))
     ((integrable_gap_cut x y).const_mul c) (fun t => ?_)
-  have e1 : cut (F x) t = h.cutMap (cut x t) := Subtype.ext (h.cut x t)
-  have e2 : cut (F y) t = h.cutMap (cut y t) := Subtype.ext (h.cut y t)
+  -- Qualify the seed `cut`: bare `cut` here resolves to `Via.cut`
+  -- (current namespace shadows the opened `AR.cut`), whose first
+  -- explicit argument is the `Via` hypothesis `h`.
+  have e1 : Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut (F x) t =
+      h.cutMap (Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut x t) :=
+    Subtype.ext (h.cut x t)
+  have e2 : Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut (F y) t =
+      h.cutMap (Conjectures.Bsd.SeedC03.HeckeWeil.AR.cut y t) :=
+    Subtype.ext (h.cut y t)
   rw [e1, e2]
   show gap (f (x.atCut t)) (f (y.atCut t)) ≤
     c * gap (x.atCut t) (y.atCut t)
@@ -11477,15 +11484,13 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
         rw [inf_comm (cut x t) U]
         split_ifs with ht
         · rfl
-        · have hbot : len (⊥ : Set.Iic X.full) = 0 := Sheet.Cut.len_bot
-          rw [hbot, sub_zero, sub_zero]
-          rfl
+        · rfl
       rw [hlayer]
       rcases le_or_gt t 0 with ht | ht
       · -- Below the grid the cut is full, cancelling the layer term.
         have hfull : x.atCut t = X.full := by
           apply le_antisymm (x.atCut_le t)
-          have hle := Sheet.atCut_antitone x (by rw [hlo]; exact ht)
+          have hle := Sheet.atCut_antitone x (show t ≤ g.lo by rw [hlo]; exact ht)
           rwa [congrArg Subtype.val (anchor_le_iff.mp h.cap.1)] at hle
         rw [if_pos ht, hfull, inf_eq_left.mpr U.property, sub_self]
         refine (Finset.sum_eq_zero fun i _ => ?_).symm
@@ -11499,25 +11504,25 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
             len (U.val ⊓ x.atCut (g i.succ)) := by
           rw [Finset.sum_eq_single i (fun j _ hji => ?_)
             (fun hi => absurd (Finset.mem_univ i) hi)]
-          · exact Set.indicator_of_mem ⟨hi1, hi2⟩ _
+          · exact Set.indicator_of_mem (Set.mem_Ioc.mpr ⟨hi1, hi2⟩) _
           · refine Set.indicator_of_notMem (fun hmem => ?_) _
             -- The grid intervals `Ioc (g j.castSucc) (g j.succ)` are disjoint.
             rcases lt_or_gt_of_ne (fun hval => hji (Fin.ext hval)) with hlt | hlt
             · have hle : g j.succ ≤ g i.castSucc :=
               g.strictMono.monotone (by simp only [Fin.le_iff_val_le_val,
                 Fin.val_succ, Fin.val_castSucc]; omega)
-              exact not_lt.mpr (hle.trans hi1.le) hmem.2
+              exact not_le.mpr (hle.trans_lt hi1) hmem.2
             · have hle : g i.succ ≤ g j.castSucc :=
               g.strictMono.monotone (by simp only [Fin.le_iff_val_le_val,
                 Fin.val_succ, Fin.val_castSucc]; omega)
-              exact not_lt.mpr (hle.trans hmem.1.le) hi2
+              exact not_le.mpr (hle.trans_lt hmem.1) hi2
         rw [hsum]
       · rw [if_neg (not_le.mpr (lt_of_le_of_lt (show (0:ℝ) ≤ g.hi by rw [← hlo]; exact g.lo_le_hi) ht')),
           sub_zero, h.hi ht', inf_bot_eq, Sheet.Cut.len_bot]
         refine (Finset.sum_eq_zero fun i _ => ?_).symm
         refine Set.indicator_of_notMem (fun hmem => ?_) _
         exact not_lt.mpr (hmem.2.trans (g.le_hi i.succ)) ht'
-    rw [funext hF, MeasureTheory.integral_finset_sum _ (fun i _ =>
+    rw [funext hF, MeasureTheory.integral_finsetSum _ (fun i _ =>
       (MeasureTheory.integrableOn_const.mpr (Or.inr (by
         rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top))).integrable_indicator
         measurableSet_Ioc)]
@@ -11554,7 +11559,7 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
       · have h2 := hi.mp (by linarith); linarith
       · have h2 := hi.mpr (by linarith); linarith
   have hshift := key hsupp hg'lo
-  have hlenU : len (indic U) = len U.val := len_ind U
+  have hlenU : len (indic U) = len U.val := len_ind (X := X.Flag) U
   rw [pair_shift_left, hlenU] at hshift
   have hsum : (∑ i, g'.jump i *
         len (U.val ⊓ (shift x (-g.lo)).atCut (g' i.succ))) =
@@ -13018,7 +13023,8 @@ are already used below) plus `Deg.deg_tilt` from the seed.
 as the source consumes `Slope.lean`; it is therefore only as good as
 those three `sorry`s. -/
 
-private lemma continuous_pair_apply_aux {C : Sheet} {U : C.Cut}
+private lemma continuous_pair_apply_aux {C : Sheet} [C.Length] [C.Complete]
+    {U : C.Cut}
     {L : Type*} [TopologicalSpace L] {f g : L → U.Flag} (hf : Continuous f)
     (hg : Continuous g) : Continuous (fun u ↦ pair (f u) (g u)) :=
   Conjectures.Bsd.SeedC03.HeckeWeil.AR.continuous_pair.comp (hf.prodMk hg)
@@ -13026,7 +13032,12 @@ private lemma continuous_pair_apply_aux {C : Sheet} {U : C.Cut}
 private lemma size_indic_bound_aux {C : Sheet} [C.Length] [C.Complete]
     {U X : C.Cut} : size (indic (U.bound X)) ≤ Real.sqrt (len U) := by
   have e : size (indic (U.bound X)) = Real.sqrt (len (U.bound X).val) := by
-    rw [← size_sq_ind, Real.sqrt_sq (size_nonneg _)]
+    -- `size_sq_ind` is about `len` on `Set.Iic U`, not on `C.Cut`:
+    -- its RHS pattern is `len (U.bound X)`, which does not match
+    -- `len (U.bound X).val` syntactically (different `ValLat`
+    -- instance), although the two are definitionally equal.
+    rw [show len (U.bound X).val = len (U.bound X) from rfl,
+      ← size_sq_ind, Real.sqrt_sq (size_nonneg _)]
   rw [e]
   exact Real.sqrt_le_sqrt (len_mono (U.bound X).2)
 
