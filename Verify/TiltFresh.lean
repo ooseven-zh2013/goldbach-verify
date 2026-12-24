@@ -7880,11 +7880,14 @@ are the source signatures; `W : Coh`, `A B : W.C.Ob`, `X Y : W.G.Ob`,
   (dot-notation parent of `FullOn` in the source is fine, as long as
   `hd.H_le_iff` / `(he i).H_le_iff` resolve with this type)
 * `Deg.FullOn.score_le_H (h : D.FullOn u) (t : ℝ) {x : L} (hx : D.Reg x) :
-    D.score t x ≤ D.H t`  (same dot-notation remark)
+    D.score t x ≤ D.H t`  (same dot-notation remark;
+  NOT in the seed — proved in this file below, no `sorry`)
 * `Deg.FullOn.score_supermod (h : D.FullOn u) {x y : L}
     (hx : D.Reg x) (hy : D.Reg y) (t : ℝ) :
     D.score t x + D.score t y ≤ D.score t (x ⊔ y) + D.score t (x ⊓ y)`
-  (same dot-notation remark)
+  (same dot-notation remark;
+  NOT in the seed — proved in this file below via
+  `PortLawAux.fullOn_score_supermodAux` + `ValLat.len_val`, no `sorry`)
 * `Deg.FullOn.hi_opt (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t)`
 * `Deg.FullOn.sup (h : D.FullOn u) {x y : L} :
     D.Reg x → D.Reg y → D.Reg (x ⊔ y)` and
@@ -8059,8 +8062,49 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.hi_opt {L : Type*} [ValLat L]
     (h : D.FullOn u) (t : ℝ) : D.Opt t (D.hi t) := by
   sorry
 
+/-- Source `Deg.Feasible.score_le_H` / `Deg.Good.score_le_H`
+(`Slope/Transform.lean`), not exported by the seed in any form
+(run 51631944827: invalid field `FullOn.score_le_H` at the `H_le_iff`
+and `Heat.step` uses below).  The source proof goes through
+`LenZero.nonneg`, but `Heat.step` here has no `[LenZero L]`, and
+`PortLawAux.fullOn_score_le_HAux` needs `∀ z, 0 ≤ len z`, which is
+false without it.  Proved directly instead: on the regular locus
+`⊥ ≤ y ≤ u`, so `len y` is two-sided bounded by `ValLat.len_mono`
+and the score is bounded above using `h.bdd`; no `sorry`. -/
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.score_le_H {L : Type*} [ValLat L]
+    [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) (t : ℝ) {x : L} (hx : D.Reg x) :
+    D.score t x ≤ D.H t := by
+  obtain ⟨c, hc⟩ := h.bdd
+  refine le_csSup ⟨c + |t| * (|len (⊥ : L)| + |len u|), ?_⟩
+    (mem_image_of_mem _ hx)
+  rintro _ ⟨y, hy, rfl⟩
+  have hbot : len (⊥ : L) ≤ len y := ValLat.len_mono bot_le
+  have htop : len y ≤ len u := ValLat.len_mono (h.le hy)
+  have hlen : |len y| ≤ |len (⊥ : L)| + |len u| := by
+    rw [abs_le]
+    constructor <;> linarith [neg_abs_le (len (⊥ : L)), le_abs_self (len u),
+      abs_nonneg (len (⊥ : L)), abs_nonneg (len u)]
+  have hscore : -(t * len y) ≤ |t| * (|len (⊥ : L)| + |len u|) :=
+    (neg_le_abs _).trans (by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left hlen (abs_nonneg t))
+  unfold Deg.score
+  linarith [hc hy]
+
+/-- Source `Deg.Sortable.score_supermod` (`Slope/Sorted.lean`), likewise
+not exported (run 51631944827, `Heat.step` upper bound).  True proof via
+the conditional `PortLawAux.fullOn_score_supermodAux`, whose
+`hlen_val` hypothesis is exactly the `ValLat.len_val` field; no `sorry`. -/
+theorem Conjectures.Bsd.SeedC03.Deg.FullOn.score_supermod {L : Type*}
+    [ValLat L] [OrderBot L] [MetricSpace L] {D : Deg L ℝ} {u : L}
+    (h : D.FullOn u) {x y : L} (hx : D.Reg x) (hy : D.Reg y) (t : ℝ) :
+    D.score t x + D.score t y ≤ D.score t (x ⊔ y) + D.score t (x ⊓ y) :=
+  PortLawAux.fullOn_score_supermodAux
+    (fun z w => by have hv := ValLat.len_val z w; linarith) h hx hy t
+
 /-- Source `Deg.Good.H_le_iff` (`Slope/Transform.lean`), not exported by
-the seed (only `Good.score_le_H` is).  Proved here from `score_le_H`
+the seed.  Proved here from `score_le_H` (above)
 plus `csSup_le`, with `⊥` witnessing nonemptiness of the regular locus;
 this avoids the `hlen_nonneg`/`hlen_mono` hypotheses of
 `PortLawAux.fullOn_H_le_iffAux`, which are unavailable in the
