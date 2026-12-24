@@ -1,0 +1,11 @@
+name = "goldbach-verify"
+defaultTargets = ["Verify"]
+
+[[require]]
+name = "conjectures"
+git = "https://github.com/CGandGameEngineLearner/goldbach-proofs"
+rev = "f6eff1e47d05b35ec9fdf31ab1b8fa7b0f185033"
+subdir = "lean"
+
+[[lean_lib]]
+name = "Verify"
