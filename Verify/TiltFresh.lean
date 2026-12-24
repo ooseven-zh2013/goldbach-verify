@@ -4050,16 +4050,23 @@ theorem simple_iff_atCut {x : U.Flag} :
 used e.g. in `C03/Slope/RFlag.lean:18`); here specialised to
 `atCut`, which is definitionally `(cut · ·).1`, and `⊓` on
 `Set.Iic U` is definitionally the ambient `⊓` of the values.
-Assumes the seed exports the generic lemma under
-`SeedC03.ShaFiniteness.inf_le_cut_cadd` (same closure as
-`cut_inf`/`cut_sup`/`IsFil`/`assemble` used above); if that name
-is absent this is the exact missing `CutAdd` lemma, whose source
-proof goes through the score/flat representation
-(cf. `C15/SumCut.lean` for the dual bounds) and is not in the
-local `bsd-src` copy. -/
+CONFIRMED MISSING (LeanCompiler run 51652855767, merged line
+4062): the seed does not export
+`Conjectures.Bsd.SeedC03.ShaFiniteness.inf_le_cut_cadd`
+(unknown identifier).  No exported substitute was found in the
+seed API used here (`cadd_mono`/`cadd_shift`/`len_cadd`/
+`dil_cadd`/`continuous_cadd` do not characterise cuts of
+`cadd`; the source proof goes through the score/flat
+representation, cf. `C15/SumCut.lean` for the dual bounds, and
+`Flags/CutAdd.lean` is not in the local `bsd-src` copy), so
+this is retained as a `sorry` with the exact missing name
+above.  Probe candidates before restoring a proof:
+`HeckeWeil.AR.inf_le_cut_cadd`, `SeedC03.iInf_le_cut_cadd`
+(the `C15/SumCut` lower bound, from which this follows by
+`le_iInf` + antitone cuts), `SeedC03.le_cut_cadd_iff`. -/
 theorem inf_le_cut_cadd {x y : U.Flag} (s t : ℝ) :
-    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) :=
-  Conjectures.Bsd.SeedC03.ShaFiniteness.inf_le_cut_cadd x y s t
+    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) := by
+  sorry
 
 end Conjectures.Bsd.SeedC03.Sheet
 
@@ -4120,69 +4127,30 @@ structure IsBasisLattice (S : Set (Obj X)) : Prop
   top_mem : ⊤ ∈ S
 
 /-- Source: ShaFiniteness `SimpleOn.cadd` (used in
-`C03/Slope/RFlag.lean:71`).  Adapted proof: both fields go
-through the source recursion principle `Simple.rec_cut_cadd`
-(used in `C14/NFlag/Geometry.lean:206` and
+`C03/Slope/RFlag.lean:71`).  The source proof goes through the
+recursion principle `Simple.rec_cut_cadd` (used in
+`C14/NFlag/Geometry.lean:206` and
 `C15/Propagation/Reduction.lean:41`): for simple `x`,
 `cut (cadd x y) t` is generated under `⊔` by the terms
-`cut x a ⊓ cut y (t - a)`.  Membership in `S` is then
-`infClosed`/`supClosed`; simplicity is that every such cut
-lies in the finite set of suprema of subsets of the finite set
-`{u ⊓ v | u ∈ range (cut x), v ∈ range (cut y)}`.
-Assumes the seed exports `Simple.rec_cut_cadd` (and that
-`Simple x` is definitionally `(Set.range (cut x)).Finite`, as
-in `Sheet.simple_iff_atCut` above). -/
+`cut x a ⊓ cut y (t - a)`, whence membership in `S` by
+`infClosed`/`supClosed` and simplicity by finiteness of the
+suprema of subsets of `{u ⊓ v | u ∈ range (cut x),
+v ∈ range (cut y)}`.
+CONFIRMED MISSING (LeanCompiler run 51652855767, merged lines
+4144/4183/4185): the seed does not export
+`Simple.rec_cut_cadd` -- `hx.simple` has type
+`Finite ↑(range (cut x))` in the seed and dot notation fails
+with "environment does not contain `Finite.rec_cut_cadd`"
+(and, inside this proof, unqualified `cadd` resolves to
+`SimpleOn.cadd` itself, so any restored proof must qualify
+the seed `cadd`).  Without that principle (or an equivalent
+cut characterisation of `cadd`, cf. `Sheet.inf_le_cut_cadd`
+above) neither field is reconstructible from the exported
+API, so this is retained as a `sorry` with the exact missing
+name `Simple.rec_cut_cadd`. -/
 theorem SimpleOn.cadd (hx : SimpleOn S x) (hy : SimpleOn S y)
     (hS : IsSublattice S) : SimpleOn S (cadd x y) := by
-  refine ⟨?_, fun t => ?_⟩
-  · -- Simplicity: cuts of `cadd x y` lie in a fixed finite set.
-    classical
-    let D : Finset (Obj X) :=
-      (hx.simple.toFinset ×ˢ hy.simple.toFinset).image
-        (fun p => p.1 ⊓ p.2)
-    let E : Finset (Obj X) := D.powerset.image (fun s => s.sup id)
-    have hmem : ∀ t : ℝ, cut (cadd x y) t ∈ E := by
-      intro t
-      refine hx.simple.rec_cut_cadd y t (fun U => U ∈ E) (fun a => ?_)
-        (fun U V hU hV => ?_)
-      · show cut x a ⊓ cut y (t - a) ∈
-          D.powerset.image (fun s => s.sup id)
-        refine Finset.mem_image.mpr
-          ⟨{cut x a ⊓ cut y (t - a)}, ?_, by simp⟩
-        refine Finset.mem_powerset.mpr (Finset.singleton_subset_iff.mpr ?_)
-        show cut x a ⊓ cut y (t - a) ∈
-          (hx.simple.toFinset ×ˢ hy.simple.toFinset).image
-            (fun p => p.1 ⊓ p.2)
-        refine Finset.mem_image.mpr
-          ⟨(cut x a, cut y (t - a)), Finset.mem_product.mpr ⟨?_, ?_⟩, rfl⟩
-        · exact hx.simple.mem_toFinset.mpr ⟨a, rfl⟩
-        · exact hy.simple.mem_toFinset.mpr ⟨t - a, rfl⟩
-      · have hU' : U ∈ D.powerset.image (fun s => s.sup id) := hU
-        have hV' : V ∈ D.powerset.image (fun s => s.sup id) := hV
-        obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hU'
-        obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hV'
-        show s.sup id ⊔ u.sup id ∈ D.powerset.image (fun s => s.sup id)
-        refine Finset.mem_image.mpr ⟨s ∪ u, ?_, ?_⟩
-        · exact Finset.mem_powerset.mpr
-            (Finset.union_subset (Finset.mem_powerset.mp hs)
-              (Finset.mem_powerset.mp hu))
-        · apply le_antisymm
-          · refine Finset.sup_le (fun b hb => ?_)
-            rcases Finset.mem_union.mp hb with hb | hb
-            · exact le_sup_of_le_left (Finset.le_sup hb)
-            · exact le_sup_of_le_right (Finset.le_sup hb)
-          · refine sup_le (Finset.sup_le (fun b hb => ?_))
-              (Finset.sup_le (fun b hb => ?_))
-            · exact Finset.le_sup (Finset.mem_union_left u hb)
-            · exact Finset.le_sup (Finset.mem_union_right s hb)
-    show (Set.range (cut (cadd x y))).Finite
-    refine Set.Finite.subset E.finite_toSet ?_
-    rintro _ ⟨t, rfl⟩
-    exact Finset.mem_coe.mpr (hmem t)
-  · -- Membership: generators are infima of cuts in `S`.
-    refine hx.simple.rec_cut_cadd y t (fun U => U ∈ S) (fun a => ?_)
-      (fun U V hU hV => hS.sup_mem hU hV)
-    exact hS.inf_mem (hx.mem a) (hy.mem (t - a))
+  sorry
 
 /-- Missing: ShaFiniteness `IsBasisLattice.dense_simpleOn`
 (source `Flags/SimpleDensity.lean`, imported by
@@ -4200,8 +4168,8 @@ flag, and estimate its distance to `x` via the
 API (`Levels`/`Supports` for a general `Flags X`, step-flag
 assembly with a distance estimate) is available in this
 file or the seed list, and reconstructing it statically
-without a compiler is not conservative; retained as the
-one genuine gap in this block. -/
+without a compiler is not conservative; retained as a
+genuine gap in this block. -/
 theorem IsBasisLattice.dense_simpleOn (h : IsBasisLattice S)
     (hd : Dense S) : Dense {x : X | SimpleOn S x} := by sorry
 
@@ -4391,11 +4359,12 @@ theorem inCap {x : U.Flag} {a b : ℝ} (hx : InCap a b x) :
 `Via.gap_map_le`, via `Push.gap_pushF_le` in
 `C05/Geom/Push.lean`).  Transplanted proof: integrate the
 cut-level estimate `gap_f` against `integral_gap_cut`.
-Assumes the seed exports the basic flag integral API
-`integral_gap_cut`/`integrable_gap_cut` (same closure as
-`IsFil`/`assemble`/`tailLen` used in `isFil_cutMap` above). -/
+Seed API (confirmed run 51652855767): `integral_gap_cut`
+has the integral on the left,
+`∫ t, gap (cut x t) (cut y t) = gap x y`, so it is rewritten
+backwards; `integrable_gap_cut` as used below. -/
 theorem gap_map_le (x y : U.Flag) : gap (F x) (F y) ≤ c * gap x y := by
-  rw [integral_gap_cut (F x) (F y), integral_gap_cut x y,
+  rw [← integral_gap_cut (F x) (F y), ← integral_gap_cut x y,
     ← MeasureTheory.integral_const_mul]
   refine MeasureTheory.integral_mono (integrable_gap_cut (F x) (F y))
     ((integrable_gap_cut x y).const_mul c) (fun t => ?_)
@@ -4411,7 +4380,7 @@ theorem call_map_le (x y : U.Flag) (t : ℝ) :
     call (F x) (F y) t ≤ c * call x y t := by
   unfold call
   rw [← h.map_shift]
-  exact h.gap_map_le x (shift y t)
+  exact h.gap_map_le y (shift x t)
 
 /-- Push distance estimate (source `Via.dist_map_sq_le`, via
 `Push.dist_pushF_sq_le`).  Transplanted proof: integrate
@@ -4419,26 +4388,32 @@ theorem call_map_le (x y : U.Flag) (t : ℝ) :
 `dist x y ^ 2 = 2 * area x y`,
 `area x y = ∫ t in Ioi 0, call x y t + call y x t`
 (cf. `C04/Join/FlagConeMetric.lean` `area_formula`).
-Assumes the seed exports `area`/`area_bt`/`call`/
-`integrableOn_call`. -/
+Seed API (confirmed run 51652855767): `area_bt` has
+`area` on the left (`2 * area x y = dist x y ^ 2` form, so
+rewritten backwards to introduce `area`, then `area`
+unfolds to the `Ioi 0` call integral, as in source
+`C04/Join/FlagConeMetric.lean` `area_formula`), and
+`integrableOn_call x y : ∀ s, IntegrableOn (call x y)
+(Ioi s) volume`, so the endpoint `0` is supplied before
+`.add`. -/
 theorem dist_map_sq_le (x y : U.Flag) :
     dist (F x) (F y) ^ 2 ≤ c * dist x y ^ 2 := by
   calc dist (F x) (F y) ^ 2
       = 2 * ∫ t in Set.Ioi (0 : ℝ),
           (call (F x) (F y) t + call (F y) (F x) t) := by
-        rw [area_bt, area]
+        rw [← area_bt, area]
     _ ≤ 2 * ∫ t in Set.Ioi (0 : ℝ), c * (call x y t + call y x t) := by
         refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
         refine MeasureTheory.setIntegral_mono_on
-          ((integrableOn_call (F x) (F y)).add
-            (integrableOn_call (F y) (F x)))
-          (((integrableOn_call x y).add
-            (integrableOn_call y x)).const_mul c)
+          ((integrableOn_call (F x) (F y) 0).add
+            (integrableOn_call (F y) (F x) 0))
+          (((integrableOn_call x y 0).add
+            (integrableOn_call y x 0)).const_mul c)
           measurableSet_Ioi (fun t _ => ?_)
         rw [mul_add]
         exact add_le_add (h.call_map_le x y t) (h.call_map_le y x t)
     _ = c * dist x y ^ 2 := by
-        rw [area_bt, area, MeasureTheory.integral_const_mul]
+        rw [← area_bt, area, MeasureTheory.integral_const_mul]
         ring
 
 /-- Push Lipschitz estimate (source `Via.lipschitz_map`). -/
@@ -4482,12 +4457,18 @@ theorem len_map (x : U.Flag) : len (F x) = c * len x := by
     Subtype.ext (h.cut x t)
   unfold tailLen total
   rw [e]
+  -- Beta-reduce the `integral_const_mul` lambda first, so
+  -- `split_ifs` sees (and discharges) the `if t ≤ 0` on both
+  -- sides; without this the `show`s below are not defeq to
+  -- the goal (run 51652855767, merged lines 4486/4490).
+  dsimp only
   split_ifs
   · show len (f (x.atCut t)) - len V =
       c * (len (x.atCut t) - len U)
     rw [h.len_f (x.atCut_le t), htot]
     ring
-  · show len (f (x.atCut t)) = c * len (x.atCut t)
+  · show len (f (x.atCut t)) - 0 = c * (len (x.atCut t) - 0)
+    rw [sub_zero, sub_zero]
     exact h.len_f (x.atCut_le t)
 
 end ViaGrade
@@ -11469,7 +11450,7 @@ ShaFiniteness/Flags/LevelsLaw, not local).  Reconstructed here from
 the AR layer-cake formula `integral_layer_pair`
 (`∫ t, layer (fun V => pair (indic V) y) x t = pair x y`, with
 `layer φ x t = φ (cut x t) - if t ≤ 0 then φ ⊤ else φ ⊥` and
-`pair_ind : pair (indic V) (indic U) = len (V ⊓ U)`): shifting by
+`pair_ind : pair (ind V) (ind U) = len (V ⊓ U)`, with `indic` unfolding to `ind`): shifting by
 `-g.lo` (via `pair_shift_left`) reduces to `g.lo = 0`, where the
 layer integrand is the step function taking the value
 `len (U.val ⊓ x.atCut (g i.succ))` on `Set.Ioc (g i.castSucc)
@@ -11485,17 +11466,20 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
     intro g x h hlo
     rw [← integral_layer_pair]
     have hF : ∀ t : ℝ,
-        layer (fun V => pair (indic V) (indic U)) x t =
-          ∑ i, (Set.Ioc (g i.castSucc) (g i.succ)).indicator
+        layer (fun V => pair (ind V) (indic U)) x t =
+          ∑ i : Fin g.n, (Set.Ioc (g i.castSucc) (g i.succ)).indicator
             (fun _ => len (U.val ⊓ x.atCut (g i.succ))) t := by
       intro t
-      have hlayer : layer (fun V => pair (indic V) (indic U)) x t =
+      have hlayer : layer (fun V => pair (ind V) (indic U)) x t =
           len (U.val ⊓ x.atCut t) - if t ≤ 0 then len U.val else 0 := by
-        simp only [layer, pair_ind, top_inf_eq, bot_inf_eq]
+        -- `indic` unfolds to `ind`, so `pair_ind` applies.
+        simp only [layer, indic, pair_ind, top_inf_eq, bot_inf_eq]
         rw [inf_comm (cut x t) U]
         split_ifs with ht
         · rfl
-        · simp [Sheet.Cut.len_bot]
+        · have hbot : len (⊥ : Set.Iic X.full) = 0 := Sheet.Cut.len_bot
+          rw [hbot, sub_zero, sub_zero]
+          rfl
       rw [hlayer]
       rcases le_or_gt t 0 with ht | ht
       · -- Below the grid the cut is full, cancelling the layer term.
@@ -11506,11 +11490,11 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
         rw [if_pos ht, hfull, inf_eq_left.mpr U.property, sub_self]
         refine (Finset.sum_eq_zero fun i _ => ?_).symm
         refine Set.indicator_of_notMem (fun hmem => ?_) _
-        exact not_lt.mpr ((show (0:ℝ) ≤ g i.castSucc by rw [← hlo]; exact g.lo_le _).trans ht) hmem.1
+        exact not_lt.mpr (ht.trans (show (0:ℝ) ≤ g i.castSucc by rw [← hlo]; exact g.lo_le _)) hmem.1
       rcases le_or_gt t g.hi with ht' | ht'
       · obtain ⟨i, hi1, hi2⟩ := g.exists_Ioc (by rw [hlo]; exact ht) ht'
         rw [if_neg (not_le.mpr ht), sub_zero, h.gap i hi1 hi2]
-        have hsum : (∑ j, (Set.Ioc (g j.castSucc) (g j.succ)).indicator
+        have hsum : (∑ j : Fin g.n, (Set.Ioc (g j.castSucc) (g j.succ)).indicator
               (fun _ => len (U.val ⊓ x.atCut (g j.succ))) t) =
             len (U.val ⊓ x.atCut (g i.succ)) := by
           rw [Finset.sum_eq_single i (fun j _ hji => ?_)
@@ -11522,11 +11506,11 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
             · have hle : g j.succ ≤ g i.castSucc :=
               g.strictMono.monotone (by simp only [Fin.le_iff_val_le_val,
                 Fin.val_succ, Fin.val_castSucc]; omega)
-            exact not_lt.mpr (hle.trans hi1.le) hmem.2
+              exact not_lt.mpr (hle.trans hi1.le) hmem.2
             · have hle : g i.succ ≤ g j.castSucc :=
               g.strictMono.monotone (by simp only [Fin.le_iff_val_le_val,
                 Fin.val_succ, Fin.val_castSucc]; omega)
-            exact not_lt.mpr (hle.trans hmem.1.le) hi2
+              exact not_lt.mpr (hle.trans hmem.1.le) hi2
         rw [hsum]
       · rw [if_neg (not_le.mpr (lt_of_le_of_lt (show (0:ℝ) ≤ g.hi by rw [← hlo]; exact g.lo_le_hi) ht')),
           sub_zero, h.hi ht', inf_bot_eq, Sheet.Cut.len_bot]
@@ -11552,15 +11536,15 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
   have hg'jump : ∀ i : Fin g.n, g'.jump i = g.jump i := fun i => by
     show (g i.succ - g.lo) - (g i.castSucc - g.lo) = g i.succ - g i.castSucc
     ring
-  have hsupp : g'.Supports (shift x (-g.lo)) where
-    cap := by
-      have hc := h.cap.shift (-g.lo)
+  have hg'hi : g'.hi = g.hi - g.lo := rfl
+  have hsupp : g'.Supports (shift x (-g.lo)) := by
+    refine ⟨?_, ?_⟩
+    · have hc := h.cap.shift (-g.lo)
       rw [add_neg_cancel] at hc
       refine ⟨?_, ?_⟩
       · rw [hg'lo]; exact hc.1
-      · exact hc.2
-    eq := by
-      intro s t heq
+      · rw [hg'hi]; exact hc.2
+    · intro s t heq
       rw [Sheet.atCut_shift, Sheet.atCut_shift]
       apply h.eq
       intro i
@@ -11570,7 +11554,8 @@ lemma pair_atCut (h : g.Supports x) (U : Set.Iic X.full) :
       · have h2 := hi.mp (by linarith); linarith
       · have h2 := hi.mpr (by linarith); linarith
   have hshift := key hsupp hg'lo
-  rw [pair_shift_left, len_ind] at hshift
+  have hlenU : len (indic U) = len U.val := len_ind U
+  rw [pair_shift_left, hlenU] at hshift
   have hsum : (∑ i, g'.jump i *
         len (U.val ⊓ (shift x (-g.lo)).atCut (g' i.succ))) =
       ∑ i, g.jump i * len (U.val ⊓ x.atCut (g i.succ)) := by
@@ -11585,7 +11570,8 @@ lemma len_eq (h : g.Supports x) :
     len x = g.lo * rate X.Flag +
       ∑ i : Fin g.n, g.jump i * len (x.atCut (g i.succ)) := by
   have htop := h.pair_atCut (⊤ : Set.Iic X.full)
-  rw [ind_top, pair_anchor, one_mul] at htop
+  have htop_ind : indic (⊤ : Set.Iic X.full) = anchor 1 := ind_top
+  rw [htop_ind, pair_anchor, one_mul] at htop
   have e1 : (⊤ : Set.Iic X.full).val = X.full := rfl
   calc len x = g.lo * len (⊤ : Set.Iic X.full).val +
         ∑ i, g.jump i * len ((⊤ : Set.Iic X.full).val ⊓ x.atCut (g i.succ)) :=
@@ -11676,9 +11662,9 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     · exact Or.inl (Sheet.atCut_antitone x hst)
   -- Extreme values of the finite chain, by length.
   obtain ⟨w, hw, hwmax⟩ := hfin.toFinset.exists_max_image (fun v => len v)
-    ⟨x.atCut 0, Set.Finite.mem_toFinset.mpr ⟨0, rfl⟩⟩
+    ⟨x.atCut 0, (hfin.mem_toFinset).mpr ⟨0, rfl⟩⟩
   obtain ⟨z, hz, hzmin⟩ := hfin.toFinset.exists_min_image (fun v => len v)
-    ⟨x.atCut 0, Set.Finite.mem_toFinset.mpr ⟨0, rfl⟩⟩
+    ⟨x.atCut 0, (hfin.mem_toFinset).mpr ⟨0, rfl⟩⟩
   rw [Set.Finite.mem_toFinset] at hw hz
   have hwtop : ∀ v ∈ Set.range x.atCut, v ≤ w := by
     intro v hv
@@ -11686,7 +11672,7 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     · exact h
     · have hlen : len w = len v :=
         le_antisymm (len_mono h)
-          (hwmax v (Set.Finite.mem_toFinset.mpr hv))
+          (hwmax v ((hfin.mem_toFinset).mpr hv))
       exact (eq_of_len_eq h hlen).ge
   have hzbot' : ∀ v ∈ Set.range x.atCut, z ≤ v := by
     intro v hv
@@ -11694,7 +11680,7 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     · exact h
     · have hlen : len v = len z :=
         le_antisymm (len_mono h)
-          (hzmin v (Set.Finite.mem_toFinset.mpr hv))
+          (hzmin v ((hfin.mem_toFinset).mpr hv))
       exact (eq_of_len_eq h hlen).ge
   obtain ⟨a₀, ha₀⟩ := hw
   obtain ⟨b₀, hb₀⟩ := hz
@@ -11749,7 +11735,7 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     · rw [hlo, hhi]
       exact ⟨anchor_le_iff.mpr (Subtype.ext
           (show x.atCut 0 = X.full by rw [hbot, hdeg])),
-        le_anchor_iff.mpr (Subtype.ext (hbot 0))⟩
+        le_anchor_iff.mpr (fun t _ => Subtype.ext (hbot t))⟩
     · intro s t _
       rw [hbot, hbot]
   have hab : a₀ ≤ b₀ := by
@@ -11790,24 +11776,31 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
           w = x.atCut (sSup {t | x.atCut t = v}) := by
         by_cases hT : (Set.range x.atCut \
             {x.atCut (sSup {t | x.atCut t = v})}).Nonempty
-        · obtain ⟨w₀, hw₀, hw₀min⟩ :=
-            (hfin.diff _).toFinset.exists_min_image
+        · have hfin' : (Set.range x.atCut \
+              {x.atCut (sSup {t | x.atCut t = v})}).Finite := hfin.sdiff
+          obtain ⟨w₀, hw₀, hw₀min⟩ :=
+            hfin'.toFinset.exists_min_image
               (fun w => dist w (x.atCut (sSup {t | x.atCut t = v})))
               (by
                 obtain ⟨w₀, hw₀⟩ := hT
-                exact ⟨w₀, Set.Finite.mem_toFinset.mpr hw₀⟩)
+                exact ⟨w₀, (hfin'.mem_toFinset).mpr hw₀⟩)
           rw [Set.Finite.mem_toFinset] at hw₀
-          refine ⟨dist w₀ _, dist_pos.mpr (fun h => hw₀.2 h), ?_⟩
+          refine ⟨dist w₀ _,
+            dist_pos.mpr (fun h => hw₀.2 (Set.mem_singleton_iff.mpr h)), ?_⟩
           intro w hw hdist
           by_contra hne'
           exact not_lt.mpr
-            (hw₀min w (Set.Finite.mem_toFinset.mpr
+            (hw₀min w ((hfin'.mem_toFinset).mpr
               ⟨hw, by simpa using hne'⟩)) hdist
         · refine ⟨1, one_pos, ?_⟩
           intro w hw _
           by_contra hne'
           exact hT ⟨w, hw, by simpa using hne'⟩
-      have hleft := (isFil_cut x).left (sSup {t | x.atCut t = v})
+      have hleft : Tendsto (cut x)
+          (nhdsWithin (sSup {t | x.atCut t = v})
+            (Set.Iic (sSup {t | x.atCut t = v})))
+          (nhds (cut x (sSup {t | x.atCut t = v}))) :=
+        (isFil_cut x).left (sSup {t | x.atCut t = v})
       rw [Metric.tendsto_nhdsWithin_nhds] at hleft
       obtain ⟨δ, hδpos, hδ⟩ := hleft ε hεpos
       have hev : ∀ t, sSup {t | x.atCut t = v} - δ < t →
@@ -11815,7 +11808,7 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
           x.atCut t = x.atCut (sSup {t | x.atCut t = v}) := by
         intro t ht1 ht2
         refine hε _ ⟨t, rfl⟩ ?_
-        have hdist := hδ ht2 (by
+        have hdist := hδ ht2.le (by
           rw [Real.dist_eq, abs_of_neg (by linarith : t -
             sSup {t | x.atCut t = v} < 0)]
           linarith)
@@ -11859,8 +11852,10 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
     le_antisymm (hSsub (hmem _)).2 (hj ▸ g.le_hi j)
   refine ⟨g, ⟨?_, ?_⟩⟩
   · rw [hlo, hhi]
-    exact ⟨anchor_le_iff.mpr (Subtype.ext ha₀full),
-      le_anchor_iff.mpr (Subtype.ext hb₀bot)⟩
+    refine ⟨anchor_le_iff.mpr (Subtype.ext ha₀full),
+      le_anchor_iff.mpr (fun t ht => Subtype.ext ?_)⟩
+    show x.atCut t = ⊥
+    rw [hright_const t ht.le, hzbot]
   · -- A threshold separates any two points with different cuts.
     have key : ∀ {s t : ℝ}, s ≤ t →
         (∀ i, s ≤ g i ↔ t ≤ g i) → x.atCut s = x.atCut t := by
@@ -11890,7 +11885,7 @@ lemma ShaFiniteness.Simple.levels {W : Coh} [W.Metric] {X : W.G.Ob} {x : X.Flag}
         refine hle.lt_of_ne (fun he => hEq ?_)
         rw [← hτeq, he]
       have heqi := heq i
-      rw [← hi] at heqi
+      rw [hi] at heqi
       exact absurd (heqi.mp hsτ) (not_le.mpr hτt)
     intro s t heq
     rcases le_total s t with hst | hst
@@ -12835,12 +12830,12 @@ injectivity of that map, i.e. to source `SLaw.call_ext`
 Proved here directly: the left secant of `call` at `t` tends to
 `a.μ.real (Ici t)` (elementary secant bounds plus dominated
 convergence for the upper tail), so `call` determines every
-`a.μ (Ici t)`, hence `a.μ` by `Measure.ext_of_forall_mem_Ici`, hence
+`a.μ (Ici t)`, hence `a.μ` by `Measure.ext_of_Ici`, hence
 `a`.  This also supplies the `call_ext` half of
 `PortLawAux.LawFactsAux`; `exists_law` remains missing (see the
 `FullOn.call/mass/moment` gap below). -/
 
-/-- Dominated convergence for real masses of sets converging
+/- Dominated convergence for real masses of sets converging
 pointwise (source `Slope/LawTail.lean`, `real_tendsto`). -/
 open MeasureTheory in
 private lemma slaw_real_tendsto (a : SLaw) {ι : Type*} {S : ι → Set ℝ}
@@ -12865,7 +12860,7 @@ private lemma slaw_real_tendsto (a : SLaw) {ι : Type*} {S : ι → Set ℝ}
     rw [Set.indicator_apply]
     split <;> simp
 
-/-- Left secant of the call transform (source
+/- Left secant of the call transform (source
 `Slope/LawTail.lean`, `call_secant_left`, there via AR
 `Strike.slope_left`; here by squeezing between the two tail masses,
 which needs only the elementary secant bounds). -/
@@ -12899,13 +12894,14 @@ private lemma slaw_call_secant_left (a : SLaw) (t : ℝ) :
           (max (x - s) 0 - max (x - t) 0) / (t - s) ≤
             (Set.Ioi s).indicator (fun _ ↦ (1 : ℝ)) x := by
       intro x
-      rcases le_or_lt x s with hx | hx
+      by_cases hx : x ≤ s
       · have e1 : max (x - s) 0 = 0 := max_eq_right (sub_nonpos.mpr hx)
         have e2 : max (x - t) 0 = 0 :=
           max_eq_right (sub_nonpos.mpr (hx.trans hs.le))
         rw [e1, e2]
         simp [Set.indicator_apply, hx.not_gt, (hx.trans_lt hs).not_ge]
-      · rcases lt_or_ge x t with hxt | hxt
+      · have hx : s < x := lt_of_not_ge hx
+        rcases lt_or_ge x t with hxt | hxt
         · have e1 : max (x - s) 0 = x - s :=
             max_eq_left (sub_nonneg.mpr hx.le)
           have e2 : max (x - t) 0 = 0 := max_eq_right (sub_nonpos.mpr hxt.le)
@@ -12955,7 +12951,7 @@ private lemma slaw_call_ext {a b : SLaw} (h : ∀ t, a.call t = b.call t) :
     tendsto_nhds_unique (slaw_call_secant_left a t)
       (by simpa only [← h] using slaw_call_secant_left b t)
   have hμ : a.μ = b.μ := by
-    apply MeasureTheory.Measure.ext_of_forall_mem_Ici
+    apply MeasureTheory.Measure.ext_of_Ici
     intro t
     have hreal := congrArg ENNReal.ofReal (hIci t)
     simp only [MeasureTheory.Measure.real,
@@ -13022,14 +13018,14 @@ are already used below) plus `Deg.deg_tilt` from the seed.
 as the source consumes `Slope.lean`; it is therefore only as good as
 those three `sorry`s. -/
 
-private lemma continuous_pair_apply_aux {L X : Type*} [TopologicalSpace L]
-    [MetricSpace X] [Zero X] {f g : L → X} (hf : Continuous f)
+private lemma continuous_pair_apply_aux {C : Sheet} {U : C.Cut}
+    {L : Type*} [TopologicalSpace L] {f g : L → U.Flag} (hf : Continuous f)
     (hg : Continuous g) : Continuous (fun u ↦ pair (f u) (g u)) :=
-  continuous_pair.comp (hf.prodMk hg)
+  Conjectures.Bsd.SeedC03.HeckeWeil.AR.continuous_pair.comp (hf.prodMk hg)
 
 private lemma size_indic_bound_aux {C : Sheet} [C.Length] [C.Complete]
     {U X : C.Cut} : size (indic (U.bound X)) ≤ Real.sqrt (len U) := by
-  have e : size (indic (U.bound X)) = Real.sqrt (len (U.bound X)) := by
+  have e : size (indic (U.bound X)) = Real.sqrt (len (U.bound X).val) := by
     rw [← size_sq_ind, Real.sqrt_sq (size_nonneg _)]
   rw [e]
   exact Real.sqrt_le_sqrt (len_mono (U.bound X).2)
@@ -13070,7 +13066,8 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.tilt {C : Sheet} [C.Length]
           deg_bot := by
             rw [deg_tilt_of_le_aux D x bot_le, h.deg_bot]
             change 0 + ∑ i, pair (x i) (indic (⊥ : Set.Iic U)) = 0
-            simp [ind_bot, pair_zero_right]
+            rw [show indic (⊥ : Set.Iic U) = 0 from ind_bot]
+            simp [pair_zero_right]
           supermod {X Y} hx hy := by
             let p : Set.Iic U := ⟨X, h.le hx⟩
             let q : Set.Iic U := ⟨Y, h.le hy⟩
@@ -13085,7 +13082,9 @@ theorem Conjectures.Bsd.SeedC03.Deg.FullOn.tilt {C : Sheet} [C.Length]
               (Finset.sum_le_sum fun i _ ↦ ?_)
             change pair (x i) (indic p) + pair (x i) (indic q) ≤
               pair (x i) (indic (p ⊓ q)) + pair (x i) (indic (p ⊔ q))
-            simp only [ind_inf, ind_sup, pair_comm (x i)]
+            simp only [show indic (p ⊓ q) = indic p ⊓ indic q from ind_inf ..,
+              show indic (p ⊔ q) = indic p ⊔ indic q from ind_sup ..,
+              Conjectures.Bsd.SeedC03.HeckeWeil.AR.pair_comm (x i)]
             exact pair_supermod .. }
       closed := by
         have hbound : Continuous U.bound := by
