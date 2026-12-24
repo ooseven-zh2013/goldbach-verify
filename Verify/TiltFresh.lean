@@ -4052,35 +4052,43 @@ used e.g. in `C03/Slope/RFlag.lean:18`); here specialised to
 `Set.Iic U` is definitionally the ambient `⊓` of the values.
 CONFIRMED MISSING (probe, all namespaces): the seed does not
 export `inf_le_cut_cadd`, `Simple.rec_cut_cadd`,
-`le_cut_cadd_iff`, `cut_cadd_le`, or `iInf_le_cut_cadd`.
-Chord route (new probe): `cadd` is *defined* as
-`dil 2 (halfChord x y)` with
-`halfChord x y = chord x y ⟨1/2, _⟩`
-(`Transcendence.Schanuel.CAT.Space`), and `cut_dil` exists:
-`cut (dil a x) t = cut x (t / a)` for `0 < a`.  Hence this
-lower bound is exactly the half-chord lower bound at
-`(s + t) / 2`, transported by `atCut_dil` above.
-TO PROBE (the one unconfirmed name used below, in whichever
-namespace `halfChord` lives; source `Flags/Convex.lean` is
-not in the local `bsd-src`, and no `cut (chord ..)` /
-`cut (halfChord ..)` usage occurs there):
-`inf_le_cut_halfChord (x y) (s t : ℝ) :
-  cut x s ⊓ cut y t ≤ cut (halfChord x y) ((s + t) / 2)`.
-Alternatives to probe if that name/shape is absent:
-`le_cut_halfChord`, `cut_halfChord`, `inf_le_cut_chord`
-(shape `cut x s ⊓ cut y t ≤
-cut (chord x y θ) ((1 - θ) * s + θ * t)`), `le_cut_chord`,
-`cut_chord`, `halfChord_eq`, `cadd_eq`
-(`cadd x y = dil 2 (halfChord x y)`; the `show` below
-instead unfolds the definition of `cadd` directly).
-Also probe the namespace of `cadd`/`halfChord` themselves
-(`ShaFiniteness.cadd` vs `HeckeWeil.AR.cadd`). -/
+`le_cut_cadd_iff`, `cut_cadd_le`, or `iInf_le_cut_cadd`, and
+the chord names `inf_le_cut_halfChord` / `cut_halfChord_le`
+(and variants) do not exist either, although
+`cadd = dil 2 (halfChord x y)`, `halfChord x y = chord x y
+halfTime`, `cut_dil`, `dist_chord_le` / `dist_halfChord_le`
+do.  The CAT `Space` API only gives the segment distance
+inequality, which does not by itself give a cut inequality.
+
+What is proved below (generic `ShaFiniteness` block) is the
+capped case: if `anchor a ≤ x`, `anchor a ≤ y` and `a < s`,
+`a < t`, the spikes `shift (dil (s - a) (ind U)) a` and
+`shift (dil (t - a) (ind U)) a` for
+`U = cut x s ⊓ cut y t` lie below `x` resp. `y` (cut-wise, via
+`cut_shift` / `cut_dil` / `cut_ind` and antitonicity of
+`cut`), their `cadd` is `shift (dil (s + t - 2a) (ind U)) (2a)`
+by `cadd_shift` + `dil_add`, and its cut at `s + t` is `U`;
+`cadd_mono` + `cut_mono` finish.  Simple flags are capped
+(`Simple.levels`, `Levels.Supports.cap`), so the lower bound
+needed for `SimpleOn.cadd` is proved there.
+
+For arbitrary `x y : U.Flag` there is no anchor lower bound
+(e.g. Gaussian-type flags), and the spike has a finite bottom
+`a` off `U`, so the capped argument only gives
+`U ≤ cut (cadd (x ⊔ anchor a) (y ⊔ anchor a)) (s + t)` for
+`a < min s t`.  Passing `a → -∞` needs a limit argument not
+currently available statically: `gap (anchor a) x → 0`
+(dominated convergence against `integral_gap_cut`), then
+`gap (cut (cadd (x ⊔ anchor a) (y ⊔ anchor a)) (s + t))
+(cut (cadd x y) (s + t)) → 0` via averaging
+`integral_gap_cut` over `[s + t - δ, s + t]` plus left
+continuity of `cut` (`isFil_cut.left`, `continuous_len`), or
+else the seen/score representation (`exists_maxFlat_pair`,
+`seen_cut`, `ae_cadd`, as in `C15/SumCut.lean`), which needs
+`CutTheory` / `ScoreTheory` instances not exported for
+`U.Flag` here.  Retained as `sorry` pending one of those. -/
 theorem inf_le_cut_cadd {x y : U.Flag} (s t : ℝ) :
-    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) := by
-  have h := inf_le_cut_halfChord x y s t
-  show x.atCut s ⊓ y.atCut t ≤ (dil 2 (halfChord x y)).atCut (s + t)
-  rw [atCut_dil (by norm_num : (0 : ℝ) < 2)]
-  exact h
+    x.atCut s ⊓ y.atCut t ≤ (cadd x y).atCut (s + t) := by sorry
 
 end Conjectures.Bsd.SeedC03.Sheet
 
@@ -4140,47 +4148,139 @@ structure IsBasisLattice (S : Set (Obj X)) : Prop
   bot_mem : ⊥ ∈ S
   top_mem : ⊤ ∈ S
 
-/-- Generic lower cut bound for `cadd`, via the chord route:
-`cadd` is defined as `dil 2 (halfChord x y)` (probe) and
-`cut_dil` exists (`cut (dil a x) t = cut x (t / a)`, `0 < a`),
-so this is the half-chord lower bound at `(s + t) / 2`.
-TO PROBE (one unconfirmed name, cf. `Sheet.inf_le_cut_cadd`
-above): `inf_le_cut_halfChord (x y) (s t : ℝ) :
-cut x s ⊓ cut y t ≤ cut (halfChord x y) ((s + t) / 2)`;
-alternatives `le_cut_halfChord`, `cut_halfChord`,
-`inf_le_cut_chord`, `halfChord_eq`, `cadd_eq`. -/
-private theorem inf_le_cut_cadd_aux (x y : X) (s t : ℝ) :
-    cut x s ⊓ cut y t ≤ cut (cadd x y) (s + t) := by
-  have h := inf_le_cut_halfChord x y s t
-  show cut x s ⊓ cut y t ≤ cut (dil 2 (halfChord x y)) (s + t)
-  rw [cut_dil (by norm_num : (0 : ℝ) < 2)]
-  exact h
+/-- Spike below a capped flag: the flag with value `s` on `U`
+and `a` off `U`, i.e. `shift (dil (s - a) (ind U)) a`, lies
+below `z` provided `anchor a ≤ z` and `U ≤ cut z s`.
+Cut-wise: at `u ≤ a` the spike cut is `⊤ ≤ cut z a ≤ cut z u`;
+at `a < u ≤ s` it is `U ≤ cut z s ≤ cut z u`; at `u > s` it
+is `⊥`. -/
+private theorem shift_dil_ind_le_aux {z : X} {U : Obj X} {a s : ℝ}
+    (ha : a < s) (haz : anchor a ≤ z) (hU : U ≤ cut z s) :
+    shift (dil (s - a) (ind U)) a ≤ z := by
+  have hpos : (0 : ℝ) < s - a := sub_pos.mpr ha
+  have htop : (⊤ : Obj X) ≤ cut z a := by
+    simpa [cut_anchor] using cut_mono haz a
+  rw [le_iff_cut]
+  intro u
+  rw [cut_shift, cut_dil hpos, cut_ind]
+  split_ifs with h1 h2
+  · have hu : u ≤ a := by
+      by_contra h
+      push_neg at h
+      have hpos' : (0 : ℝ) < (u - a) / (s - a) :=
+        div_pos (sub_pos.mpr h) hpos
+      linarith
+    exact htop.trans ((isFil_cut z).anti hu)
+  · have hu : u ≤ s := by
+      by_contra h
+      push_neg at h
+      have hgt : (1 : ℝ) < (u - a) / (s - a) :=
+        (one_lt_div hpos).mpr (by linarith)
+      linarith
+    exact hU.trans ((isFil_cut z).anti hu)
+  · exact bot_le
 
-/-- Generic upper cut bound for `cadd` (source shape
-`cut_cadd_le`, confirmed missing in the seed), via the chord
-route as above: for `s < t`,
-`cut (cadd x y) t = cut (halfChord x y) (t / 2)`, bounded by
-the sup-convolution at `s / 2`.
-TO PROBE (one unconfirmed name): `cut_halfChord_le (x y)
-{h : s < t} : cut (halfChord x y) t ≤
-⨆ a, cut x a ⊓ cut y (2 * s - a)` (explicit `s t` binders
-also fine, adjust the application); alternatives
-`cut_chord_le`, `cut_halfChord`, `le_cut_halfChord_iff`. -/
+/-- The spike `shift (dil (s - a) (ind U)) a` has cut `U` at
+`s` (for `a < s`). -/
+private theorem cut_shift_dil_ind_aux {U : Obj X} {a s : ℝ}
+    (ha : a < s) :
+    cut (shift (dil (s - a) (ind U)) a) s = U := by
+  have hpos : (0 : ℝ) < s - a := sub_pos.mpr ha
+  rw [cut_shift, cut_dil hpos,
+    div_self (sub_ne_zero.mpr (ne_of_gt ha)), cut_ind,
+    if_neg (by norm_num), if_pos le_rfl]
+
+/-- Lower cut bound for `cadd` for simple (hence capped)
+flags, by the spike argument: with a common anchor lower
+bound `a < s`, `a < t` and `U = cut x s ⊓ cut y t`, the two
+spikes below `x` resp. `y` have `cadd`
+`shift (dil (s + t - 2a) (ind U)) (2a)` (by `cadd_shift` and
+`dil_add`), whose cut at `s + t` is `U`; conclude by
+`cadd_mono` and `cut_mono`.  The cap comes from
+`Simple.levels` / `Levels.Supports.cap` (source usage e.g.
+`C03/Slope/FlagMod.lean`, `C05/Geom/ChainFlag.lean`).  The
+arbitrary-flag form is the `sorry`d `Sheet.inf_le_cut_cadd`
+above; see the limit/representation obstruction there. -/
+private theorem inf_le_cut_cadd_aux (hx : Simple x) (hy : Simple y)
+    (s t : ℝ) :
+    cut x s ⊓ cut y t ≤ cut (cadd x y) (s + t) := by
+  obtain ⟨gx, hgx⟩ := hx.levels
+  obtain ⟨gy, hgy⟩ := hy.levels
+  set a : ℝ := min (min gx.lo gy.lo) (min (s - 1) (t - 1)) with ha_def
+  have hax : anchor a ≤ x :=
+    (anchor_mono (le_trans (min_le_left _ _) (min_le_left _ _))).trans
+      hgx.cap.1
+  have hay : anchor a ≤ y :=
+    (anchor_mono (le_trans (min_le_left _ _) (min_le_right _ _))).trans
+      hgy.cap.1
+  have has : a < s := by
+    have h : a ≤ s - 1 :=
+      le_trans (min_le_right _ _) (min_le_left _ _)
+    linarith
+  have hat : a < t := by
+    have h : a ≤ t - 1 :=
+      le_trans (min_le_right _ _) (min_le_right _ _)
+    linarith
+  set U : Obj X := cut x s ⊓ cut y t with hU
+  have hx' : shift (dil (s - a) (ind U)) a ≤ x :=
+    shift_dil_ind_le_aux has hax inf_le_left
+  have hy' : shift (dil (t - a) (ind U)) a ≤ y :=
+    shift_dil_ind_le_aux hat hay inf_le_right
+  have hle := cut_mono (cadd_mono hx' hy') (s + t)
+  have heq : cadd (shift (dil (s - a) (ind U)) a)
+        (shift (dil (t - a) (ind U)) a) =
+      shift (dil ((s + t) - 2 * a) (ind U)) (2 * a) := by
+    rw [cadd_shift,
+      ← dil_add (sub_nonneg.mpr has.le) (sub_nonneg.mpr hat.le) (ind U),
+      show (s - a) + (t - a) = (s + t) - 2 * a by ring,
+      show a + a = 2 * a by ring]
+  rw [heq, cut_shift_dil_ind_aux (show 2 * a < s + t by linarith)] at hle
+  exact hle
+
+/-- Upper cut bound for `cadd` (source shape `cut_cadd_le`,
+confirmed missing in the seed; the chord name
+`cut_halfChord_le` also does not exist): for `s < t`,
+`cut (cadd x y) t ≤ ⨆ a, cut x a ⊓ cut y (s - a)`.
+
+Retained as `sorry`: this is the genuinely hard direction.
+The dual bound `cut (cadd x y) t ≤ cut x a ⊔ cut y (t - a)`
+for every `a` (which would follow from the lower bound for
+negated flags) does not imply it in the modular lattice
+`Obj X`: combining the grid bounds
+`W ⊓ cut x tᵢ ≤ V ⊔ cut x tᵢ₊₁` (modular law, mesh `< t - s`)
+into `W ≤ V` is exactly distributivity of `⊓` over `⊔`,
+false for submodule-type lattices (diagonal-line example),
+so a proof must use the flag structure beyond lattice +
+`len`: either the seen/score representation
+(`exists_maxFlat_pair`, `seen_cut`, `ae_cadd`; needs
+`CutTheory` / `ScoreTheory`, cf. `C15/SumCut.lean`, where the
+dual `le_cut_cadd_iff` is proved that way), or an integral
+argument: with `V u = ⨆ a, cut x a ⊓ cut y (u - a) ≤
+cut (cadd x y) u` (lower bound, termwise), show
+`∫ u in Icc s ((s + t) / 2), len (V u)` is within `ε` of
+`∫ u in Icc s ((s + t) / 2), len (cut (cadd x y) u)` via the
+grid-piece lower bound
+`len (V u) ≥ ∑ i, (len (cut x tᵢ ⊓ cut y (u - tᵢ)) -
+len (cut x tᵢ₊₁ ⊓ cut y (u - tᵢ)))` (induction using
+`len (A ⊔ B) = len A + len B - len (A ⊓ B)` from
+`gap_eq` / `gap_eq_sup`) integrated against
+`integral_gap_cut` / `pair_ind`, whence some
+`u ∈ [s, t)` has `gap (cut (cadd x y) t) (V u)` small and
+`V u ≤ V s`.  Neither route is formalisable statically
+without a compiler at acceptable risk.  The squeeze proof
+below is retained verbatim and uses this lemma only through
+`hle_supFn`. -/
 private theorem cut_cadd_le_aux (x y : X) {s t : ℝ} (hst : s < t) :
-    cut (cadd x y) t ≤ ⨆ a, cut x a ⊓ cut y (s - a) := by
-  have h := cut_halfChord_le x y (show s / 2 < t / 2 by linarith)
-  show cut (dil 2 (halfChord x y)) t ≤ ⨆ a, cut x a ⊓ cut y (s - a)
-  rw [cut_dil (by norm_num : (0 : ℝ) < 2)]
-  refine h.trans (iSup_le fun a => ?_)
-  refine le_iSup_of_le a ?_
-  exact inf_le_inf le_rfl (le_of_eq (congrArg (cut y) (by ring)))
+    cut (cadd x y) t ≤ ⨆ a, cut x a ⊓ cut y (s - a) := by sorry
 
 /-- Source: ShaFiniteness `SimpleOn.cadd` (used in
 `C03/Slope/RFlag.lean:71`).  The source proof goes through
-`Simple.rec_cut_cadd`, confirmed missing in the seed (as are
-the generic `inf_le_cut_cadd` / `cut_cadd_le`; both are
-reconstructed above via `cadd = dil 2 (halfChord x y)` +
-`cut_dil`, modulo the two half-chord cut bounds to probe).
+`Simple.rec_cut_cadd`, confirmed missing in the seed.  The
+lower cut bound is reconstructed above for simple flags by
+the capped spike argument (`inf_le_cut_cadd_aux`); the upper
+cut bound `cut_cadd_le_aux` is retained as `sorry` (see the
+obstruction recorded there), so this lemma currently depends
+on that one `sorry`.
 Squeeze proof: let `T = {cut x a ⊓ cut y b}`, finite by
 simplicity, every element in `S` by `infClosed`, and
 `supFn s = sSup (range fun a => cut x a ⊓ cut y (s - a))`.
@@ -4227,16 +4327,44 @@ private theorem simpleOn_cadd_aux (hx : SimpleOn S x) (hy : SimpleOn S y)
     exact ⟨a, s - a, rfl⟩
   have hsupFnS : ∀ s, supFn s ∈ S := by
     intro s
-    refine hS.supClosed.sSup_mem (hTfin.subset ?_) ⟨_, 0, rfl⟩ ?_
-    · rintro w ⟨a, rfl⟩
-      exact ⟨a, s - a, rfl⟩
-    · rintro w ⟨a, rfl⟩
+    -- `SupClosed.sSup_mem` needs `⊥ ∈ S`, which `IsSublattice`
+    -- does not give; adjoin `⊥` and use nonemptiness of the
+    -- range to rule out the adjoined case.
+    have hfin : (Set.range fun a => cut x a ⊓ cut y (s - a)).Finite :=
+      hTfin.subset (by
+        rintro w ⟨a, rfl⟩
+        exact ⟨a, s - a, rfl⟩)
+    have hsub : (Set.range fun a => cut x a ⊓ cut y (s - a)) ⊆ S := by
+      rintro w ⟨a, rfl⟩
       exact hTS _ ⟨a, s - a, rfl⟩
+    have hsupClosed : SupClosed (insert ⊥ S) := by
+      intro A hA B hB
+      rw [Set.mem_insert_iff] at hA hB ⊢
+      rcases hA with rfl | hA <;> rcases hB with rfl | hB
+      · exact Or.inl (by simp)
+      · exact Or.inr (by simpa using hB)
+      · exact Or.inr (by simpa using hA)
+      · exact Or.inr (hS.sup_mem hA hB)
+    have hmem := hsupClosed.sSup_mem hfin (Set.mem_insert ⊥ S)
+      (fun w hw => Or.inr (hsub hw))
+    rw [Set.mem_insert_iff] at hmem
+    rcases hmem with h | h
+    · have hwS : cut x 0 ⊓ cut y (s - 0) ∈ S := hsub ⟨0, rfl⟩
+      have hwle : cut x 0 ⊓ cut y (s - 0) ≤
+          sSup (Set.range fun a => cut x a ⊓ cut y (s - a)) :=
+        le_sSup ⟨0, rfl⟩
+      rw [h] at hwle
+      have hbotS : (⊥ : Obj X) ∈ S := by
+        rw [← bot_unique hwle]
+        exact hwS
+      rw [show supFn s = ⊥ from h]
+      exact hbotS
+    · exact h
   have hsupFn_le : ∀ s, supFn s ≤ cut (cadd x y) s := by
     intro s
     refine sSup_le ?_
     rintro w ⟨a, rfl⟩
-    have h := inf_le_cut_cadd_aux x y a (s - a)
+    have h := inf_le_cut_cadd_aux hx.simple hy.simple a (s - a)
     simpa using h
   have hle_supFn : ∀ {s t : ℝ}, s < t → cut (cadd x y) t ≤ supFn s := by
     intro s t hst
@@ -4254,14 +4382,20 @@ private theorem simpleOn_cadd_aux (hx : SimpleOn S x) (hy : SimpleOn S y)
         (hLfin.image fun l => l - a).subset
           (by rintro d ⟨l, hl, -, rfl⟩; exact ⟨l, hl, rfl⟩)
       by_cases hne : D.Nonempty
-      · refine ⟨sInf D, ?_, ?_⟩
-        · obtain ⟨l, -, halt, hd⟩ := hDfin.csInf_mem hne
-          rw [hd]
-          linarith
-        · intro l hl halt
-          have hle : sInf D ≤ l - a :=
-            csInf_le hDfin.bddBelow ⟨l, hl, halt, rfl⟩
-          linarith
+      · -- Minimum of the finite set `D` via its `Finset`
+        -- (`Set.Finite.csInf_mem` does not exist under that
+        -- name; `hDfin` has head type `Finite ↑D`).
+        obtain ⟨d0, hd0⟩ := hne
+        obtain ⟨m, hmD, hmmin⟩ := Finset.exists_min_image
+          hDfin.toFinset id
+          ⟨d0, by rwa [Set.Finite.mem_toFinset]⟩
+        rw [Set.Finite.mem_toFinset] at hmD
+        obtain ⟨l, -, halt, hd⟩ := hmD
+        refine ⟨m, by rw [hd]; linarith, fun l' hl' halt' => ?_⟩
+        have hmem : l' - a ∈ D := ⟨l', hl', halt', rfl⟩
+        have hle := hmmin (l' - a) (by rwa [Set.Finite.mem_toFinset])
+        simp only [id] at hle
+        linarith
       · refine ⟨1, one_pos, fun l hl halt => ?_⟩
         exact absurd ⟨l - a, l, hl, halt, rfl⟩ hne
     obtain ⟨ε, hε, hε'⟩ := hgap
@@ -13263,8 +13397,10 @@ private lemma slawPhi_antitone {C : ℝ → ℝ} (hconv : ConvexOn ℝ Set.univ 
 private lemma slawPhi_nonneg {C : ℝ → ℝ} (hanti : Antitone C)
     {m : ℝ} (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) (t : ℝ) :
     0 ≤ slawPhi C t := by
-  refine (div_nonneg (sub_nonneg.mpr (hanti (by linarith : t ≤ t + 1)))
-    (by linarith)).trans ?_
+  have hnn : 0 ≤ (C t - C (t + 1)) / ((t + 1) - t) :=
+    div_nonneg (sub_nonneg.mpr (hanti (by linarith : t ≤ t + 1)))
+      (by linarith)
+  refine hnn.trans ?_
   have := le_slawPhi (hm t) (show t < t + 1 by linarith)
   simpa using this
 
@@ -13274,7 +13410,7 @@ private lemma slawPhi_tendsto_Ici {C : ℝ → ℝ} (hconv : ConvexOn ℝ Set.un
     (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) (t : ℝ) :
     Tendsto (slawPhi C) (𝓝[Set.Ici t] t) (𝓝 (slawPhi C t)) := by
   refine tendsto_order.mpr ⟨fun a' ha' => ?_, fun a' ha' => ?_⟩
-  · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_csSup_lt
+  · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_lt_csSup
       ⟨_, t + 1, by simp only [Set.mem_Ioi]; linarith, rfl⟩ ha'
     have hu' : t < u := Set.mem_Ioi.mp hu
     have hcont : Tendsto (fun s => (C s - C u) / (u - s)) (𝓝 t)
@@ -13297,11 +13433,11 @@ private lemma slaw_hasDerivWithinAt_C {C : ℝ → ℝ}
     (hconv : ConvexOn ℝ Set.univ C) {m : ℝ}
     (hm : ∀ t u, t < u → (C t - C u) / (u - t) ≤ m) (t : ℝ) :
     HasDerivWithinAt C (-slawPhi C t) (Set.Ioi t) t := by
-  rw [hasDerivWithinAt_iff_tendsto_slope]
+  rw [hasDerivWithinAt_iff_tendsto_slope' (by simp : t ∉ Set.Ioi t)]
   have hsec : Tendsto (fun s => (C t - C s) / (s - t)) (𝓝[Set.Ioi t] t)
       (𝓝 (slawPhi C t)) := by
     refine tendsto_order.mpr ⟨fun a' ha' => ?_, fun a' ha' => ?_⟩
-    · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_csSup_lt
+    · obtain ⟨_, ⟨u, hu, rfl⟩, hsec⟩ := exists_lt_of_lt_csSup
         ⟨_, t + 1, by simp only [Set.mem_Ioi]; linarith, rfl⟩ ha'
       have hu' : t < u := Set.mem_Ioi.mp hu
       filter_upwards [self_mem_nhdsWithin,
@@ -13345,8 +13481,8 @@ private lemma slaw_le_of_right_deriv_nonneg {f g : ℝ → ℝ} (hf : Continuous
   set c := sSup S with hcdef
   have hc_le : c ≤ b := csSup_le hSne fun _ hx => hx.1.2
   have hFc_ge : F a ≤ F c :=
-    closure_minimal (fun _ hx => hx.2)
-      (isClosed_le continuous_const hFcont) (Real.sSup_mem_closure hSne hSbdd)
+    closure_minimal (s := S) (t := {x | F a ≤ F x}) (fun _ hx => hx.2)
+      (isClosed_le continuous_const hFcont) (csSup_mem_closure hSne hSbdd)
   have hc_lt_b : c < b := by
     rcases eq_or_lt_of_le hc_le with h | h
     · exfalso; rw [← h] at hεlt; exact not_lt.mpr hFc_ge hεlt
@@ -13383,17 +13519,17 @@ private lemma slaw_eq_of_right_deriv_zero {D : ℝ → ℝ} (hD : Continuous D)
   rcases le_total a b with hab | hab
   · refine le_antisymm (slaw_le_of_right_deriv_nonneg hD (fun _ => le_rfl) hd hab) ?_
     have hneg : ∀ t, HasDerivWithinAt (fun x => -D x) 0 (Set.Ioi t) t := by
-      intro t; simpa using (hd t).neg
+      intro t; simpa only [Pi.neg_apply, neg_zero] using (hd t).neg
     have := slaw_le_of_right_deriv_nonneg (hD.neg) (fun _ => le_rfl) hneg hab
     simpa using this
   · have hneg : ∀ t, HasDerivWithinAt (fun x => -D x) 0 (Set.Ioi t) t := by
-      intro t; simpa using (hd t).neg
+      intro t; simpa only [Pi.neg_apply, neg_zero] using (hd t).neg
     refine le_antisymm ?_ (slaw_le_of_right_deriv_nonneg hD (fun _ => le_rfl) hd hab)
     have := slaw_le_of_right_deriv_nonneg (hD.neg) (fun _ => le_rfl) hneg hab
     simpa using this
 
 open MeasureTheory in
-private lemma slaw_lintegral_call (μ : Measure ℝ) (t : ℝ) :
+private lemma slaw_lintegral_call (μ : Measure ℝ) [SFinite μ] (t : ℝ) :
     ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂μ =
       ∫⁻ s in Set.Ioi t, μ (Set.Ioi s) := by
   have h1 : ∀ x, ENNReal.ofReal (max (x - t) 0) =
@@ -13401,30 +13537,32 @@ private lemma slaw_lintegral_call (μ : Measure ℝ) (t : ℝ) :
     intro x
     rw [lintegral_indicator_one measurableSet_Iio,
       Measure.restrict_apply measurableSet_Iio]
-    have e : Set.Ioi t ∩ Set.Iio x = Set.Ioo t x := by
+    have e : Set.Iio x ∩ Set.Ioi t = Set.Ioo t x := by
       ext y; simp [Set.mem_Ioo, and_comm]
     rw [e, Real.volume_Ioo, ENNReal.ofReal_max, ENNReal.ofReal_zero,
       max_eq_left (zero_le _)]
   calc ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂μ
       = ∫⁻ x, ∫⁻ s in Set.Ioi t, (Set.Iio x).indicator 1 s ∂μ :=
-        lintegral_congr fun x => h1 x
+        lintegral_congr (μ := μ) fun x => h1 x
     _ = ∫⁻ s in Set.Ioi t, ∫⁻ x, (Set.Iio x).indicator 1 s ∂μ := by
-        apply lintegral_lintegral_swap
+        refine lintegral_lintegral_swap (μ := μ)
+          (ν := volume.restrict (Set.Ioi t))
+          (f := fun x s => (Set.Iio x).indicator 1 s) ?_
         have e : Function.uncurry (fun x s => (Set.Iio x).indicator 1 s) =
             {p : ℝ × ℝ | p.2 < p.1}.indicator 1 := by
           funext ⟨x, s⟩; simp [Set.indicator_apply]
         rw [e]
-        exact measurable_one.indicator
-          (measurableSet_lt measurable_snd measurable_fst)
+        exact (measurable_one.indicator
+          (measurableSet_lt measurable_snd measurable_fst)).aemeasurable
     _ = ∫⁻ s in Set.Ioi t, μ (Set.Ioi s) := by
         apply lintegral_congr; intro s
         have e : (fun x => (Set.Iio x).indicator 1 s) =
             (Set.Ioi s).indicator 1 := by
           funext x; simp [Set.indicator_apply]
-        rw [e, lintegral_indicator_one measurableSet_Ioi]
+        rw [e]; exact lintegral_indicator_one measurableSet_Ioi
 
 open MeasureTheory in
-private lemma slaw_lintegral_put (μ : Measure ℝ) (t : ℝ) :
+private lemma slaw_lintegral_put (μ : Measure ℝ) [SFinite μ] (t : ℝ) :
     ∫⁻ x, ENNReal.ofReal (max (t - x) 0) ∂μ =
       ∫⁻ s in Set.Iio t, μ (Set.Iio s) := by
   have h1 : ∀ x, ENNReal.ofReal (max (t - x) 0) =
@@ -13432,27 +13570,29 @@ private lemma slaw_lintegral_put (μ : Measure ℝ) (t : ℝ) :
     intro x
     rw [lintegral_indicator_one measurableSet_Ioi,
       Measure.restrict_apply measurableSet_Ioi]
-    have e : Set.Iio t ∩ Set.Ioi x = Set.Ioo x t := by
+    have e : Set.Ioi x ∩ Set.Iio t = Set.Ioo x t := by
       ext y; simp [Set.mem_Ioo, and_comm]
     rw [e, Real.volume_Ioo, ENNReal.ofReal_max, ENNReal.ofReal_zero,
       max_eq_left (zero_le _)]
   calc ∫⁻ x, ENNReal.ofReal (max (t - x) 0) ∂μ
       = ∫⁻ x, ∫⁻ s in Set.Iio t, (Set.Ioi x).indicator 1 s ∂μ :=
-        lintegral_congr fun x => h1 x
+        lintegral_congr (μ := μ) fun x => h1 x
     _ = ∫⁻ s in Set.Iio t, ∫⁻ x, (Set.Ioi x).indicator 1 s ∂μ := by
-        apply lintegral_lintegral_swap
+        refine lintegral_lintegral_swap (μ := μ)
+          (ν := volume.restrict (Set.Iio t))
+          (f := fun x s => (Set.Ioi x).indicator 1 s) ?_
         have e : Function.uncurry (fun x s => (Set.Ioi x).indicator 1 s) =
             {p : ℝ × ℝ | p.1 < p.2}.indicator 1 := by
           funext ⟨x, s⟩; simp [Set.indicator_apply]
         rw [e]
-        exact measurable_one.indicator
-          (measurableSet_lt measurable_fst measurable_snd)
+        exact (measurable_one.indicator
+          (measurableSet_lt measurable_fst measurable_snd)).aemeasurable
     _ = ∫⁻ s in Set.Iio t, μ (Set.Iio s) := by
         apply lintegral_congr; intro s
         have e : (fun x => (Set.Ioi x).indicator 1 s) =
             (Set.Iio s).indicator 1 := by
           funext x; simp [Set.indicator_apply]
-        rw [e, lintegral_indicator_one measurableSet_Iio]
+        rw [e]; exact lintegral_indicator_one measurableSet_Iio
 
 open MeasureTheory in
 /-- Source `SLaw.exists_law` (`Slope/Law.lean`), reconstructed as
@@ -13474,7 +13614,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     intro t u hu
     exact (div_le_iff₀ (sub_pos.mpr hu)).mpr (hkey t u hu.le)
   have hCcont : Continuous C := by
-    apply LipschitzWith.continuous (K := ⟨m, hm⟩)
+    apply LipschitzWith.continuous (K := (⟨m, hm⟩ : NNReal))
     apply LipschitzWith.of_dist_le_mul
     intro s t
     rw [Real.dist_eq, Real.dist_eq]
@@ -13511,7 +13651,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
   have hφtop : ∀ t, Tendsto (fun n : ℕ => φ (t + n)) atTop (𝓝 0) := by
     intro t
     have hanti_seq : Antitone (fun n : ℕ => φ (t + n)) :=
-      fun i j hij => hφanti (add_le_add_left (by exact_mod_cast hij) t)
+      fun i j hij => hφanti (add_le_add_left (show (i : ℝ) ≤ (j : ℝ) by exact_mod_cast hij) t)
     have hbdd : BddBelow (Set.range fun n : ℕ => φ (t + n)) :=
       ⟨0, by rintro _ ⟨n, rfl⟩; exact hφnn _⟩
     have hlim := tendsto_atTop_ciInf hanti_seq hbdd
@@ -13555,7 +13695,7 @@ private lemma slaw_exists_law {C P : ℝ → ℝ} {m M : ℝ} (hm : 0 ≤ m)
     have := tendsto_const_nhds.sub hlim
     simpa using this
   -- The Stieltjes measure of `t ↦ m - φ t`.
-  let F : StieltjesFunction :=
+  let F : StieltjesFunction ℝ :=
     { toFun := fun t => m - φ t
       mono' := fun s t hst => sub_le_sub_left (hφanti hst) m
       right_continuous' := fun t =>
@@ -14242,8 +14382,7 @@ private lemma slaw_map_quant (a : SLaw) :
       apply measure_congr
       filter_upwards [Ioo_ae_eq_Ioc (μ := volume) (a := 0) (b := a.mass)]
         with r hr
-      change (r ∈ Ioo 0 a.mass) = (r ∈ Ioc 0 a.mass) at hr
-      change (t ≤ slawQuant a r ∧ r ∈ Ioo 0 a.mass) = (r ∈ Ioc _ _)
+      simp only [mem_inter_iff, mem_preimage, mem_Ici]
       apply propext
       refine ⟨fun h ↦ ⟨h.2.1, (slaw_le_quant_iff a h.2).mp h.1⟩,
         fun h ↦ ?_⟩
@@ -14302,7 +14441,9 @@ private lemma slaw_integral_quant_center (a : SLaw) {φ : ℝ → ℝ}
       (∫ x, φ x ∂a.μ) - a.mass * φ 0 := by
   rw [SLaw.mass, ← smul_eq_mul, ← integral_const,
     ← integral_sub hφ (integrable_const _)]
-  exact slaw_integral_quant_full a (hφ.sub (integrable_const _)) (by simp)
+  simpa only [Pi.sub_apply] using
+    slaw_integral_quant_full a (φ := φ - fun _ => φ 0)
+      (hφ.sub (integrable_const (φ 0))) (by simp)
 
 private lemma slaw_integrable_quant_full (a : SLaw) {φ : ℝ → ℝ}
     (hφ : Integrable φ a.μ) (h0 : φ 0 = 0) :
@@ -14317,8 +14458,10 @@ private lemma slaw_integrable_quant_full (a : SLaw) {φ : ℝ → ℝ}
 
 private lemma slaw_integrable_quant_center (a : SLaw) {φ : ℝ → ℝ}
     (hφ : Integrable φ a.μ) :
-    Integrable (fun r ↦ φ (slawQuant a r) - φ 0) volume :=
-  slaw_integrable_quant_full a (hφ.sub (integrable_const _)) (by simp)
+    Integrable (fun r ↦ φ (slawQuant a r) - φ 0) volume := by
+  simpa only [Pi.sub_apply] using
+    slaw_integrable_quant_full a (φ := φ - fun _ => φ 0)
+      (hφ.sub (integrable_const (φ 0))) (by simp)
 
 private lemma slaw_lipschitz_qdist_center (a b : SLaw) {φ : ℝ → ℝ} {K : ℝ}
     (h : ∀ x y, |φ x - φ y| ≤ K * |x - y|)
@@ -14531,8 +14674,94 @@ private lemma slaw_ae_quant_tendsto {ι : Type*} {l : Filter ι}
     with r hr hrq
   exact slaw_quant_tendsto h hr hrq
 
+/-- Source `SLaw.tendsto_of_dense_antitone` (`Slope/LawTopology.lean`):
+pointwise convergence of antitone functions on a dense set, with
+continuous limit, gives convergence everywhere. -/
+private lemma slaw_tendsto_of_dense_antitone {ι : Type*} {l : Filter ι}
+    {g : ι → ℝ → ℝ} {G : ℝ → ℝ} {s : Set ℝ} {t : ℝ}
+    (hg : ∀ i, Antitone (g i)) (hs : Dense s)
+    (ht : ContinuousAt G t)
+    (h : ∀ r ∈ s, Tendsto (fun i ↦ g i r) l (𝓝 (G r))) :
+    Tendsto (fun i ↦ g i t) l (𝓝 (G t)) := by
+  apply tendsto_order.2
+  constructor
+  · intro b hb
+    obtain ⟨U, hU, ho, htU⟩ := mem_nhds_iff.mp
+      (ht.eventually (eventually_gt_nhds hb))
+    obtain ⟨x, hxS, hxU, hx⟩ := hs.exists_mem_open
+      (ho.inter (isOpen_Ioi (a := t)))
+      (((frequently_gt_nhds t).and_eventually
+        (ho.eventually_mem htU)).mono
+        (fun _ hx ↦ ⟨hx.2, hx.1⟩) |>.exists)
+    filter_upwards [(h x hxS).eventually (eventually_gt_nhds (hU hxU))]
+      with i hi
+    exact hi.trans_le (hg i (le_of_lt hx))
+  · intro b hb
+    obtain ⟨U, hU, ho, htU⟩ := mem_nhds_iff.mp
+      (ht.eventually (eventually_lt_nhds hb))
+    obtain ⟨x, hxS, hxU, hx⟩ := hs.exists_mem_open
+      (ho.inter (isOpen_Iio (a := t)))
+      (((frequently_lt_nhds t).and_eventually
+        (ho.eventually_mem htU)).mono
+        (fun _ hx ↦ ⟨hx.2, hx.1⟩) |>.exists)
+    filter_upwards [(h x hxS).eventually (eventually_lt_nhds (hU hxU))]
+      with i hi
+    exact (hg i (le_of_lt hx)).trans_lt hi
+
+/-- Source `SLaw.tendsto_of_dense` (`Slope/LawTopology.lean`). -/
+private lemma slaw_tendsto_of_dense {ι : Type*} {l : Filter ι}
+    {f : ι → SLaw} {a : SLaw} {s : Set ℝ} (hs : Dense s)
+    (hc : ∀ r ∈ s, Tendsto (fun i ↦ (f i).call r) l (𝓝 (a.call r)))
+    (hp : ∀ r ∈ s, Tendsto (fun i ↦ (f i).put r) l (𝓝 (a.put r))) :
+    Tendsto f l (𝓝 a) := by
+  have hput_cont : Continuous a.put := by
+    have he : a.put = fun t => a.call t - (a.moment - a.mass * t) :=
+      funext fun t => PortLawAux.put_eqAux a t
+    rw [he]
+    exact (PortLawAux.call_continuousAux a).sub
+      (continuous_const.sub (continuous_const.mul continuous_id))
+  refine PortLawAux.tendsto_iffAux.mpr ⟨fun t ↦ ?_, fun t ↦ ?_⟩
+  · exact slaw_tendsto_of_dense_antitone
+      (fun i ↦ PortLawAux.call_antitoneAux (f i)) hs
+      (PortLawAux.call_continuousAux a).continuousAt hc
+  · have H := slaw_tendsto_of_dense_antitone
+      (g := fun i x ↦ -(f i).put x) (G := fun x ↦ -a.put x)
+      (fun i _ _ h ↦ neg_le_neg ((PortLawAux.put_monotoneAux (f i)) h)) hs
+      (hput_cont.neg.continuousAt (x := t)) (fun r hr ↦ (hp r hr).neg)
+    simpa using H.neg
+
+/-- Source `SLaw.isEmbedding_rat` (`Slope/LawTopology.lean`): the seed
+topology is second countable, via rational strikes.  This supplies the
+`IsCountablyGenerated (𝓝 a)` instance dominated convergence needs,
+which the seed topology (induced from all real strikes) does not
+synthesize directly. -/
+private lemma slaw_isEmbedding_rat :
+    IsEmbedding (fun a : SLaw ↦ fun q : ℚ ↦ (a.call q, a.put q)) := by
+  let F := fun a : SLaw ↦ fun q : ℚ ↦ (a.call q, a.put q)
+  change IsEmbedding F
+  constructor
+  · rw [isInducing_iff_nhds]
+    intro a
+    apply le_antisymm
+    · exact map_le_iff_le_comap.mp (show Tendsto F (𝓝 a) _ from
+        tendsto_pi_nhds.mpr fun q ↦
+          ((PortLawAux.tendsto_iffAux.mp tendsto_id).1 q).prodMk_nhds
+            ((PortLawAux.tendsto_iffAux.mp tendsto_id).2 q))
+    · rw [← tendsto_id']
+      have h : Tendsto F (comap F (𝓝 (F a))) (𝓝 (F a)) := tendsto_comap
+      apply slaw_tendsto_of_dense Rat.denseRange_cast
+      · rintro _ ⟨q, rfl⟩; exact ((tendsto_pi_nhds.mp h q).fst_nhds : _)
+      · rintro _ ⟨q, rfl⟩; exact ((tendsto_pi_nhds.mp h q).snd_nhds : _)
+  · intro a b h
+    apply slaw_call_ext
+    exact congrFun (Rat.denseRange_cast.equalizer
+      (PortLawAux.call_continuousAux a) (PortLawAux.call_continuousAux b)
+      (funext (fun q ↦ congrArg Prod.fst (congrFun h q))))
+
 private lemma slaw_qdist_lim (a : SLaw) :
     Tendsto (fun b ↦ slawQdist b a) (𝓝 a) (𝓝 0) := by
+  haveI : SecondCountableTopology SLaw :=
+    slaw_isEmbedding_rat.secondCountableTopology
   have h₁ := slaw_tendsto_dev (a := a) tendsto_id 0
   have h₂ : Tendsto
       (fun b : SLaw ↦ ∫ r, |slawQuant b r| - |slawQuant b r - slawQuant a r|)
@@ -14576,14 +14805,16 @@ private lemma slaw_tendsto_mul {ι : Type*} {l : Filter ι} {f g : ι → SLaw}
   have h₂ : Tendsto (fun i ↦ (a * g i).call t) l (𝓝 ((a * b).call t)) := by
     rw [tendsto_iff_dist_tendsto_zero]
     simp only [Real.dist_eq]
-    refine squeeze_zero (fun _ ↦ abs_nonneg _) (fun i ↦ ?_) ?_
+    refine squeeze_zero (g := fun i ↦ a.mass * slawQdist (g i) b +
+        |(g i).mass - b.mass| * a.call t) (fun _ ↦ abs_nonneg _) (fun i ↦ ?_) ?_
     · rw [slaw_call_mul' a (g i) t, slaw_call_mul' a b t]
       exact slaw_integral_call_sub_le (g i) b a t
     · simpa using ((slaw_tendsto_qdist k).const_mul a.mass).add
         (((PortLawAux.tendsto_massAux k).sub_const b.mass).abs.mul_const
           (a.call t))
   apply h₂.congr_dist
-  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun i ↦ ?_) ?_
+  refine squeeze_zero (g := fun i ↦ (g i).mass * slawQdist (f i) a +
+      |(f i).mass - a.mass| * (g i).call t) (fun _ ↦ dist_nonneg) (fun i ↦ ?_) ?_
   · refine (show dist _ _ = |(f i * g i).call t - (a * g i).call t| by
         rw [dist_comm, Real.dist_eq]).trans_le ?_
     rw [slaw_call_mul (f i) (g i) t, slaw_call_mul a (g i) t]
@@ -14889,8 +15120,8 @@ private lemma deg_continuous_H {L : Type*} [ValLat L] [OrderBot L]
       have h2 : len x * (t - s) ≤ len x * |t - s| :=
         mul_le_mul_of_nonneg_left (le_abs_self _) (deg_len_nonneg x)
       linarith
-    exact hscore.trans (add_le_add_left
-      (mul_le_mul_of_nonneg_right hlenx (abs_nonneg _)) _)
+    have hmul := mul_le_mul_of_nonneg_right hlenx (abs_nonneg (t - s))
+    linarith
   apply LipschitzWith.continuous (K := (len u).toNNReal)
   apply LipschitzWith.of_dist_le_mul
   intro s t
@@ -15128,7 +15359,7 @@ private lemma deg_isClosed_opt {L : Type*} [ValLat L] [OrderBot L]
   ext p
   show D.Opt p.1 p.2 ↔ D.Reg p.2 ∧ D.H p.1 + p.1 * len p.2 ≤ D.deg p.2
   refine and_congr_right fun hx => ?_
-  unfold Deg.Opt Deg.score
+  unfold Deg.score
   constructor
   · intro he; linarith [he]
   · intro he
@@ -15153,7 +15384,7 @@ private lemma deg_opt_le {L : Type*} [ValLat L] [OrderBot L]
       linarith
     have h2 : D.score t (x ⊓ y) ≤ D.score t y := by
       have hle := deg_score_le_H h t (h.inf hx.1 hy.1)
-      rw [hy.2] at hle
+      rw [← hy.2] at hle
       exact hle
     unfold Deg.score at h1 h2
     rw [inf_comm x y] at h1 h2
@@ -15186,16 +15417,16 @@ private lemma deg_antitone_tendsto {L : Type*} [ValLat L] [OrderBot L]
     refine ⟨N, fun m hm n hn => ?_⟩
     rcases le_total m n with hmn | hmn
     · have hdist : dist (v m) (v n) = len (v m) - len (v n) := by
-        rw [PortAnnealAux.DistRank.eq, deg_d1_of_le (hv hmn)]
+        rw [PortAnnealAux.DistRank.eq, deg_d1_of_ge (hv hmn)]
       rw [hdist, ← abs_of_nonneg (sub_nonneg.mpr (hlen_anti hmn)),
         ← Real.dist_eq]
       exact hN m hm n hn
     · have hdist : dist (v m) (v n) = len (v n) - len (v m) := by
-        rw [dist_comm, PortAnnealAux.DistRank.eq, deg_d1_of_le (hv hmn)]
+        rw [dist_comm, PortAnnealAux.DistRank.eq, deg_d1_of_ge (hv hmn)]
       rw [hdist, ← abs_of_nonneg (sub_nonneg.mpr (hlen_anti hmn)),
         ← Real.dist_eq]
       exact hN n hn m hm
-  obtain ⟨x, -, hx⟩ := PortAnnealAux.IicComplete.complete (v 0) hcauchy
+  obtain ⟨x, -, hx⟩ := PortAnnealAux.IicComplete.complete (v 0) (map v atTop) hcauchy
     (le_principal_iff.mpr (mem_map.mpr
       (Filter.Eventually.of_forall fun n => hv (Nat.zero_le n))))
   exact ⟨x, hx⟩
@@ -15220,7 +15451,7 @@ private lemma deg_exists_opt_diff {L : Type*} [ValLat L] [OrderBot L]
       rw [PortAnnealAux.DistRank.eq]
       exact hs (hv m) (hv n) (hN m hm) (hN n hn)⟩
   obtain ⟨b, hb⟩ := h.host
-  obtain ⟨x, -, tx⟩ := PortAnnealAux.IicComplete.complete b hcauchy
+  obtain ⟨x, -, tx⟩ := PortAnnealAux.IicComplete.complete b (map v atTop) hcauchy
     (le_principal_iff.mpr (mem_map.mpr
       (Filter.Eventually.of_forall fun n => hb (hv n))))
   exact ⟨x, deg_opt_of_tendsto h hv tv tx⟩
