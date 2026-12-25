@@ -8,6 +8,36 @@ open Conjectures.Bsd.SeedC03.Sheet
 
 abbrev Coh' := Conjectures.Bsd.SeedC03.Coh
 
+set_option maxErrors 300
+#check @HMat.On.add
+#check @HMat.On.sub
+#check @HMat.On.mono
+#check @HMat.On.rat_smul
+#check @HMat.add_quad
+#check @HMat.sub_quad
+#check @HMat.smul_quad
+#check @QMat.sq_nonneg
+#check @HMat.quad_nonneg
+#check @HMat.Graded.add
+#check @HMat.Graded.sub
+#check @HMat.Graded.rat_smul
+#check @QMat.Graded.add
+#check @Arr.im_comp_le_im
+#check @Arr.map_mono
+#check @Arr.im_neg
+#check @Arr.neg_apply
+#check @Arr.add_apply
+#check @Arr.comp_apply
+#check @Arr.mem_im
+#check @Arr.apply_mem_im
+#check @Conjectures.Bsd.SeedC03.Coh.Over.d_mul
+#check @Conjectures.Bsd.SeedC03.Coh.charge
+#print Conjectures.Bsd.SeedC03.Sheet.Charge
+#check @Conjectures.Bsd.SeedC03.Coh.Place.isLine
+example {W : Coh'} [W.Here] (t : ℝ) : (W.place none).weight = 1 := by sorry
+example {W : Coh'} (A B : W.C.Ob) : W.η.ob (A * B) = W.η.ob A * W.η.ob B := by sorry
+example {W : Coh'} (f g : W.C.Arr) : W.η.arr (f * g) = W.η.arr f * W.η.arr g := by sorry
+
 theorem slope_aux {W : Coh'} {A B : W.C.Ob} {s : ℝ} {f : W.C.Arr}
     (h : W.Semi A s) (b : W.Bundle B) (hf : f.On A B) (e : (W.η.arr f).Epi) :
     s * W.r B ≤ W.d B := by sorry
@@ -58,7 +88,7 @@ theorem descent_aux {a : ℕ} {T : Tower} {W : Coh'} [T.Laws] [T.Levels] [T.Brid
       M.mult b S Δ (Endpoint.rep bm L (k.φ i)) =
         W.η.arr ((M.pen b).map (S - Δ) S (k.φ i)) := by
     intro S hS i
-    exact Mix.Core.mult_baseMult (M := M) hS (mem i)
+    exact Mix.Core.mult_baseMult (M := M) gs hd hS (mem i)
   have span : (W.η.ob (M.obj b A)).full =
       (M.mult b A Δ (Endpoint.rep bm L (k.φ true))).im ⊔
         (M.mult b A Δ (Endpoint.rep bm L (k.φ false))).im := by sorry
