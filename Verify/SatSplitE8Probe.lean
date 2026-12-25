@@ -2,24 +2,20 @@ import Mathlib
 import Conjectures.Bsd.ClosureExportRadcomMegaC04C06
 import Conjectures.Bsd.ClosureExportRadcomMegaC07C08
 import Conjectures.Bsd.ClosureLowerSweetSpotV1
-open Conjectures.Bsd.RadcomMegaC07C08 Conjectures.Bsd.SeedC03 in
-#check @Label.dist_event
-#check @Label.event_sdiff
-#check @Label.law_real
-#check @Label.event_idem
-#check @RankedRing
-#check @RankedRing.rr_mul_le_left
-#check @Sheet.Ob.Hom.rr_eq
-#check @Sheet.Arr.len_comp_le_left
-#check @Sheet.Arr.len_comp_le_right
-#check @Sheet.Arr.continuous_comp
-#check @Sheet.Arr.continuous_map₂
-#check @Sheet.Ob.Hom.continuous_arr
-#check @Sheet.Ob.Hom.dist_eq
-example {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.Ranked] (X : C.Ob) :
-    RankedRing X.End := inferInstance
-example {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.Ranked] (X : C.Ob) :
-    ContinuousMul X.End := inferInstance
+open Conjectures.Bsd.RadcomMegaC07C08 Conjectures.Bsd.SeedC03
+#check @rr
+#check @Sheet.Arr.Iso.comp_inv
+#check @Sheet.Arr.Iso.inv_comp
+#check @Sheet.Arr.src_inv
+#check @Sheet.Arr.tgt_inv
+#check @Label.const
+#check @Sheet.Arr.len
+#check @Sheet.Cut.len
+#check @Sheet.Ob.Hom.len
+#check @len
+#check @Sheet.Arr.continuous_map
+#check @Label.rr_event
+#check @Label.len_cut
 
 
 namespace E8Aux
@@ -362,7 +358,8 @@ private theorem event_idem' (L : Label X.End α) (s : Set α) :
 private theorem law_real' (L : Label X.End α) {s : Set α}
     (hs : MeasurableSet s) : L.law.real s = rr (L.event s) := by
   show (L.law s).toReal = rr (L.event s)
-  rw [L.law_apply hs, ENNReal.toReal_ofReal dist_nonneg]
+  rw [L.law_apply hs,
+    ENNReal.toReal_ofReal (show 0 ≤ rr (L.event s) from dist_nonneg)]
 
 private theorem rr_add_eq_rr_sub' {x y : X.End}
     (hx : IsIdempotentElem x) (hy : IsIdempotentElem y)
@@ -431,7 +428,7 @@ private theorem generator_induction' {G : Set (Set α)}
   have por : ∀ s t, MeasurableSet s → MeasurableSet t → p s → p t →
       p (s ∪ t) := by
     intro s t hs ht ps pt
-    rw [← Set.compl_compl (s ∪ t), Set.compl_union]
+    rw [← compl_compl (s ∪ t), Set.compl_union]
     exact compl _ (hs.compl.inter ht.compl)
       (inter _ _ hs.compl ht.compl (compl _ hs ps) (compl _ ht pt))
   rw [← hG] at hs
@@ -442,14 +439,14 @@ private theorem generator_induction' {G : Set (Set α)}
   | empty => exact empty
   | compl s hs ih => exact compl s (meas _ hs) ih
   | iUnion s hs ih =>
-    rw [← iUnion_accumulate]
-    have ha : ∀ i, MeasurableSet (accumulate s i) :=
+    rw [← Set.iUnion_accumulate]
+    have ha : ∀ i, MeasurableSet (Set.accumulate s i) :=
       fun i => .iUnion fun _ ↦ .iUnion fun _ ↦ meas _ (hs _)
-    refine union _ monotone_accumulate ha fun i ↦ ?_
+    refine union _ Set.monotone_accumulate ha fun i ↦ ?_
     induction i with
-    | zero => simpa [accumulate] using ih 0
+    | zero => simpa [Set.accumulate] using ih 0
     | succ i ih' =>
-      rw [accumulate_succ]
+      rw [Set.accumulate_succ]
       exact por _ _ (ha _) (meas _ (hs _)) ih' (ih _)
 
 open Filter MeasureTheory Set MeasurableSpace in
