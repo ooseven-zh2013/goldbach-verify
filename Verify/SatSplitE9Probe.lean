@@ -40,7 +40,7 @@ private theorem event_idem' (L : Label R α) (s : Set α) :
 private theorem event_union' (L : Label R α) {s t : Set α}
     (hs : MeasurableSet s) (ht : MeasurableSet t) :
     L.event (s ∪ t) = L.event s + L.event t - L.event s * L.event t := by
-  rw [← Set.compl_compl (s ∪ t), Set.compl_union,
+  rw [← compl_compl (s ∪ t), Set.compl_union,
     L.event_compl (hs.compl.inter ht.compl),
     L.event_inter hs.compl ht.compl, L.event_compl hs, L.event_compl ht,
     sub_mul, one_mul, mul_sub, mul_one]
@@ -78,6 +78,7 @@ private theorem completeOrthogonal' [Fintype α] (L : Label R α) :
     rw [← event_finset', Finset.coe_univ, L.event_univ]
 
 /-- Expanded post relation: `M` is the postcomposition of `L` along `f`. -/
+omit [MeasurableSingletonClass α] in
 def Post' (L : Label R α) (M : Label S α) (f : R →+* S) : Prop :=
   ∀ s, M.event s = f (L.event s)
 
@@ -131,15 +132,18 @@ private theorem post_inj {L L' : Label R α} {M : Label S α} {f : R →+* S}
 
 private theorem rr_nonneg' (x : R) : 0 ≤ rr x := dist_nonneg
 
+private theorem rr_eq_zero' {x : R} : rr x = 0 ↔ x = 0 := dist_eq_zero
+
 private theorem event_eq_zero' (L : Label R α) {s : Set α}
     (hs : MeasurableSet s) : L.event s = 0 ↔ L.law s = 0 := by
-  rw [L.law_apply hs, ENNReal.ofReal_eq_zero, (rr_nonneg' _).ge_iff_eq']
+  rw [L.law_apply hs, ENNReal.ofReal_eq_zero]
   constructor
   · intro h
-    exact dist_eq_zero.mp h.symm
-  · intro h
     rw [h]
-    exact (dist_self 0).symm
+    have h0 : rr (0 : R) = 0 := dist_self 0
+    rw [h0]
+  · intro h
+    exact rr_eq_zero'.mp (le_antisymm h (rr_nonneg' _))
 
 private theorem law_post_ac {L : Label R α} {M : Label S α} {f : R →+* S}
     (hM : Post' L M f) :
@@ -204,7 +208,7 @@ private theorem cut_mono' (L : Label X.End α) {s t : Set α}
       show ((L.event t) * (L.event s)).arr = (L.event s).arr
       rw [← L.event_inter ht hs, Set.inter_eq_right.mpr hst]
     have h := congrArg (fun f : C.Arr => f.run x) hcomp
-    show (L.proj t).run ((L.proj s).run x) = (L.proj s).run x at h
+    change (L.proj t).run ((L.proj s).run x) = (L.proj s).run x at h
     rw [hx] at h
     exact h
   · have h0 : L.proj s = (0 : X.End).arr :=
@@ -275,7 +279,7 @@ theorem E9ProbeMain : (((∀ {R S T : Type} [Ring R] [MetricSpace R] [Ring S] [M
     fun hM => E9Aux.law_post_ac hM,
     fun hf hM => E9Aux.law_post_isometry hf hM,
     E9Aux.event_finset',
-    fun _ L => E9Aux.completeOrthogonal' L,
+    (by intro _ L; exact E9Aux.completeOrthogonal' L),
     fun L _ _ hs ht hd => E9Aux.event_union_disjoint' L hs ht hd,
     fun L _ _ hd => E9Aux.event_ortho' L hd,
     E9Aux.event_idem',
