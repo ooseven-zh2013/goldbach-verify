@@ -2,8 +2,9 @@ import Mathlib
 import Conjectures.Bsd.ClosureLowerWaveFV1
 
 open Conjectures.Bsd.LowerWaveFV1
-#check @div_le_div_iff_of_pos
-#check @lowerSemicontinuous_const
+#check @div_le_div_iff_of_pos_of_pos
+#check @div_le_iff₀
+#check @le_div_iff₀
 
 theorem C15_skyblock :
     (∀ {G : Conjectures.Bsd.SeedC07.QGroup} {a : ℕ} (S : Conjectures.Bsd.LowerWaveFV1.Sky G a) [S.Laws], ∀ {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ] {E' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges ι G} {F' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges κ G} {G' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges μ G}, E'.Lsc → F'.Lsc → G'.Lsc → (∀ (k : ι → ℝ) (l : κ → ℝ) (m : μ → ℝ), S.vol ((E'.block F').block G') (Sum.elim (Sum.elim k l) m) = S.vol E' k * S.vol F' l * S.vol G' m) ∧ (∀ (k : ι → ℝ) (l : κ → ℝ), S.vol (E'.block Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge) (Sum.elim k l) = S.vol E' k * ∏ i, max (l i) 0) ∧ (∀ (l : κ → ℝ) (k : ι → ℝ), S.vol (Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge.block E') (Sum.elim l k) = (∏ i, max (l i) 0) * S.vol E' k) ∧ (∀ (k : ι → ℝ) (l : κ → ℝ), (∃ i : κ, l i ≤ 0) → S.vol (E'.block Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge) (Sum.elim k l) = 0)) := by
@@ -54,7 +55,7 @@ theorem C15_skyconvex :
         w * S.vol E' (k + atOne i x) +
           (1 - w) * S.vol E' (k + atOne i y) := by
     intro x y w hw hw1
-    have h := hc.2 (Set.mem_univ x) (Set.mem_univ y) w (1 - w) hw
+    have h := hc.2 (Set.mem_univ x) (Set.mem_univ y) (a := w) (b := 1 - w) hw
       (by linarith) (by ring)
     simpa [smul_eq_mul] using h
   refine ⟨htwo, fun x y z wx wy wz hwx hwy hwz hwsum => ?_,
@@ -63,7 +64,7 @@ theorem C15_skyconvex :
     · have hwy0 : wy = 0 := by linarith
       have hwz0 : wz = 0 := by linarith
       rw [hwx1, hwy0, hwz0]
-      simp
+      simp only [one_mul, zero_mul, add_zero, le_refl]
     · have hlt : wx < 1 := by linarith
       have hpos : (0 : ℝ) < 1 - wx := by linarith
       have harg : wx * x + wy * y + wz * z =
@@ -119,7 +120,7 @@ theorem C15_skyconvex :
       field_simp
       ring
     rw [heq] at h
-    rw [div_le_div_iff_of_pos hpos1 hpos2]
+    rw [div_le_div_iff_of_pos_of_pos hpos1 hpos2]
     have hmul := mul_le_mul_of_nonneg_left h (le_of_lt hpos3)
     have e1 : (u - s) * (((u - t) / (u - s)) *
         S.vol E' (k + atOne i s)) =
