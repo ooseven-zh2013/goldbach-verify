@@ -28,12 +28,24 @@ private theorem arr_ext {f g : C.Arr} (hs : f.src = g.src) (ht : f.tgt = g.tgt)
   subst hr; rfl
 
 private theorem comp_id_arr {f : C.Arr} (h : f.src = X) :
-    Sheet.Arr.comp f (Sheet.Ob.id X) = f := by
-  simp [h]
+    Sheet.Arr.comp f (Sheet.Ob.id X) = f :=
+  arr_ext h.symm rfl (fun x => by
+    show f.run (C.pr X x) = f.run x
+    rw [← h]
+    exact C.src_rule f.good x)
 
 private theorem id_comp_arr {f : C.Arr} (h : f.tgt = X) :
-    Sheet.Arr.comp (Sheet.Ob.id X) f = f := by
-  simp [h]
+    Sheet.Arr.comp (Sheet.Ob.id X) f = f :=
+  arr_ext rfl h.symm (fun x => by
+    show C.pr X (f.run x) = f.run x
+    rw [← h]
+    exact C.pr_self _ (C.tgt_rule f.good x))
+
+private theorem src_proj_all (L : Label X.End α) (s : Set α) :
+    (L.proj s).src = X := (L.event s).on.src
+
+private theorem tgt_proj_all (L : Label X.End α) (s : Set α) :
+    (L.proj s).tgt = X := (L.event s).on.tgt
 
 private theorem ext_proj {L M : Label X.End α}
     (h : ∀ s, MeasurableSet s → L.proj s = M.proj s) : L = M :=
@@ -109,7 +121,7 @@ private theorem event_commute {R : Type*} [Ring R] [MetricSpace R]
 private theorem intertwines_id (L : Label X.End α) :
     L.Intertwines L (Sheet.Ob.id X) :=
   ⟨⟨rfl, rfl⟩, fun s => by
-    rw [id_comp_arr (L.event s).on.tgt, comp_id_arr (L.event s).on.src]⟩
+    rw [id_comp_arr (tgt_proj_all L s), comp_id_arr (src_proj_all L s)]⟩
 
 private theorem intertwines_proj (L : Label X.End α) (s : Set α) :
     L.Intertwines L (L.proj s) :=
@@ -154,11 +166,11 @@ private theorem intertwines_map {L : Label X.End α} {M : Label Y.End α}
     · rw [proj_map L hk hs, proj_map M hk hs, h.comm]
     · rw [proj_nonmeas _ hs, proj_nonmeas _ hs]
       apply arr_ext
-      · rfl
-      · rfl
+      · exact (0 : X.End).on.src.trans h.on.src.symm
+      · exact h.on.tgt.trans (0 : Y.End).on.tgt.symm
       · intro x
-        show f ((0 : X.End).arr x) = (0 : Y.End).arr (f x)
-        simp⟩
+        show f.run 0 = 0
+        exact map_zero _⟩
 
 private theorem isProd_of_same {G : Type*} [Mul G] [MeasurableSpace G]
     {L M N : Label X.End G} {L' M' N' : Label X'.End G}
