@@ -373,7 +373,7 @@ private theorem inv_eq_of_pair {f g : C.Arr} (hf : Sheet.Arr.On f X Y)
         Sheet.Arr.comp f h = Sheet.Ob.id f.tgt ∧
       ∀ h', Sheet.Arr.On h' (Sheet.Ob.id f.tgt).src f.src →
         Sheet.Arr.comp f h' = Sheet.Ob.id f.tgt → h' = h :=
-    ⟨g, ⟨hg', hfg'⟩, fun h' hon hcomp => by
+    ⟨g, hg', hfg', fun h' hon hcomp => by
       have hon' : Sheet.Arr.On h' Y X :=
         ⟨by have h1 := hon.src; show h'.src = Y; rw [h1]; exact hf.tgt,
          by have h2 := hon.tgt; show h'.tgt = X; rw [h2]; exact hf.src⟩
