@@ -39,7 +39,7 @@ theorem C13_skylip :
     rcases le_total s t with hst | hst
     · have hk := key s t hst
       rw [abs_of_nonneg (by linarith [hk.1]),
-        abs_of_nonneg (sub_nonneg.mpr hst)]
+        abs_of_nonneg (sub_nonneg.mpr hst), mul_comm]
       exact hk.2
     · have hk := key t s hst
       rw [abs_of_nonpos (by linarith [hk.1]),
@@ -65,9 +65,11 @@ theorem C13_skylip :
       (fun t : ℝ => S.vol (E'.erase i) (verase k i) * |t - s|)
       (nhds s) (nhds 0) := by
     have h1 : Filter.Tendsto (fun t : ℝ => |t - s|) (nhds s) (nhds 0) := by
-      simpa using (continuousAt_id.sub continuousAt_const).abs
+      have hca : ContinuousAt (fun t : ℝ => |t - s|) s :=
+        (continuousAt_id.sub continuousAt_const).abs
+      simpa using hca
     simpa using h1.const_mul (S.vol (E'.erase i) (verase k i))
-  have h0 := squeeze_zero_norm (Filter.Eventually.of_forall hbound) hlim
+  have h0 := squeeze_zero_norm hbound hlim
   have hadd' := h0.add_const (S.vol E' (k + atOne i s))
   simpa [ContinuousAt] using hadd'
 
@@ -76,7 +78,8 @@ theorem C13_skyhom :
   intro G a S _
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro ι _ k c hc
-    rw [Sky.Basic.zero (S := S), Sky.Basic.zero (S := S)]
+    rw [Sky.Basic.zero (S := S) (fun i => c * k i),
+      Sky.Basic.zero (S := S) k]
     have hmax : ∀ i : ι, max (c * k i) 0 = c * max (k i) 0 := by
       intro i
       rcases le_total (k i) 0 with h | h
@@ -86,15 +89,15 @@ theorem C13_skyhom :
     rw [Finset.prod_congr rfl (fun i _ => hmax i), Finset.prod_mul_distrib,
       Finset.prod_const, Finset.card_univ]
   · intro ι _ c
-    rw [Sky.Basic.zero (S := S)]
+    rw [Sky.Basic.zero (S := S) (fun _ => c)]
     simp [Finset.prod_const, Finset.card_univ]
   · intro ι _ _
-    rw [Sky.Basic.zero (S := S)]
+    rw [Sky.Basic.zero (S := S) (0 : ι → ℝ)]
     obtain ⟨i⟩ := ‹Nonempty ι›
     apply Finset.prod_eq_zero (Finset.mem_univ i)
     simp
   · intro ι _ k k' hk
-    rw [Sky.Basic.zero (S := S), Sky.Basic.zero (S := S)]
+    rw [Sky.Basic.zero (S := S) k, Sky.Basic.zero (S := S) k']
     apply Finset.prod_le_prod
     · intro i _
       exact le_max_right (k i) 0

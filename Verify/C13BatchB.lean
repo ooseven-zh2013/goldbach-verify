@@ -110,7 +110,7 @@ theorem C13_apartsup :
       · exact hd hx (Finset.mem_union_left _ hxu)
       · exact hd hx (Finset.mem_union_right _ hxu)
     · intro hd
-      rw [Finset.disjoint_left] at hd ⊢
+      rw [Finset.disjoint_left]
       intro x hx hxu
       rcases Finset.mem_union.mp hxu with hxu | hxu
       · exact Finset.disjoint_left.mp hd.1 hx hxu
@@ -125,7 +125,7 @@ theorem C13_apartsup :
       · exact hd (Finset.mem_union_left _ hx) hxu
       · exact hd (Finset.mem_union_right _ hx) hxu
     · intro hd
-      rw [Finset.disjoint_left] at hd ⊢
+      rw [Finset.disjoint_left]
       intro x hx hxu
       rcases Finset.mem_union.mp hx with hx | hx
       · exact Finset.disjoint_left.mp hd.1 hx hxu
@@ -300,10 +300,25 @@ theorem C13_musdiff :
         ⟨l, Finset.mem_inter.mpr ⟨hls, hll ▸ hlt⟩, j, hj⟩
   refine ⟨hsdiff s t, ?_, hcard (s \ t), ?_⟩
   · rw [hunion, hsdiff, hsdiff]
-  · have hc := Finset.card_sdiff_add_card
+  · have heq : Conjectures.Bsd.MegaC14C15.Mix.muSupp s         (Conjectures.Bsd.MegaC14C15.Mix.muSupp s ∩
+          Conjectures.Bsd.MegaC14C15.Mix.muSupp t) =
+        Conjectures.Bsd.MegaC14C15.Mix.muSupp s           Conjectures.Bsd.MegaC14C15.Mix.muSupp t := by
+      ext x
+      constructor
+      · intro hx
+        obtain ⟨hxs, hxni⟩ := Finset.mem_sdiff.mp hx
+        refine Finset.mem_sdiff.mpr ⟨hxs, ?_⟩
+        intro hxt
+        exact hxni (Finset.mem_inter.mpr ⟨hxs, hxt⟩)
+      · intro hx
+        obtain ⟨hxs, hxt⟩ := Finset.mem_sdiff.mp hx
+        refine Finset.mem_sdiff.mpr ⟨hxs, ?_⟩
+        intro hxi
+        exact hxt (Finset.mem_inter.mp hxi).2
+    have hc := Finset.card_sdiff_add_card _ _
       (Finset.inter_subset_left :
         Conjectures.Bsd.MegaC14C15.Mix.muSupp s ∩
           Conjectures.Bsd.MegaC14C15.Mix.muSupp t ⊆
           Conjectures.Bsd.MegaC14C15.Mix.muSupp s)
-    rw [← hinter, hcard, hcard] at hc
+    rw [heq, ← hinter, hcard, hcard] at hc
     omega
