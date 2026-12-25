@@ -1648,6 +1648,8 @@ theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeCentralizerIndexEven : (
     have hord : orderOf (⟨z, hzmem⟩ :
         ↥(Subgroup.centralizer ({z} : Set G))) = p := by
       rw [← hzord]
-      exact orderOf_injective (Subgroup.subtype _) Subtype.val_injective _
+      exact (orderOf_injective
+        (Subgroup.centralizer ({z} : Set G)).subtype
+        (fun a b hab => Subtype.ext hab) _).symm
     rwa [hord, ← Nat.card_eq_fintype_card] at hdvd
   exact ⟨p, z, hp, hpodd, hzord, hindexeven, hpdvd⟩
