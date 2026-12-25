@@ -1,0 +1,34 @@
+import Mathlib
+import Conjectures.Bsd.ClosureExportRadcomMegaC04C06
+import Conjectures.Bsd.ClosureExportRadcomMegaC07C08
+import Conjectures.Bsd.ClosureLowerSweetSpotV1
+
+open Conjectures.Bsd.RadcomMegaC07C08
+
+#check @Label.post
+#check @Label.pick
+#check @Label.pick_spec
+#check @Label.post_eq
+#check @Label.post_id
+#check @Label.post_const
+#check @Label.event_post
+#check @Label.post_map
+#check @Label.post_post
+#check @Label.Commutes.post
+#check @Label.fst_post
+#check @Label.snd_post
+#check @Label.event_finset
+#check @Label.completeOrthogonal
+#check @Label.cut_finset
+#check @Label.cut
+#check @Label.event_union_disjoint
+#check @Label.event_union
+#check @Label.event_ortho
+#check @Label.event_idem
+#check @Label.event_const
+#check @Label.cut_union
+#check @Label.cut_mono
+#check @Label.proj
+#check @CompleteOrthogonalIdempotents
+#check @Label.ext
+#check @rr
