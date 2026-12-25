@@ -896,8 +896,8 @@ theorem Conjectures.LonelyRunner.FourRunnerRationalCase : (∀ v : Fin 4 → ℚ
     obtain ⟨e, he⟩ := hdvd
     refine ⟨(e : ℤ) * (v j).num, ?_⟩
     have hnum : ((v j).den : ℚ) * v j = ((v j).num : ℚ) := by
-      rw [← Rat.num_div_den (v j)]
-      field_simp
+      nth_rewrite 2 [← Rat.num_div_den (v j)]
+      exact mul_div_cancel_left₀ _ (by exact_mod_cast (v j).den_pos.ne')
     rw [he]
     push_cast
     calc ((v j).den : ℚ) * e * v j = e * (((v j).den : ℚ) * v j) := by ring
