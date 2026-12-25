@@ -33,8 +33,8 @@ theorem Conjectures.MolsTen.ResidualDerivedDesignParameters : ∀ (α : Type) [F
   intro α _ _ blocks B0 v k lam hv hB0 hcard hinter
   refine ⟨?_, ?_, ?_⟩
   · have h1 : (Finset.univ \ B0).card + B0.card = Fintype.card α := by
-      rw [← Finset.card_univ]
-      exact Finset.card_sdiff_add_card (s := B0) (t := Finset.univ) (Finset.subset_univ B0)
+      have h2 := Finset.card_sdiff_add_card (s := (Finset.univ : Finset α)) (t := B0)
+      simpa using h2
     rw [hcard B0 hB0, hv] at h1
     omega
   · exact Finset.card_erase_of_mem hB0
@@ -56,7 +56,7 @@ theorem Conjectures.MolsTen.SteinerTriplePointDegree : ∀ (α : Type) [Fintype 
     constructor
     · rintro ⟨B, ⟨hB, hpB⟩, hxne, hxB⟩
       exact ⟨hxne, trivial⟩
-    · intro ⟨hxne, -⟩
+    · intro ⟨hxne, _⟩
       obtain ⟨B, ⟨hB, hpB, hxB⟩, _⟩ := hpair p x (Ne.symm hxne)
       exact ⟨B, ⟨hB, hpB⟩, hxne, hxB⟩
   have hdisj : ∀ B ∈ S, ∀ C ∈ S, B ≠ C →
@@ -102,7 +102,7 @@ theorem Conjectures.MolsTen.MonomialPermutationFiniteField : ∀ (F : Type) [Fie
         omega
       simp [ha, hb]
     · rw [← pow_mul, hab, pow_add, pow_one, mul_comm m _, pow_mul,
-        FiniteField.pow_card_sub_one_eq_one F hx, one_pow, mul_one]
+        FiniteField.pow_card_sub_one_eq_one x hx, one_pow, mul_one]
   apply Function.bijective_iff_has_inverse.mpr
   refine ⟨fun x : F => x ^ e, ?_, ?_⟩
   · intro x
@@ -118,8 +118,10 @@ theorem Conjectures.MolsTen.HadamardTransposeOrthogonal : ∀ (n : ℕ), 0 < n �
   have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
   have hleft : ((n : ℚ)⁻¹ • H) * H.transpose = 1 := by
     rw [Matrix.smul_mul, hH, smul_smul, inv_mul_cancel₀ hnq, one_smul]
-  have hright : H.transpose * ((n : ℚ)⁻¹ • H) = 1 :=
-    (Matrix.mul_eq_one_comm _ _).mp hleft
+  have hright : H.transpose * ((n : ℚ)⁻¹ • H) = 1 := by
+    letI := Matrix.invertibleOfRightInverse ((n : ℚ)⁻¹ • H) H.transpose hleft
+    have h2 := invOf_mul_self ((n : ℚ)⁻¹ • H)
+    simpa [Matrix.invertibleOfRightInverse] using h2
   rw [Matrix.mul_smul] at hright
   have := congrArg (fun M : Matrix (Fin n) (Fin n) ℚ => (n : ℚ) • M) hright
   simp only [smul_smul, mul_inv_cancel₀ hnq, one_smul] at this
