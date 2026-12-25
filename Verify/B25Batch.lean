@@ -1056,24 +1056,22 @@ theorem Conjectures.PaperProblems.MarkelDistinctNormalIndexPowTwo : (∀ (G : Ty
       exact (Nat.prime_dvd_prime_iff_eq hp (by norm_num)).mp hdvd2
     set n := Nat.card (G ⧸ ⁅(⊤ : Subgroup G), (⊤ : Subgroup G)⁆) with hn
     have hn0 : n ≠ 0 := Nat.card_pos.ne'
-    refine ⟨n.factorization 2, ?_⟩
-    rw [Subgroup.index_eq_card, ← hn, ← Nat.prod_pow_factorization hn0]
-    rw [Finset.prod_subset]
-    · simp
-    · intro p hp
-      rw [Nat.mem_primeFactors] at hp
-      have hp2 : p = 2 := hprime p hp.1 hp.2.1
+    have hsupp : n.factorization.support ⊆ {2} := by
+      intro p hp
+      rw [Nat.support_factorization, Nat.mem_primeFactors] at hp
+      have hp2 : p = 2 := hprime p hp.1 (by rw [← hn]; exact hp.2.1)
       simp [hp2]
-    · intro p hp hnot
-      rw [Finset.mem_singleton] at hp
-      subst hp
-      have hfact0 : n.factorization 2 = 0 := by
-        by_contra hne
-        apply hnot
-        rw [Nat.mem_primeFactors]
-        refine ⟨by norm_num, ?_, hn0⟩
-        exact Nat.dvd_of_factorization_pos (Nat.pos_of_ne_zero hne)
-      simp [hfact0]
+    refine ⟨n.factorization 2, ?_⟩
+    rw [Subgroup.index_eq_card, ← hn,
+      ← Nat.factorization_prod_pow_eq_self hn0,
+      Finsupp.prod_of_support_subset _ hsupp]
+    · simp
+    · intro i hi hisupp
+      rw [Finset.mem_singleton] at hi
+      subst hi
+      rw [Finsupp.not_mem_support_iff] at hisupp
+      simp [hisupp]
+
   obtain ⟨p, z, hp, hpodd, hzmem, hzord⟩ := hder
   obtain ⟨k, hk⟩ := hindex
   have hz1 : z ≠ 1 := by
@@ -1387,8 +1385,20 @@ theorem Conjectures.PaperProblems.MarkelDistinctSubgroupOrderTwoNotNormal : (∀
     simp at hc
     exact hz1 hc.symm
   have hword : orderOf w = 2 := by
-    rw [← hzord, ← hc]
-    exact orderOf_conj c w
+    have hz2 : z ^ (2 : ℕ) = 1 := by
+      rw [← hzord]
+      exact pow_orderOf_eq_one z
+    have hconj2 : c * w ^ 2 * c⁻¹ = 1 := by
+      calc c * w ^ 2 * c⁻¹ = (c * w * c⁻¹) ^ 2 := by group
+        _ = z ^ 2 := by rw [hc]
+        _ = 1 := hz2
+    have hw2 : w ^ 2 = 1 := by
+      have h := congrArg (fun y => c⁻¹ * y * c) hconj2
+      simpa [mul_assoc] using h
+    rcases (Nat.dvd_prime (by norm_num)).mp
+        (orderOf_dvd_of_pow_eq_one hw2) with h1 | h2
+    · exact absurd (orderOf_eq_one_iff.mp h1) hw1
+    · exact h2
   have hwnotmem : w ∉ Subgroup.zpowers z := by
     intro hmem
     rw [Subgroup.mem_zpowers_iff] at hmem
@@ -1403,14 +1413,14 @@ theorem Conjectures.PaperProblems.MarkelDistinctSubgroupOrderTwoNotNormal : (∀
         have h2m : m + m = 2 * m := by ring
         rw [h2m, zpow_mul]
         have : z ^ (2 : ℤ) = 1 := by
-          rw [zpow_natCast]
+          rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) by norm_num, zpow_natCast]
           exact hz2
         rw [this]
         simp
       · right
         rw [← hk, hm, zpow_add, zpow_mul]
         have hzz : z ^ (2 : ℤ) = 1 := by
-          rw [zpow_natCast]
+          rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) by norm_num, zpow_natCast]
           exact hz2
         rw [hzz]
         simp
@@ -1719,8 +1729,20 @@ theorem Conjectures.PaperProblems.MarkelDistinctTwoSubgroupsOrderTwo : (∀ (G :
     simp at hc
     exact hz1 hc.symm
   have hword : orderOf w = 2 := by
-    rw [← hzord, ← hc]
-    exact orderOf_conj c w
+    have hz2 : z ^ (2 : ℕ) = 1 := by
+      rw [← hzord]
+      exact pow_orderOf_eq_one z
+    have hconj2 : c * w ^ 2 * c⁻¹ = 1 := by
+      calc c * w ^ 2 * c⁻¹ = (c * w * c⁻¹) ^ 2 := by group
+        _ = z ^ 2 := by rw [hc]
+        _ = 1 := hz2
+    have hw2 : w ^ 2 = 1 := by
+      have h := congrArg (fun y => c⁻¹ * y * c) hconj2
+      simpa [mul_assoc] using h
+    rcases (Nat.dvd_prime (by norm_num)).mp
+        (orderOf_dvd_of_pow_eq_one hw2) with h1 | h2
+    · exact absurd (orderOf_eq_one_iff.mp h1) hw1
+    · exact h2
   have hwnotmem : w ∉ Subgroup.zpowers z := by
     intro hmem
     rw [Subgroup.mem_zpowers_iff] at hmem
@@ -1735,14 +1757,14 @@ theorem Conjectures.PaperProblems.MarkelDistinctTwoSubgroupsOrderTwo : (∀ (G :
         have h2m : m + m = 2 * m := by ring
         rw [h2m, zpow_mul]
         have : z ^ (2 : ℤ) = 1 := by
-          rw [zpow_natCast]
+          rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) by norm_num, zpow_natCast]
           exact hz2
         rw [this]
         simp
       · right
         rw [← hk, hm, zpow_add, zpow_mul]
         have hzz : z ^ (2 : ℤ) = 1 := by
-          rw [zpow_natCast]
+          rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) by norm_num, zpow_natCast]
           exact hz2
         rw [hzz]
         simp
