@@ -144,6 +144,8 @@ lemma sigma_eleven_zmod3 : ∀ e : ℕ, e % 2 = 0 →
     rw [h]
     decide
   rw [h11]
+  have h21 : ((2 : ZMod 3) - 1) = 1 := by decide
+  rw [h21] at h2
   simpa using h2
 
 end D10OddAux11
@@ -244,7 +246,6 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeElevenImpossible : (∀ p 
       exact Nat.dvd_of_mod_eq_zero hmod
     obtain ⟨s, hs⟩ := ht
     have hsigma7 : (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) = 0 := by
-      haveI : Fact (Nat.Prime 7) := ⟨by norm_num⟩
       have hgeom := geom_sum_mul (5 : ZMod 7) (a + 1)
       have hpow7 : (5 : ZMod 7) ^ (a + 1) = 1 := by
         have e : a + 1 = 6 * s := by omega
@@ -253,19 +254,34 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeElevenImpossible : (∀ p 
         rw [h56]
         simp
       rw [hpow7] at hgeom
-      simp at hgeom
-      rcases mul_eq_zero.mp hgeom with h | h
-      · exact h
-      · exact absurd h (by decide)
+      have hS4 : (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) * 4 = 0 := by
+        have h := hgeom
+        simp at h
+        exact h
+      have heqS : (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) =
+          2 * ((∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) * 4) := by ring
+      rw [heqS, hS4]
+      simp
     have hcast7 := congrArg (fun m : ℕ => (m : ZMod 7)) heq
     push_cast at hcast7
     rw [hsigma7] at hcast7
     simp at hcast7
-    have hRHS : (2 : ZMod 7) * 5 ^ a * 3 ^ b * 11 ^ c ≠ 0 :=
-      mul_ne_zero (mul_ne_zero (mul_ne_zero (by decide)
-        (pow_ne_zero a (by decide))) (pow_ne_zero b (by decide)))
-        (pow_ne_zero c (by decide))
-    exact hRHS hcast7.symm
+    have hnot7 : ¬ 7 ∣ 2 * 5 ^ a * 3 ^ b * 11 ^ c := by
+      intro hd
+      rcases (Nat.Prime.dvd_mul (by norm_num : Nat.Prime 7)).mp hd with hd | hd
+      · rcases (Nat.Prime.dvd_mul (by norm_num : Nat.Prime 7)).mp hd with hd | hd
+        · rcases (Nat.Prime.dvd_mul (by norm_num : Nat.Prime 7)).mp hd with hd | hd
+          · norm_num at hd
+          · have := Nat.Prime.dvd_of_dvd_pow (by norm_num : Nat.Prime 7) hd
+            norm_num at this
+        · have := Nat.Prime.dvd_of_dvd_pow (by norm_num : Nat.Prime 7) hd
+          norm_num at this
+      · have := Nat.Prime.dvd_of_dvd_pow (by norm_num : Nat.Prime 7) hd
+        norm_num at this
+    apply hnot7
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    exact hcast7.symm
 
 namespace D10OddAux13
 
