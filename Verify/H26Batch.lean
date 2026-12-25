@@ -17,7 +17,7 @@ theorem Conjectures.MolsTen.ReedSolomonRootBound : ∀ (F : Type) [Field F] [Dec
     (Finset.card_image_of_injOn (fun i _ j _ h => hx h)).symm
   have hle := Finset.card_le_card hsub
   have hroots : p.roots.toFinset.card ≤ p.natDegree :=
-    le_trans (Multiset.toFinset_card_le p.roots) (Polynomial.card_roots' hp)
+    le_trans (Multiset.toFinset_card_le p.roots) (Polynomial.card_roots' p)
   omega
 
 
@@ -58,7 +58,7 @@ theorem Conjectures.MolsTen.PlanarInvolutionObstruction : ∀ (G : Type) [AddCom
     have h0 : f (x₀ + a) - f x₀ = 0 := hx₀
     have : f (x₀ + a) = f x₀ := sub_eq_zero.mp h0
     rw [this, sub_self]
-  have heq : x₀ + a = x₀ := hinj (by show f (x₀ + a + a) - f (x₀ + a) = f (x₀ + a) - f x₀; rw [hshift, hx₀])
+  have heq : x₀ + a = x₀ := hinj (by show f (x₀ + a + a) - f (x₀ + a) = f (x₀ + a) - f x₀; rw [hshift]; exact (show f (x₀ + a) - f x₀ = 0 from hx₀).symm)
   apply ha
   have := congrArg (fun w => w - x₀) heq
   simpa using this
