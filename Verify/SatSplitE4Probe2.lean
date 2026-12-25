@@ -74,5 +74,5 @@ theorem e4b_candidate : (∀ {R : Type 1} {α β : Type} [Ring R] [MetricSpace R
     fun x _ hs => E4Aux.event_const x hs,
     fun x => E4Aux.law_const x,
     fun M y => E4Aux.map_const M y,
-    fun _ hf x => E4Aux.const_map hf x,
+    by intro f hf x; exact E4Aux.const_map hf x,
     fun M x s t => E4Aux.commutes_const M x s t⟩
