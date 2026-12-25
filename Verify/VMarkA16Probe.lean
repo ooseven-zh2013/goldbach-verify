@@ -10,6 +10,8 @@ import Conjectures.Bsd.ClosureLowerSweetSpotV1
 #print Conjectures.Bsd.RadcomMegaC04C06.pktPrice
 #print Conjectures.Bsd.RadcomMegaC04C06.PRTestTarget
 #print Conjectures.Bsd.RadcomMegaC04C06.PRTestValid
+#print Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift
+#print Conjectures.Bsd.SeedC04.WallRep.shift
 
 theorem A16ClosureVmarkTransferShiftLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh} [Conjectures.Bsd.RadcomMegaC04C06.Coords W] {P : Conjectures.Bsd.SeedC04.GoodSet} [Conjectures.Bsd.RadcomC06Faithful.RRegular W P] {E : Conjectures.Bsd.SeedEcTower.Curve} {q : Conjectures.Bsd.RadcomC06Faithful.PacketRF W P E} {s t : Finset ℕ} {B : Conjectures.Bsd.SeedC03.HMat ℕ}, s ⊆ t → (Conjectures.Bsd.SeedC04.WallDom.rat (t \ s)).Valid B → Conjectures.Bsd.RadcomMegaC04C06.hmatDiagonal B → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws q t 1 → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → (B + A).PosDefOn t) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ} {v : Conjectures.Bsd.SeedC03.QRow ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v → Conjectures.Bsd.RadcomMegaC04C06.hmatSpan (B + A) t v = Conjectures.Bsd.RadcomMegaC04C06.hmatSpan A s v) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → ((B + A).restr t).detP = (B.restr (t \ s)).detP * (A.restr s).detP) → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws (q.shift B) s ((B.restr (t \ s)).detP)) := by
   intro W _ P _ E q s t B hst hB hBdiag h hpd hspan hdet
@@ -195,10 +197,10 @@ theorem A16ClosureVmarkTransferPriceBoundShift : (∀ {W : Conjectures.Bsd.SeedC
     show Conjectures.Bsd.RadcomMegaC04C06.pktGridPrice (q.shift B) s g ≤
       (B.restr (t \ s)).detP * Conjectures.Bsd.RadcomMegaC04C06.GridTestTarget g s K
     rw [hprice, ← htarget]
-    simpa using h hvalid
+    simpa using h (r := Conjectures.Bsd.RadcomMegaC04C06.PRTest.grid {g with A := B + g.A}) hvalid
   | db d =>
     obtain ⟨hprice, htarget, hvalid⟩ := hdb d hr
     show Conjectures.Bsd.RadcomMegaC04C06.pktDbPrice (q.shift B) d ≤
       (B.restr (t \ s)).detP * Conjectures.Bsd.RadcomMegaC04C06.DBTestTarget d s
     rw [hprice, ← htarget]
-    simpa using h hvalid
+    simpa using h (r := Conjectures.Bsd.RadcomMegaC04C06.PRTest.db {d with A := B + d.A}) hvalid
