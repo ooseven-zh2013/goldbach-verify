@@ -57,12 +57,13 @@ theorem Conjectures.MolsTen.SquaringBijectiveNoInvolution : ∀ (G : Type) [Comm
     intro x y hxy
     simp only at hxy
     have h1 : (x * y⁻¹) * (x * y⁻¹) = 1 := by
-      have h2 : (x * y⁻¹) * (x * y⁻¹) = (x * x) * (y * y)⁻¹ := by group
+      have h2 : (x * y⁻¹) * (x * y⁻¹) = (x * x) * (y * y)⁻¹ := by
+        rw [mul_inv_rev, mul_mul_mul_comm]
       rw [h2, hxy, mul_inv_cancel]
     have h3 : x * y⁻¹ = 1 := hno _ h1
     calc x = (x * y⁻¹) * y := by group
       _ = y := by rw [h3, one_mul]
-  exact Fintype.injective_iff_bijective.mp hinj
+  exact Finite.injective_iff_bijective.mp hinj
 
 
 theorem Conjectures.MolsTen.MidpointMedialQuasigroup : ∀ (K : Type) [Field K], (2 : K) ≠ 0 → (∀ x : K, Function.Bijective (fun y => (x + y) / 2)) ∧ (∀ y : K, Function.Bijective (fun x => (x + y) / 2)) ∧ (∀ x y : K, (x + y) / 2 = (y + x) / 2) ∧ (∀ x : K, (x + x) / 2 = x) ∧ (∀ x y z w : K, (((x + y) / 2) + ((z + w) / 2)) / 2 = (((x + z) / 2) + ((y + w) / 2)) / 2) := by
@@ -73,30 +74,25 @@ theorem Conjectures.MolsTen.MidpointMedialQuasigroup : ∀ (K : Type) [Field K],
       ⟨fun z => 2 * z - x, ?_, ?_⟩
     · intro z
       show 2 * ((x + z) / 2) - x = z
-      field_simp
-      ring
+      field_simp <;> ring
     · intro z
       show (x + (2 * z - x)) / 2 = z
-      field_simp
-      ring
+      field_simp <;> ring
   · intro y
     refine Function.bijective_iff_has_inverse.mpr
       ⟨fun z => 2 * z - y, ?_, ?_⟩
     · intro z
       show 2 * ((z + y) / 2) - y = z
-      field_simp
-      ring
+      field_simp <;> ring
     · intro z
       show ((2 * z - y) + y) / 2 = z
-      field_simp
-      ring
+      field_simp <;> ring
   · intro x y
     rw [add_comm x y]
   · intro x
-    field_simp
+    field_simp <;> ring
   · intro x y z w
-    field_simp
-    ring
+    field_simp <;> ring
 
 
 theorem Conjectures.MolsTen.HadamardRowDistance : ∀ (n : ℕ) (u v : Fin n → ℤ), (∀ i, u i = 1 ∨ u i = -1) → (∀ i, v i = 1 ∨ v i = -1) → ∑ i, u i * v i = 0 → 2 * (Finset.univ.filter (fun i => u i ≠ v i)).card = n := by
@@ -124,8 +120,8 @@ theorem Conjectures.MolsTen.HadamardRowDistance : ∀ (n : ℕ) (u v : Fin n →
     rw [Finset.sum_congr rfl htermD]
     simp
   have hcard : E.card + D.card = n := by
-    have h := Finset.card_filter_add_card_filter_not Finset.univ
-      (fun i => u i = v i)
+    have h := Finset.card_filter_add_card_filter_not
+      (fun i => u i = v i) Finset.univ
     rw [hD', Finset.card_univ, Fintype.card_fin] at h
     exact h
   have hsum' : (E.card : ℤ) - D.card = 0 := by
@@ -156,35 +152,39 @@ theorem Conjectures.MolsTen.BibdReplicationEquation : ∀ (α : Type) [Fintype �
       = lam * (Fintype.card α - 1) := by
     rw [Finset.card_sigma]
     rw [Finset.sum_congr rfl (g := fun _ => lam) ?_]
-    · rw [Finset.sum_const, nsmul_eq_mul, Finset.card_erase_of_mem
-        (Finset.mem_univ x), Finset.card_univ, mul_comm]
+    · rw [Finset.sum_const, Finset.card_erase_of_mem
+        (Finset.mem_univ x), Finset.card_univ]
+      simp [nsmul_eq_mul, mul_comm]
     · intro y hy
       simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hy
       exact hlam y hy
   have hbij : (Bx.sigma (fun b => b.erase x)).card
       = ((Finset.univ.erase x).sigma
         (fun y => B.filter (fun b => x ∈ b ∧ y ∈ b))).card := by
-    apply Finset.card_nbij (fun p => (⟨p.2, p.1⟩ :
-      Σ y : α, Finset α))
+    apply Finset.card_nbij' (fun p => (⟨p.2, p.1⟩ :
+      Σ y : α, Finset α)) (fun q => (⟨q.2, q.1⟩ :
+      Σ b : Finset α, α))
     · intro p hp
-      simp only [Finset.mem_sigma, hBx, Finset.mem_filter] at hp ⊢
-      obtain ⟨⟨hbB, hxb⟩, hp2⟩ := hp
+      obtain ⟨hp1, hp2⟩ := Finset.mem_sigma.mp hp
+      simp only [hBx, Finset.mem_filter] at hp1
       simp only [Finset.mem_erase] at hp2
-      exact ⟨⟨hp2.1, Finset.mem_univ _⟩, hbB, hxb, hp2.2⟩
-    · intro p hp q hq h
-      simp only [Sigma.mk.inj_iff] at h
-      obtain ⟨h1, h2⟩ := h
-      simp only at h2
-      exact Sigma.ext h2.symm (by simp [h1])
+      apply Finset.mem_sigma.mpr
+      simp only [Finset.mem_erase, Finset.mem_univ, and_true,
+        Finset.mem_filter]
+      exact ⟨hp2.1, hp1.1, hp1.2, hp2.2⟩
     · intro q hq
-      simp only [Finset.mem_sigma, Finset.mem_erase, Finset.mem_univ,
-        and_true, Finset.mem_filter] at hq
-      obtain ⟨hyx, hbB, hxb, hyb⟩ := hq
-      refine ⟨⟨q.2, q.1⟩, ?_, ?_⟩
-      · simp only [Finset.mem_sigma, hBx, Finset.mem_filter,
-          Finset.mem_erase]
-        exact ⟨⟨hbB, hxb⟩, hyx, hyb⟩
-      · rfl
+      obtain ⟨hq1, hq2⟩ := Finset.mem_sigma.mp hq
+      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hq1
+      simp only [Finset.mem_filter] at hq2
+      apply Finset.mem_sigma.mpr
+      simp only [hBx, Finset.mem_filter, Finset.mem_erase]
+      exact ⟨⟨hq2.1, hq2.2.1⟩, hq1, hq2.2.2⟩
+    · intro p _
+      cases p with
+      | mk b y => rfl
+    · intro q _
+      cases q with
+      | mk y b => rfl
   rw [hleft] at hbij
   rw [hright] at hbij
   exact hbij
@@ -217,8 +217,8 @@ theorem Conjectures.MolsTen.SidonDifferenceBound : ∀ (G : Type) [AddCommGroup 
         exact Prod.ext h (by rw [← hp.2, ← hq.2, h])
       · intro a ha
         exact ⟨(a, a), by simp [ha], rfl⟩
-    have hsplit := Finset.card_filter_add_card_filter_not (A ×ˢ A)
-      (fun p => p.1 = p.2)
+    have hsplit := Finset.card_filter_add_card_filter_not
+      (fun p => p.1 = p.2) (A ×ˢ A)
     have hP' : (A ×ˢ A).filter (fun p => ¬p.1 = p.2) = P := rfl
     rw [hP', hdiag, Finset.card_product] at hsplit
     rcases Nat.eq_zero_or_pos A.card with hm | hm
