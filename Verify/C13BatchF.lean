@@ -75,6 +75,7 @@ theorem C13_skylip :
 
 theorem C13_skyhom :
     (∀ {G : Conjectures.Bsd.SeedC07.QGroup} {a : ℕ} (S : Conjectures.Bsd.LowerWaveFV1.Sky G a) [S.Laws], (∀ {ι : Type} [Fintype ι] (k : ι → ℝ) {c : ℝ}, 0 ≤ c → S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (fun i => c * k i) = c ^ (Fintype.card ι) * S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k) ∧ (∀ {ι : Type} [Fintype ι] (c : ℝ), S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (fun _ : ι => c) = (max c 0) ^ (Fintype.card ι)) ∧ (∀ {ι : Type} [Fintype ι] [Nonempty ι], S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (0 : ι → ℝ) = 0) ∧ (∀ {ι : Type} [Fintype ι] (k k' : ι → ℝ), (∀ i, k i ≤ k' i) → S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k ≤ S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k')) := by
+  classical
   intro G a S _
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro ι _ k c hc
