@@ -67,7 +67,6 @@ theorem Conjectures.ArxivProblems.EvenBandQuadrupleDvdChoose : (∀ r k : ℕ, 3
     obtain ⟨s, u, huodd, hju⟩ := Nat.exists_eq_two_pow_mul_odd (show j + 1 ≠ 0 by omega)
     have hspos : 1 ≤ s := by
       by_contra hs
-      push_neg at hs
       have hs0 : s = 0 := by omega
       subst hs0
       simp at hju
@@ -76,8 +75,8 @@ theorem Conjectures.ArxivProblems.EvenBandQuadrupleDvdChoose : (∀ r k : ℕ, 3
       omega
     have hslt : s < r := by
       by_contra hs
-      push_neg at hs
-      have hle1 : 2 ^ r ≤ 2 ^ s := Nat.pow_le_pow_right (by norm_num) hs
+      have hs' : r ≤ s := le_of_not_gt hs
+      have hle1 : 2 ^ r ≤ 2 ^ s := Nat.pow_le_pow_right (by norm_num) hs'
       have hle2 : 2 ^ s ≤ j + 1 := by
         rw [hju]
         obtain ⟨x, hx⟩ := huodd
@@ -86,7 +85,6 @@ theorem Conjectures.ArxivProblems.EvenBandQuadrupleDvdChoose : (∀ r k : ℕ, 3
       omega
     have hsle : s ≤ r - 2 := by
       by_contra hs
-      push_neg at hs
       have hseq : s = r - 1 := by omega
       subst hseq
       rw [hju] at hne
@@ -109,7 +107,7 @@ theorem Conjectures.ArxivProblems.EvenBandQuadrupleDvdChoose : (∀ r k : ℕ, 3
       omega
     have hid3 : u * Nat.choose (2 ^ r) (j + 1) =
         2 ^ (r - s) * Nat.choose (2 ^ r - 1) j := by
-      apply Nat.mul_left_cancel (m := 2 ^ s) (by positivity)
+      apply Nat.eq_of_mul_eq_mul_left (a := 2 ^ s) (by positivity)
       rw [hju, hpow] at hid
       linear_combination hid
     have h4pow : 4 ∣ 2 ^ (r - s) := by

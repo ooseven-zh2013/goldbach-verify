@@ -20,7 +20,9 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
       1 / (3 : ℝ) ≤ min (Int.fract x) (1 - Int.fract x) →
       1 / (3 : ℝ) ≤ min (Int.fract (x + m)) (1 - Int.fract (x + m)) := by
     intro x m hx
-    rwa [Int.fract_add_nat]
+    have hcast : x + (m : ℝ) = x + ((m : ℤ) : ℝ) := by norm_cast
+    rw [hcast, Int.fract_add_int]
+    exact hx
   have hratio_big : ∀ r : ℝ, 1 ≤ |r| → ∃ s : ℝ, 0 < s ∧
       1 / (3 : ℝ) ≤ min (Int.fract s) (1 - Int.fract s) ∧
       1 / (3 : ℝ) ≤ min (Int.fract (r * s)) (1 - Int.fract (r * s)) := by
@@ -30,7 +32,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
       intro h
       rw [h] at hr
       norm_num at hr
-    rcases le_or_lt |r| (3 / 2) with hr1 | hr1
+    rcases le_total |r| (3 / 2) with hr1 | hr1
     · refine ⟨1 / (2 * |r|), div_pos (by norm_num) (by positivity), ?_, ?_⟩
       · apply hDmem
         · rw [le_div_iff₀ (by positivity : (0 : ℝ) < 2 * |r|)]
@@ -47,7 +49,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
             rw [abs_of_pos hpos]
             field_simp]
           norm_num [Int.fract]
-    · rcases le_or_lt |r| 2 with hr2 | hr2
+    · rcases le_total |r| 2 with hr2 | hr2
       · refine ⟨1 / 3, by norm_num, by norm_num [Int.fract], ?_⟩
         rcases lt_or_gt_of_ne hr0 with hneg | hpos
         · rw [show r * (1 / 3 : ℝ) = -(|r| / 3) by
@@ -98,7 +100,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
       1 / (3 : ℝ) ≤ min (Int.fract s) (1 - Int.fract s) ∧
       1 / (3 : ℝ) ≤ min (Int.fract (r * s)) (1 - Int.fract (r * s)) := by
     intro r hr0
-    rcases le_or_lt 1 |r| with hr | hr
+    rcases le_total 1 |r| with hr | hr
     · exact hratio_big r hr
     · obtain ⟨u, hu0, huD, huDr⟩ := hratio_big (1 / r) (by
         rw [abs_div, abs_one, le_div_iff₀ (abs_pos.mpr hr0)]
