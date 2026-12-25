@@ -8,7 +8,7 @@ integrable; the clip pieces are bounded in absolute value by `2` resp.
 `2 * eta ^ 2 / 3` times the `f * f'` integral, the bank piece by
 `(b * exp 1) * (b' * exp 1)` times it, and the `f * f'` integral itself by
 `m' * mass`, `m * m' * ell` and `m * m' * ell'`.  Hence the Gaussian strip
-reward is trapped between `weight * (bankInt -/+ (2 + 2 * eta^2/3) * ffInt)`
+reward is trapped between `weight * (bankInt plus/minus (2 + 2 * eta^2/3) * ffInt)`
 and the layout reward is the step sum of the three kernel pieces with the
 corresponding aggregated bounds. -/
 
@@ -87,18 +87,20 @@ lemma cont_bankPiece (q q' : Strip) (p : PPIdx) :
 
 lemma cont_clipCov_term (q q' : Strip) (p : PPIdx) (θ : Nat.Primes → ℝ) :
     Continuous (fun x => clipCov (ppAngle θ p) (q.clipAt x)
-      (q'.clipAt (x + shift p))) :=
-  (continuous_clipCov (ppAngle θ p)).comp
-    ((cont_clipAt q).prodMk
-      ((cont_clipAt q').comp (continuous_id.add_const _)))
+      (q'.clipAt (x + shift p))) := by
+  have h := continuous_clipCov (ppAngle θ p)
+  have h1 := cont_clipAt q
+  have h2 := cont_clipAt q'
+  fun_prop
 
 lemma cont_clipCov_eta_term (q q' : Strip) (d : Recipe) (p : PPIdx)
     (θ : Nat.Primes → ℝ) :
     Continuous (fun x => clipCov (ppAngle θ p) (q.clipAt x / d.η)
-      (q'.clipAt (x + shift p) / d.η)) :=
-  (continuous_clipCov (ppAngle θ p)).comp
-    (((cont_clipAt q).div_const _).prodMk
-      (((cont_clipAt q').comp (continuous_id.add_const _)).div_const _))
+      (q'.clipAt (x + shift p) / d.η)) := by
+  have h := continuous_clipCov (ppAngle θ p)
+  have h1 := cont_clipAt q
+  have h2 := cont_clipAt q'
+  fun_prop
 
 lemma cont_clipPiece (q q' : Strip) (χ : Color) (p : PPIdx)
     (θ : Nat.Primes → ℝ) : Continuous (clipPiece q q' χ p θ) :=
@@ -232,7 +234,7 @@ lemma kernel_eq_pieces (q q' : Strip) (d : Recipe) (χ : Color) (p : PPIdx)
 
 lemma integrable_ff (q q' : Strip) (p : PPIdx) :
     Integrable (ff q q' p) (volume.restrict (q.meet q' p)) :=
-  integrableOn_of_cont_bound (meet_subset_band q q' p)
+  integrableOn_of_cont_bound (C := q.m * q'.m) (meet_subset_band q q' p)
     (meet_measurable q q' p) (cont_ff q q' p)
     (fun x hx => by
       rw [abs_of_nonneg (ff_nonneg q q' p x)]
@@ -240,8 +242,8 @@ lemma integrable_ff (q q' : Strip) (p : PPIdx) :
 
 lemma integrable_bankPiece (q q' : Strip) (p : PPIdx) :
     Integrable (bankPiece q q' p) (volume.restrict (q.meet q' p)) :=
-  integrableOn_of_cont_bound (meet_subset_band q q' p)
-    (meet_measurable q q' p) (cont_bankPiece q q' p)
+  integrableOn_of_cont_bound (C := ((q.b * exp 1) * (q'.b * exp 1)) * (q.m * q'.m))
+    (meet_subset_band q q' p) (meet_measurable q q' p) (cont_bankPiece q q' p)
     (fun x hx => by
       rw [abs_of_nonneg (bankPiece_nonneg q q' p x)]
       refine (bankPiece_le_of_mem hx).trans ?_
@@ -253,7 +255,7 @@ lemma integrable_bankPiece (q q' : Strip) (p : PPIdx) :
 lemma integrable_clipPiece (q q' : Strip) (χ : Color) (p : PPIdx)
     (θ : Nat.Primes → ℝ) :
     Integrable (clipPiece q q' χ p θ) (volume.restrict (q.meet q' p)) :=
-  integrableOn_of_cont_bound (meet_subset_band q q' p)
+  integrableOn_of_cont_bound (C := 2 * (q.m * q'.m)) (meet_subset_band q q' p)
     (meet_measurable q q' p) (cont_clipPiece q q' χ p θ)
     (fun x hx => (clipPiece_abs_le q q' χ p θ x).trans
       (by
@@ -264,8 +266,8 @@ lemma integrable_clipPiece (q q' : Strip) (χ : Color) (p : PPIdx)
 lemma integrable_etaPiece (q q' : Strip) (d : Recipe) (p : PPIdx)
     (θ : Nat.Primes → ℝ) :
     Integrable (etaPiece q q' d p θ) (volume.restrict (q.meet q' p)) :=
-  integrableOn_of_cont_bound (meet_subset_band q q' p)
-    (meet_measurable q q' p) (cont_etaPiece q q' d p θ)
+  integrableOn_of_cont_bound (C := (2 * (d.η ^ 2 / 3)) * (q.m * q'.m))
+    (meet_subset_band q q' p) (meet_measurable q q' p) (cont_etaPiece q q' d p θ)
     (fun x hx => (etaPiece_abs_le q q' d p θ x).trans
       (mul_le_mul_of_nonneg_left (ff_le_of_mem hx) (by positivity)))
 
@@ -287,10 +289,18 @@ lemma kernel_integral_split (q q' : Strip) (d : Recipe) (χ : Color)
       fun x => bankPiece q q' p x + clipPiece q q' χ p θ x +
         etaPiece q q' d p θ x :=
     funext fun x => kernel_eq_pieces q q' d χ p θ x
-  rw [hfun, integral_add ((integrable_bankPiece q q' p).add
-    (integrable_clipPiece q q' χ p θ)) (integrable_etaPiece q q' d p θ),
-    integral_add (integrable_bankPiece q q' p)
-      (integrable_clipPiece q q' χ p θ)]
+  calc (∫ x in q.meet q' p, kernel q q' d χ p θ x)
+      = ∫ x in q.meet q' p, bankPiece q q' p x + clipPiece q q' χ p θ x +
+          etaPiece q q' d p θ x := by rw [hfun]
+    _ = (∫ x in q.meet q' p, bankPiece q q' p x + clipPiece q q' χ p θ x) +
+          ∫ x in q.meet q' p, etaPiece q q' d p θ x :=
+        integral_add ((integrable_bankPiece q q' p).add
+          (integrable_clipPiece q q' χ p θ)) (integrable_etaPiece q q' d p θ)
+    _ = (∫ x in q.meet q' p, bankPiece q q' p x) +
+          (∫ x in q.meet q' p, clipPiece q q' χ p θ x) +
+          ∫ x in q.meet q' p, etaPiece q q' d p θ x := by
+        rw [integral_add (integrable_bankPiece q q' p)
+          (integrable_clipPiece q q' χ p θ)]
 
 lemma abs_integral_le_of_pointwise {q q' : Strip} {p : PPIdx}
     {g : ℝ → ℝ} (hg : Integrable g (volume.restrict (q.meet q' p)))
@@ -337,7 +347,7 @@ lemma ff_integral_le_mass (q q' : Strip) (p : PPIdx) :
     (∫ x in q.meet q' p, ff q q' p x) ≤ q'.m * q.mass := by
   have hband_int : Integrable (fun x => q'.m * q.f x)
       (volume.restrict q.band) :=
-    integrableOn_of_cont_bound (Set.Subset.refl _)
+    integrableOn_of_cont_bound (C := q'.m * q.m) (Set.Subset.refl _)
       (by unfold Strip.band; exact measurableSet_Ioc)
       (continuous_const.mul (cont_f q))
       (fun x hx => by
@@ -345,7 +355,7 @@ lemma ff_integral_le_mass (q q' : Strip) (p : PPIdx) :
         exact mul_le_mul_of_nonneg_left (f_le_of_mem hx) q'.weight.le)
   have hmeet_int : Integrable (fun x => q'.m * q.f x)
       (volume.restrict (q.meet q' p)) :=
-    integrableOn_of_cont_bound (meet_subset_band q q' p)
+    integrableOn_of_cont_bound (C := q'.m * q.m) (meet_subset_band q q' p)
       (meet_measurable q q' p) (continuous_const.mul (cont_f q))
       (fun x hx => by
         rw [abs_of_nonneg (mul_nonneg q'.weight.le (f_nonneg q x))]
@@ -361,7 +371,7 @@ lemma ff_integral_le_mass (q q' : Strip) (p : PPIdx) :
   have h2 : (∫ x in q.meet q' p, q'.m * q.f x) ≤
       ∫ x in q.band, q'.m * q.f x :=
     setIntegral_mono_set hband_int
-      (fun x _ => mul_nonneg q'.weight.le (f_nonneg q x))
+      (ae_of_all _ fun x => mul_nonneg q'.weight.le (f_nonneg q x))
       (by
         filter_upwards with x hx
         exact meet_subset_band q q' p hx)
@@ -496,13 +506,13 @@ lemma kernel_integral_bounds (q q' : Strip) (d : Recipe) (χ : Color)
       (q.bankAt x * q'.bankAt (x + shift p) - (2 + 2 * (d.η ^ 2 / 3))))
       (volume.restrict (q.meet q' p)) := by
     refine ((integrable_bankPiece q q' p).sub
-      ((integrable_ff q q' p).const_mul _)).congr ?_
+      ((integrable_ff q q' p).const_mul (2 + 2 * (d.η ^ 2 / 3)))).congr ?_
     exact ae_of_all _ fun x => by simp only [Pi.sub_apply, Pi.add_apply]; unfold bankPiece; ring
   have hint_upper : Integrable (fun x => ff q q' p x *
       (q.bankAt x * q'.bankAt (x + shift p) + (2 + 2 * (d.η ^ 2 / 3))))
       (volume.restrict (q.meet q' p)) := by
     refine ((integrable_bankPiece q q' p).add
-      ((integrable_ff q q' p).const_mul _)).congr ?_
+      ((integrable_ff q q' p).const_mul (2 + 2 * (d.η ^ 2 / 3)))).congr ?_
     exact ae_of_all _ fun x => by simp only [Pi.sub_apply, Pi.add_apply]; unfold bankPiece; ring
   constructor
   · exact setIntegral_mono_on hint_lower (integrable_kernel q q' d χ p θ)
@@ -564,8 +574,14 @@ theorem Conjectures.Bsd.ClosureHwGaussianRewardIntegralBound : (∀ (q q' : OAI.
       refine ⟨mul_le_mul_of_nonneg_left hb.1 hw,
         mul_le_mul_of_nonneg_left hb.2 hw, ?_, ?_⟩
       · refine mul_le_mul_of_nonneg_left ?_ hw
+        show (∫ x in q.meet q' p, kernel q q' d χ p θ x) ≤
+          ((q.b * exp 1) * (q'.b * exp 1) + (2 + 2 * (d.η ^ 2 / 3))) *
+            ∫ x in q.meet q' p, ff q q' p x
         linarith only [hb.2, hbank]
       · refine mul_le_mul_of_nonneg_left ?_ hw
+        show -((2 + 2 * (d.η ^ 2 / 3)) *
+            ∫ x in q.meet q' p, ff q q' p x) ≤
+          ∫ x in q.meet q' p, kernel q q' d χ p θ x
         linarith only [hb.1, hbanknn]
     · intro I E _ _ L χ hsteps
       have hform := hlayout L χ hsteps
@@ -606,4 +622,11 @@ theorem Conjectures.Bsd.ClosureHwGaussianRewardIntegralBound : (∀ (q q' : OAI.
           have h2 : (0 : ℝ) ≤ 2 + 2 * (L.d.η ^ 2 / 3) := by positivity
           linarith only [h1, h2]
         have hmul := mul_le_mul_of_nonneg_left hffmass hcoeff
+        show (∫ x in (L.slot (L.step a).low).meet (L.slot (L.step a).high)
+              (L.step a).q, kernel (L.slot (L.step a).low)
+              (L.slot (L.step a).high) L.d χ (L.step a).q θ x) ≤
+            (((L.slot (L.step a).low).b * exp 1) *
+              ((L.slot (L.step a).high).b * exp 1) +
+              (2 + 2 * (L.d.η ^ 2 / 3))) *
+              ((L.slot (L.step a).high).m * (L.slot (L.step a).low).mass)
         linarith only [hb, hbank, hmul]
