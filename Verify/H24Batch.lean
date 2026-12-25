@@ -267,7 +267,8 @@ theorem Conjectures.MolsTen.ComplementDesignPairCount : ∀ (α : Type) [Decidab
         Finset.mem_union, hP, hQ, Finset.mem_filter]
       tauto
     rw [heq]
-    have hsd := Finset.card_sdiff hsub
+    have hsd : (B \ (P ∪ Q)).card = B.card - (P ∪ Q).card := by
+      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsub]
     have hle := Finset.card_le_card hsub
     omega
   omega
