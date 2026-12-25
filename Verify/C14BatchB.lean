@@ -98,9 +98,9 @@ theorem C14_musunique :
     refine ⟨fun x hx => ?_, fun heq => hst.2 (hinj heq)⟩
     obtain ⟨l, hl, j, hj⟩ := (hmem s x).mp hx
     exact (hmem t x).mpr ⟨l, hst.1 hl, j, hj⟩
-  · have hc := congrArg Finset.card h
-    rw [hcard] at hc
-    simp at hc
+  · have hc : 4 * s.card = 0 := by
+      rw [← hcard, h]
+      exact Finset.card_empty
     exact Finset.card_eq_zero.mp (by omega)
   · rw [h]
     unfold Conjectures.Bsd.MegaC14C15.Mix.muSupp
