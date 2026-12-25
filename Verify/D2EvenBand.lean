@@ -108,8 +108,14 @@ theorem Conjectures.ArxivProblems.EvenBandQuadrupleDvdChoose : (∀ r k : ℕ, 3
     have hid3 : u * Nat.choose (2 ^ r) (j + 1) =
         2 ^ (r - s) * Nat.choose (2 ^ r - 1) j := by
       apply Nat.eq_of_mul_eq_mul_left (by positivity : (0 : ℕ) < 2 ^ s)
-      rw [hju, hpow] at hid
-      linear_combination hid
+      calc 2 ^ s * (u * Nat.choose (2 ^ r) (j + 1)) =
+            (j + 1) * Nat.choose (2 ^ r) (j + 1) := by
+            rw [hju]
+            ring
+        _ = 2 ^ r * Nat.choose (2 ^ r - 1) j := hid
+        _ = 2 ^ s * (2 ^ (r - s) * Nat.choose (2 ^ r - 1) j) := by
+            rw [hpow]
+            ring
     have h4pow : 4 ∣ 2 ^ (r - s) := by
       refine ⟨2 ^ (r - s - 2), ?_⟩
       conv_lhs => rw [show r - s = 2 + (r - s - 2) by omega]
