@@ -369,18 +369,21 @@ private theorem inv_eq_of_pair {f g : C.Arr} (hf : Sheet.Arr.On f X Y)
      by show g.tgt = f.src; rw [hg.tgt, hf.src]⟩
   have hfg' : Sheet.Arr.comp f g = Sheet.Ob.id f.tgt := by
     rw [hf.tgt]; exact hfg
-  have hex : ∃! h, Sheet.Arr.On h (Sheet.Ob.id f.tgt).src f.src ∧
-      Sheet.Arr.comp f h = Sheet.Ob.id f.tgt :=
-    ⟨g, ⟨hg', hfg'⟩, fun h' hh' => by
-      have hon : Sheet.Arr.On h' Y X :=
-        ⟨by have h1 := hh'.1.src; show h'.src = Y; rw [h1]; exact hf.tgt,
-         by have h2 := hh'.1.tgt; show h'.tgt = X; rw [h2]; exact hf.src⟩
-      have hcomp : Sheet.Arr.comp f h' = Sheet.Ob.id Y := by
-        have h3 := hh'.2; rw [hf.tgt] at h3; exact h3
-      exact inv_unique hg hon hgf hcomp⟩
+  have hex : ∃ h, (Sheet.Arr.On h (Sheet.Ob.id f.tgt).src f.src ∧
+        Sheet.Arr.comp f h = Sheet.Ob.id f.tgt) ∧
+      ∀ h', Sheet.Arr.On h' (Sheet.Ob.id f.tgt).src f.src →
+        Sheet.Arr.comp f h' = Sheet.Ob.id f.tgt → h' = h :=
+    ⟨g, ⟨hg', hfg'⟩, fun h' hon hcomp => by
+      have hon' : Sheet.Arr.On h' Y X :=
+        ⟨by have h1 := hon.src; show h'.src = Y; rw [h1]; exact hf.tgt,
+         by have h2 := hon.tgt; show h'.tgt = X; rw [h2]; exact hf.src⟩
+      have hcomp' : Sheet.Arr.comp f h' = Sheet.Ob.id Y := by
+        rw [hf.tgt] at hcomp; exact hcomp
+      exact (inv_unique (f := f) (g := g) (g' := h') hg hon' hgf hcomp').symm⟩
   unfold Sheet.Arr.inv Sheet.Arr.into Sheet.Arr.pick
-  rw [dif_pos hex]
-  exact hex.unique hex.exists.choose_spec ⟨hg', hfg'⟩
+  split with hpos
+  · exact (hpos.choose_spec.2 g hg' hfg').symm
+  · exact absurd hex hpos
 
 private theorem intertwines_inv_actual {L : Label X.End α}
     {M : Label Y.End α} {f g : C.Arr} (h : L.Intertwines M f)
