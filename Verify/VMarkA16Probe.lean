@@ -84,13 +84,13 @@ theorem A16ClosureVmarkTransferShiftLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh
     rw [← hspan hA hpdA hv] at hle ⊢
     simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift,
       Conjectures.Bsd.SeedC04.WallRep.into]
-    simpa only [add_sub_assoc] using
+    simpa only [add_sub_assoc, Conjectures.Bsd.SeedC04.WallRep.into] using
       h.inf (addvalid hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle Bx w g
   · intro A v τ hA hpdA hv hτ hτ0 hle p d hp hd Bx w g
     rw [← hspan hA hpdA hv] at hle ⊢
     simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift,
       Conjectures.Bsd.SeedC04.WallRep.into]
-    simpa only [add_sub_assoc] using
+    simpa only [add_sub_assoc, Conjectures.Bsd.SeedC04.WallRep.into] using
       h.inf_spec (addvalid hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle hp hd
         Bx w g
   · intro A hA hpdA hdiag Bx w
