@@ -73,6 +73,7 @@ theorem copair_pair (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
   intro x
   rw [Arr.comp_apply, copair_apply', Arr.pair_apply', ha, hb, Ob.fst_zip, Ob.snd_zip,
     Arr.apply_id rfl, Arr.apply_id rfl]
+  rfl
 
 theorem map_copair_box (hf : f.src = X) (hg : g.src = Y) (h : f.tgt = g.tgt)
     (U V : C.Cut) :
