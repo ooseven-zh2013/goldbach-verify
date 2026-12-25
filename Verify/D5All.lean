@@ -33,7 +33,7 @@ theorem Conjectures.OddPerfect.NonEulerComponentOddAbundancy : (∀ p a : ℕ, N
   have hparity : ∀ a : ℕ, (∑ i ∈ Finset.range (a + 1), p ^ i) % 2 = (a + 1) % 2 := by
     intro a
     induction a with
-    | zero => simp [hp2]
+    | zero => simp
     | succ a ih =>
       rw [Finset.sum_range_succ, Nat.add_mod, ih]
       have hpow : p ^ (a + 1) % 2 = 1 := by
@@ -99,7 +99,6 @@ theorem Conjectures.ArxivProblems.EvenBandNonsharpSixteenDvd : (∀ r k : ℕ, 4
       conv_lhs => rw [show r = 4 + (r - 4) by omega]
       rw [pow_add]
       norm_num
-      ring
     have h16dvd : 16 ∣ t * Nat.choose (2 ^ r) t := by
       rw [hid]
       exact dvd_mul_of_dvd_left h16r _
@@ -210,7 +209,6 @@ theorem Conjectures.ArxivProblems.EvenBandNonsharpSixteenDvd : (∀ r k : ℕ, 4
       conv_lhs => rw [show r - s = 3 + (r - s - 3) by omega]
       rw [pow_add]
       norm_num
-      ring
     have h8dvd : 8 ∣ u * Nat.choose (2 ^ r) (j + 1) := by
       rw [hid3]
       exact dvd_mul_of_dvd_left h8pow _
