@@ -39,9 +39,20 @@ lemma moment_nonneg {I E : Type} [Fintype I] [Fintype E] (L : Layout I E)
 lemma band_integral_exp_neg (q : Strip) (c : ℝ) :
     (∫ t in q.band, c * exp (-t)) =
       c * (exp (-q.x) - exp (-(q.x + q.ℓ))) := by
+  have hderiv : ∀ t ∈ Set.uIcc q.x (q.x + q.ℓ),
+      HasDerivAt (fun t => -exp (-t)) (exp (-t)) t := by
+    intro t _
+    have hneg : HasDerivAt (fun t : ℝ => -t) (-1) t := by
+      simpa using (hasDerivAt_id t).neg
+    simpa [Function.comp_def] using
+      ((hasDerivAt_exp (-t)).comp t hneg).neg
+  have hint : IntervalIntegrable (fun t => exp (-t)) volume q.x (q.x + q.ℓ) :=
+    (by fun_prop : Continuous fun t : ℝ => exp (-t)).intervalIntegrable _ _
   unfold Strip.band
   rw [← intervalIntegral.integral_of_le (by linarith [q.pos]),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_exp_neg]
+    intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+  ring
 
 lemma mass_formula (q : Strip) : q.mass = q.m * (1 - exp (-q.ℓ)) := by
   have hfun : (∫ t in q.band, q.f t) =
@@ -75,13 +86,14 @@ lemma moment_half (q : Strip) :
       unfold Strip.f Strip.bankAt
       rw [exp_add, exp_add]
       ring
+    show q.f t * q.bankAt t * exp ((1 / 2) * t) = q.m * q.b * exp (q.x / 2)
     rw [hexp, show (q.x - t) + (t - q.x) / 2 + (1 / 2) * t = q.x / 2 by ring]
     ring
   unfold Strip.moment
   rw [hfun, integral_const]
-  have hvol : ((volume.restrict q.band) Set.univ).toReal = q.ℓ := by
+  have hvol : (volume q.band).toReal = q.ℓ := by
     unfold Strip.band
-    rw [Measure.restrict_apply_univ, Real.volume_Ioc]
+    rw [Real.volume_Ioc]
     simp only [add_sub_cancel_left, ENNReal.toReal_ofReal q.pos.le]
   rw [hvol, smul_eq_mul]
   ring
@@ -97,6 +109,8 @@ lemma moment_neg_half (q : Strip) :
       unfold Strip.f Strip.bankAt
       rw [exp_add, exp_add]
       ring
+    show q.f t * q.bankAt t * exp ((-1 / 2) * t) =
+      (q.m * q.b * exp (q.x / 2)) * exp (-t)
     rw [hexp,
       show (q.x - t) + (t - q.x) / 2 + (-1 / 2) * t = q.x / 2 + (-t) by ring,
       exp_add]
