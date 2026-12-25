@@ -259,7 +259,12 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeElevenImpossible : (∀ p 
         simp at h
         exact h
       have heqS : (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) =
-          2 * ((∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) * 4) := by ring
+          2 * ((∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) * 4) := by
+        have h8 : (8 : ZMod 7) = 1 := by decide
+        calc (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i)
+            = (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) * 1 := by ring
+          _ = (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) * 8 := by rw [h8]
+          _ = 2 * ((∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) * 4) := by ring
       rw [heqS, hS4]
       simp
     have hcast7 := congrArg (fun m : ℕ => (m : ZMod 7)) heq
