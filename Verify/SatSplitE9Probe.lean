@@ -78,8 +78,9 @@ private theorem completeOrthogonal' [Fintype α] (L : Label R α) :
     rw [← event_finset', Finset.coe_univ, L.event_univ]
 
 -- Expanded post relation: M is the postcomposition of L along f.
-omit [MeasurableSingletonClass α] in
-def Post' (L : Label R α) (M : Label S α) (f : R →+* S) : Prop :=
+def Post' {R' S' α' : Type*} [Ring R'] [MetricSpace R'] [Ring S']
+    [MetricSpace S'] [MeasurableSpace α'] (L : Label R' α') (M : Label S' α')
+    (f : R' →+* S') : Prop :=
   ∀ s, M.event s = f (L.event s)
 
 private theorem post_unique {L : Label R α} {M N : Label S α} {f : R →+* S}
