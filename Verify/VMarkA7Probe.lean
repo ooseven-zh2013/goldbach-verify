@@ -16,7 +16,8 @@ open SeedC03 SeedC03.Sheet SeedC04
 #check @RadcomMegaC07C08.PenExt.ExAt
 #check @RadcomMegaC07C08.PenExt.PD
 #check @SeedEcTower.Tower.exists_pencil
-#check @SeedC03.HMat.Step.axis
+#check @SeedC03.QMat.sq_unitRow
+#check @SeedC03.QMat.Ray.unitRow
 #check @TowerUnified.hmatEquiv_diagId
 #check @SeedC03.Sheet.Arr.im_neg
 #check @SeedC03.Sheet.Arr.im_le_full
@@ -110,8 +111,10 @@ theorem scalar_mem_H0 (a : KB) : algebraMap KB T.A a ∈ T.H 0 := by
   exact Submodule.mem_one.mpr ⟨a, rfl⟩
 
 theorem step_diagId (i : ℕ) : (SeedEcTower.HMat.diagId {i}).Step := by
-  have h := (TowerUnified.hmat_step_iff (SeedC03.HMat.diagId {i})).mp
-    (SeedC03.HMat.Step.axis i)
+  have hstep : (SeedC03.HMat.diagId {i}).Step :=
+    ⟨SeedC03.color i, SeedC03.QMat.unitRow i, 1, SeedC03.QMat.Ray.unitRow i,
+      one_pos, by rw [SeedC03.QMat.sq_unitRow]; simp⟩
+  have h := (TowerUnified.hmat_step_iff (SeedC03.HMat.diagId {i})).mp hstep
   rwa [TowerUnified.hmatEquiv_diagId] at h
 
 variable (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m)
@@ -140,7 +143,6 @@ theorem map_eq (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Val
   have hobj : ∀ X : SeedEcTower.HMat ℕ,
       (F0 (W := W) (s := s) (m := m)).obj X = W.X ((TowerUnified.HMatEquiv ℕ).symm X) :=
     fun _ => rfl
-  rw [hobj, hobj]
   have hsum : (TowerUnified.HMatEquiv ℕ).symm A +
         (((TowerUnified.HMatEquiv ℕ).symm B) - ((TowerUnified.HMatEquiv ℕ).symm A)) =
       (TowerUnified.HMatEquiv ℕ).symm B := by abel
@@ -315,14 +317,14 @@ theorem exAt_axis (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).
       (m ((TowerUnified.HMatEquiv ℕ).symm d) ((TowerUnified.HMatEquiv ℕ).symm u) x).pair
         (m ((TowerUnified.HMatEquiv ℕ).symm d) ((TowerUnified.HMatEquiv ℕ).symm u) y) := by
     unfold TowerUnified.Pen.col
-    rw [map_eq hm hu hd1 hp.1, map_eq hm hu hd1 hp.2.1, hdiff]
+    rw [map_eq hm hu hd1 (by rw [add_sub_cancel_left]; exact hp.left), map_eq hm hu hd1 (by rw [add_sub_cancel_left]; exact hp.right), hdiff]
   have hrow : (F0 (W := W) (s := s) (m := m)).row u d x y =
       (-m ((TowerUnified.HMatEquiv ℕ).symm d)
           ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) y).copair
         (m ((TowerUnified.HMatEquiv ℕ).symm d)
           ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) x) := by
     unfold TowerUnified.Pen.row
-    rw [map_eq hm hd1 hd2 hp.2.1, map_eq hm hd1 hd2 hp.1, hdiff2, hbase]
+    rw [map_eq hm hd1 hd2 (by rw [show u + d + d - (u + d) = d by abel]; exact hp.right), map_eq hm hd1 hd2 (by rw [show u + d + d - (u + d) = d by abel]; exact hp.left), hdiff2, hbase]
   have hvalidH : (WallDom.rat s).Valid ((TowerUnified.HMatEquiv ℕ).symm d) := by
     have h := valid_sub hu hd1
     rwa [hdiff] at h
@@ -331,10 +333,10 @@ theorem exAt_axis (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).
     rw [Equiv.apply_symm_apply] at h
     exact h.mpr (step_diagId i)
   have hpencilH : TowerUnified.towerPencil T ((TowerUnified.HMatEquiv ℕ).symm d) x y := by
-    refine ⟨?_, ?_, hp.2.2⟩ <;> unfold TowerUnified.towerH <;>
+    refine ⟨?_, ?_, hp.bpf⟩ <;> unfold TowerUnified.towerH <;>
       rw [Equiv.apply_symm_apply]
-    · exact hp.1
-    · exact hp.2.1
+    · exact hp.left
+    · exact hp.right
   obtain ⟨hmono, hexact⟩ := hlex (valid_of_mem hu) hvalidH hstepH hpencilH
   have hon : (m ((TowerUnified.HMatEquiv ℕ).symm d)
         ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) x).On
@@ -344,7 +346,7 @@ theorem exAt_axis (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).
     have h := hm.on (A := (TowerUnified.HMatEquiv ℕ).symm u +
         (TowerUnified.HMatEquiv ℕ).symm d) (H := (TowerUnified.HMatEquiv ℕ).symm d)
       (s := x) (by rw [← hbase]; exact valid_of_mem hd1) hvalidH
-      (by unfold TowerUnified.towerH; rw [Equiv.apply_symm_apply]; exact hp.1)
+      (by unfold TowerUnified.towerH; rw [Equiv.apply_symm_apply]; exact hp.left)
     exact h
   have hon_y : (m ((TowerUnified.HMatEquiv ℕ).symm d)
         ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) y).On
@@ -354,7 +356,7 @@ theorem exAt_axis (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).
     have h := hm.on (A := (TowerUnified.HMatEquiv ℕ).symm u +
         (TowerUnified.HMatEquiv ℕ).symm d) (H := (TowerUnified.HMatEquiv ℕ).symm d)
       (s := y) (by rw [← hbase]; exact valid_of_mem hd1) hvalidH
-      (by unfold TowerUnified.towerH; rw [Equiv.apply_symm_apply]; exact hp.2.1)
+      (by unfold TowerUnified.towerH; rw [Equiv.apply_symm_apply]; exact hp.right)
     exact h
   refine ⟨?_, ?_, ?_⟩
   · rw [hcol, hrow]; exact hexact
@@ -393,7 +395,7 @@ theorem exAt_axis (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).
             ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
             x)).tgt =
           W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d +
-            (TowerUnified.HMatEquiv ℕ).symm d) from hon.tgt, hfull]
+            (TowerUnified.HMatEquiv ℕ).symm d) from by rw [tgt_copair, Arr.tgt_neg, hon_y.tgt], hfull]
       have him_y : (m ((TowerUnified.HMatEquiv ℕ).symm d)
             ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
             y).im ≤ ⊥ :=
@@ -411,7 +413,7 @@ theorem exAt_axis (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).
             ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
             x)).tgt =
           W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d +
-            (TowerUnified.HMatEquiv ℕ).symm d) from hon.tgt]
+            (TowerUnified.HMatEquiv ℕ).symm d) from by rw [tgt_copair, Arr.tgt_neg, hon_y.tgt]]
       exact hcover
 
 theorem bridge_of_lemmas
@@ -436,7 +438,7 @@ theorem bridge_of_lemmas
       ∃ G : TowerUnified.Pen T C, G.supp = F.supp ∧
         G.dom = TowerUnified.Pen.hull F.supp F.dom ∧ G.EqOn F F.dom ∧
         RadcomMegaC07C08.PenExt.Ex G ∧
-        RadcomMegaC07C08.PenExt.Linear F → RadcomMegaC07C08.PenExt.Linear G) :
+        (RadcomMegaC07C08.PenExt.Linear F → RadcomMegaC07C08.PenExt.Linear G)) :
     ∃ F : TowerUnified.Pen T C, RadcomMegaC07C08.PenExt.PD F s ∧
       (∀ {A : SeedEcTower.HMat ℕ}, A ∈ RadcomMegaC07C08.PenExt.pdDom s →
         ((TowerUnified.HMatEquiv ℕ).symm A).EntriesIn qRat →
