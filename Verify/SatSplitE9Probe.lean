@@ -77,7 +77,7 @@ private theorem completeOrthogonal' [Fintype α] (L : Label R α) :
   complete := by
     rw [← event_finset', Finset.coe_univ, L.event_univ]
 
-/-- Expanded post relation: `M` is the postcomposition of `L` along `f`. -/
+-- Expanded post relation: M is the postcomposition of L along f.
 omit [MeasurableSingletonClass α] in
 def Post' (L : Label R α) (M : Label S α) (f : R →+* S) : Prop :=
   ∀ s, M.event s = f (L.event s)
@@ -283,4 +283,4 @@ theorem E9ProbeMain : (((∀ {R S T : Type} [Ring R] [MetricSpace R] [Ring S] [M
     fun L _ _ hs ht hd => E9Aux.event_union_disjoint' L hs ht hd,
     fun L _ _ hd => E9Aux.event_ortho' L hd,
     E9Aux.event_idem',
-    fun _ _ _ _ L s => E9Aux.cut_finset' L s⟩
+    (by intro _ _ _ _ L s; exact E9Aux.cut_finset' L s)⟩
