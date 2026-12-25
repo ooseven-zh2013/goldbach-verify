@@ -1074,7 +1074,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctNormalIndexPowTwo : (∀ (G : Ty
         rw [Finset.mem_singleton] at this
         exact hp2 this
       have hnotmem' : n.factorization p = 0 := by
-        simpa [Finsupp.mem_support_iff] using hnotmem
+        exact Finsupp.notMem_support_iff.mp hnotmem
       simp [hnotmem', Nat.factorization_pow, Nat.prime_two.factorization,
         Finsupp.single_apply, hp2]
 
