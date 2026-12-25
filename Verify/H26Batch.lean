@@ -17,7 +17,7 @@ theorem Conjectures.MolsTen.ReedSolomonRootBound : ∀ (F : Type) [Field F] [Dec
     (Finset.card_image_of_injOn (fun i _ j _ h => hx h)).symm
   have hle := Finset.card_le_card hsub
   have hroots : p.roots.toFinset.card ≤ p.natDegree :=
-    le_trans (Multiset.toFinset_card_le p.roots) (Polynomial.card_roots hp)
+    le_trans (Multiset.toFinset_card_le p.roots) (Polynomial.card_roots' hp)
   omega
 
 
@@ -58,7 +58,7 @@ theorem Conjectures.MolsTen.PlanarInvolutionObstruction : ∀ (G : Type) [AddCom
     have h0 : f (x₀ + a) - f x₀ = 0 := hx₀
     have : f (x₀ + a) = f x₀ := sub_eq_zero.mp h0
     rw [this, sub_self]
-  have heq : x₀ + a = x₀ := hinj (by rw [hshift, hx₀])
+  have heq : x₀ + a = x₀ := hinj (by show f (x₀ + a + a) - f (x₀ + a) = f (x₀ + a) - f x₀; rw [hshift, hx₀])
   apply ha
   have := congrArg (fun w => w - x₀) heq
   simpa using this
@@ -67,7 +67,7 @@ theorem Conjectures.MolsTen.PlanarInvolutionObstruction : ∀ (G : Type) [AddCom
 theorem Conjectures.MolsTen.OrthogonalArrayDerivedStrength : ∀ (ι α : Type) [DecidableEq ι] [DecidableEq α] (C : Finset (ι → α)) (t m : ℕ), (∀ S : Finset ι, S.card = t → ∀ p : ι → α, (C.filter (fun x => ∀ i ∈ S, x i = p i)).card = m) → ∀ (c₀ : ι) (a : α) (T : Finset ι), c₀ ∉ T → T.card + 1 = t → ∀ p : ι → α, (C.filter (fun x => x c₀ = a ∧ ∀ i ∈ T, x i = p i)).card = m := by
   intro ι α _ _ C t m h c₀ a T hc₀ hT p
   have hcard : (insert c₀ T).card = t := by
-    rw [Finset.card_insert_of_not_mem hc₀]
+    rw [Finset.card_insert_of_notMem hc₀]
     omega
   have hmain := h (insert c₀ T) hcard (Function.update p c₀ a)
   have hfilter : C.filter (fun x => ∀ i ∈ insert c₀ T,
@@ -95,7 +95,7 @@ theorem Conjectures.MolsTen.OrthogonalArrayDerivedStrength : ∀ (ι α : Type) 
   exact hmain
 
 
-theorem Conjectures.MolsTen.CodeShorteningDistance : ∀ (α : Type) [DecidableEq α] (n d : ℕ) (C : Finset (Fin n → α)), (∀ x ∈ C, ∀ y ∈ C, x ≠ y → d ≤ (Finset.univ.filter (fun i => x i ≠ y i)).card) → ∀ (i₀ : Fin n) (a : α), ∀ u ∈ (C.filter (fun x => x i₀ = a)).image (fun x i : {i // i ≠ i₀} => x i.val), ∀ v ∈ (C.filter (fun x => x i₀ = a)).image (fun x i : {i // i ≠ i₀} => x i.val), u ≠ v → d ≤ (Finset.univ.filter (fun i : {i // i ≠ i₀} => u i ≠ v i)).card := by
+theorem Conjectures.MolsTen.CodeShorteningDistance : ∀ (α : Type) [DecidableEq α] (n d : ℕ) (C : Finset (Fin n → α)), (∀ x ∈ C, ∀ y ∈ C, x ≠ y → d ≤ (Finset.univ.filter (fun i => x i ≠ y i)).card) → ∀ (i₀ : Fin n) (a : α), ∀ u ∈ (C.filter (fun x => x i₀ = a)).image (fun (x : Fin n → α) (i : {i // i ≠ i₀}) => x i.val), ∀ v ∈ (C.filter (fun x => x i₀ = a)).image (fun (x : Fin n → α) (i : {i // i ≠ i₀}) => x i.val), u ≠ v → d ≤ (Finset.univ.filter (fun i : {i // i ≠ i₀} => u i ≠ v i)).card := by
   intro α _ n d C hdist i₀ a u hu v hv huv
   classical
   simp only [Finset.mem_image, Finset.mem_filter] at hu hv
