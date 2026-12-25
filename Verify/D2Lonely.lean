@@ -66,7 +66,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
         have hmlt : |r| / 2 < (m : ℝ) + 1 := Nat.lt_floor_add_one _
         have hm1 : (1 : ℝ) ≤ m := by
           by_contra h
-          push_neg at h
+          have h : (m : ℝ) < 1 := lt_of_not_ge h
           have hm0 : m = 0 := by
             by_contra hm0
             have : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr hm0
