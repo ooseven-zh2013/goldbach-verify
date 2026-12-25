@@ -4,7 +4,7 @@ defaultTargets = ["Verify"]
 [[require]]
 name = "conjectures"
 git = "https://github.com/CGandGameEngineLearner/goldbach-proofs"
-rev = "6c2b2b3560bc9093df371d5a1db051a9ef757240"
+rev = "ed76ac8e968569c2582f5e7e93c1da0eda6d2703"
 subdir = "lean"
 
 [[lean_lib]]
