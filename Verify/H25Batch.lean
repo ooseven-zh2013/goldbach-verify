@@ -17,8 +17,10 @@ theorem Conjectures.MolsTen.SteinerTripleBlockCount : ∀ (α : Type) [Fintype �
         exact Prod.ext h (by rw [← hp.2, ← hq.2, h])
       · intro a ha
         exact ⟨(a, a), by simp [ha], rfl⟩
-    have hsplit := Finset.card_filter_add_card_filter_not (s ×ˢ s)
-      (fun p => p.1 = p.2)
+    have hsplit : ((s ×ˢ s).filter (fun p => p.1 = p.2)).card
+        + ((s ×ˢ s).filter (fun p => ¬p.1 = p.2)).card
+        = (s ×ˢ s).card :=
+      Finset.card_filter_add_card_filter_not _
     have hP' : (s ×ˢ s).filter (fun p => ¬p.1 = p.2)
         = (s ×ˢ s).filter (fun p => p.1 ≠ p.2) := rfl
     rw [hP', hd, Finset.card_product] at hsplit
@@ -44,7 +46,8 @@ theorem Conjectures.MolsTen.SteinerTripleBlockCount : ∀ (α : Type) [Fintype �
       = Fintype.card α * (Fintype.card α - 1) := by
     rw [Finset.card_sigma]
     rw [Finset.sum_congr rfl (g := fun _ => 1) ?_]
-    · simp [Finset.sum_const, hP, hdiag]
+    · simp only [Finset.sum_const, smul_eq_mul, mul_one]
+      rw [hP, hdiag, Finset.card_univ]
     · intro p hp
       simp only [hP, Finset.mem_filter] at hp
       exact hpair p.1 p.2 hp.2
@@ -102,9 +105,10 @@ theorem Conjectures.MolsTen.AlexanderQuandleIdentities : ∀ (R M : Type) [CommR
       rw [add_sub_cancel_right, ← smul_assoc]
       simp
     · intro z
-      simp only [Function.RightInverse, Function.LeftInverse]
-      rw [smul_sub, ← smul_assoc]
-      simp [sub_add_cancel]
+      have hu1 : (u : R) * ((u⁻¹ : Rˣ) : R) = 1 := by simp
+      show (u : R) • (((u⁻¹ : Rˣ) : R) • (z - t • y)) + t • y = z
+      rw [smul_sub, smul_smul, smul_smul, ← mul_assoc, hu1, one_mul,
+        one_smul, sub_add_cancel]
   · intro x y z
     module
 
@@ -142,8 +146,7 @@ theorem Conjectures.MolsTen.MolsProductConstruction : ∀ (α β : Type) (L₁ M
       obtain ⟨⟨b, d⟩, h₂⟩ := horth₂.surjective (r.1.2, r.2.2)
       simp only [Prod.mk.injEq] at h₁ h₂
       refine ⟨((a, b), (c, d)), ?_⟩
-      simp only [Prod.mk.injEq]
-      exact ⟨⟨h₁.1, h₂.1⟩, h₁.2, h₂.2⟩
+      exact Prod.ext (Prod.ext h₁.1 h₂.1) (Prod.ext h₁.2 h₂.2)
 
 
 theorem Conjectures.MolsTen.ApnDerivativeImageExact : ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (f : G → G) (a : G), a ≠ 0 → (∀ x : G, x + x = 0) → (∀ x y : G, f (x + a) + f x = f (y + a) + f y → y = x ∨ y = x + a) → (Finset.univ.image (fun x => f (x + a) + f x)).card * 2 = Fintype.card G := by
@@ -205,8 +208,10 @@ theorem Conjectures.MolsTen.GolombRulerBound : ∀ (n : ℕ) (A : Finset ℕ), A
         exact Prod.ext h (by rw [← hp.2, ← hq.2, h])
       · intro a ha
         exact ⟨(a, a), by simp [ha], rfl⟩
-    have hsplit := Finset.card_filter_add_card_filter_not (A ×ˢ A)
-      (fun p => p.1 = p.2)
+    have hsplit : ((A ×ˢ A).filter (fun p => p.1 = p.2)).card
+        + ((A ×ˢ A).filter (fun p => ¬p.1 = p.2)).card
+        = (A ×ˢ A).card :=
+      Finset.card_filter_add_card_filter_not _
     have hP' : (A ×ˢ A).filter (fun p => ¬p.1 = p.2) = P := rfl
     rw [hP', hdiag, Finset.card_product] at hsplit
     rcases Nat.eq_zero_or_pos A.card with hm | hm
@@ -256,7 +261,7 @@ theorem Conjectures.MolsTen.GolombRulerBound : ∀ (n : ℕ) (A : Finset ℕ), A
   omega
 
 
-theorem Conjectures.MolsTen.HadamardKroneckerProduct : ∀ (n m : ℕ) (H : Fin n → Fin n → ℤ) (K : Fin m → Fin m → ℤ), (∀ i j, H i j = 1 ∨ H i j = -1) → (∀ i j, K i j = 1 ∨ K i j = -1) → (∀ i i', i ≠ i' → ∑ j, H i j * H i' j = 0) → (∀ i i', i ≠ i' → ∑ j, K i j * K i' j = 0) → (∀ p q : Fin n × Fin m, H p.1 q.1 * K p.2 q.2 = 1 ∨ H p.1 q.1 * K p.2 q.2 = -1) ∧ (∀ p p' : Fin n × Fin m, p ≠ p' → ∑ q, (H p.1 q.1 * K p.2 q.2) * (H p'.1 q.1 * K p'.2 q.2) = 0) := by
+theorem Conjectures.MolsTen.HadamardKroneckerProduct : ∀ (n m : ℕ) (H : Fin n → Fin n → ℤ) (K : Fin m → Fin m → ℤ), (∀ i j, H i j = 1 ∨ H i j = -1) → (∀ i j, K i j = 1 ∨ K i j = -1) → (∀ i i', i ≠ i' → ∑ j, H i j * H i' j = 0) → (∀ i i', i ≠ i' → ∑ j, K i j * K i' j = 0) → (∀ p q : Fin n × Fin m, H p.1 q.1 * K p.2 q.2 = 1 ∨ H p.1 q.1 * K p.2 q.2 = -1) ∧ (∀ p p' : Fin n × Fin m, p ≠ p' → ∑ q : Fin n × Fin m, (H p.1 q.1 * K p.2 q.2) * (H p'.1 q.1 * K p'.2 q.2) = 0) := by
   intro n m H K hH hK hHorth hKorth
   constructor
   · intro p q
