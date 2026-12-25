@@ -1,19 +1,173 @@
 import Mathlib
 import Conjectures.Bsd.ClosureLowerSweetSpotV1
 
-open Conjectures.Bsd
+#print Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws
+#print Conjectures.Bsd.RadcomMegaC04C06.pktPriceBound
+#print Conjectures.Bsd.RadcomMegaC04C06.GridTest
+#print Conjectures.Bsd.RadcomMegaC04C06.DBTest
+#print Conjectures.Bsd.SeedC03.HMat.PosDefOn
+#print Conjectures.Bsd.RadcomMegaC04C06.hmatSpan
 
-#print RadcomMegaC04C06.PacketRFLaws
-#print RadcomMegaC04C06.pktPriceBound
-#print RadcomMegaC04C06.PacketRFFull
-#check @RadcomMegaC04C06.PacketRFLaws.packet
-#check @RadcomMegaC04C06.PacketRFLaws.inf
-#check @RadcomMegaC04C06.PacketRFLaws.inf_spec
-#check @RadcomMegaC04C06.hmatSpan
-#check @RadcomMegaC04C06.pktRf
-#check @RadcomMegaC04C06.pktPacket
-#check @RadcomMegaC04C06.GridTest
-#check @RadcomMegaC04C06.DBTest
-#check @SeedC03.HMat.PosDefOn
-#check @SeedC03.HMat.restr
-#check @SeedC03.HMat.detP
+theorem A16ClosureVmarkTransferShiftLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh} [Conjectures.Bsd.RadcomMegaC04C06.Coords W] {P : Conjectures.Bsd.SeedC04.GoodSet} [Conjectures.Bsd.RadcomC06Faithful.RRegular W P] {E : Conjectures.Bsd.SeedEcTower.Curve} {q : Conjectures.Bsd.RadcomC06Faithful.PacketRF W P E} {s t : Finset ℕ} {B : Conjectures.Bsd.SeedC03.HMat ℕ}, s ⊆ t → (Conjectures.Bsd.SeedC04.WallDom.rat (t \ s)).Valid B → Conjectures.Bsd.RadcomMegaC04C06.hmatDiagonal B → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws q t 1 → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → (B + A).PosDefOn t) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ} {v : Conjectures.Bsd.SeedC03.QRow ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v → Conjectures.Bsd.RadcomMegaC04C06.hmatSpan (B + A) t v = Conjectures.Bsd.RadcomMegaC04C06.hmatSpan A s v) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → ((B + A).restr t).detP = (B.restr (t \ s)).detP * (A.restr s).detP) → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws (q.shift B) s ((B.restr (t \ s)).detP)) := by
+  intro W _ P _ E q s t B hst hB hBdiag h hpd hspan hdet
+  have addvalid : ∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A →
+      (Conjectures.Bsd.SeedC04.WallDom.rat t).Valid (B + A) := by
+    intro A hA
+    refine ⟨⟨fun i j nz => ?_, fun i j nz => ?_⟩,
+      fun i j => add_mem (hB.2 i j) (hA.2 i j)⟩
+    · by_cases e : B i j = 0
+      · have : A i j ≠ 0 := by
+          intro e'; apply nz; simp [e, e']
+        exact hst (hA.1.1 this)
+      · exact (Finset.mem_sdiff.mp (hB.1.1 e)).1
+    · by_cases e : B i j = 0
+      · have : A i j ≠ 0 := by
+          intro e'; apply nz; simp [e, e']
+        exact hst (hA.1.2 this)
+      · exact (Finset.mem_sdiff.mp (hB.1.2 e)).1
+  have rowmono : ∀ {v : Conjectures.Bsd.SeedC03.QRow ℕ}, Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v →
+      Conjectures.Bsd.RadcomMegaC04C06.PacketRow t v := by
+    intro v hv
+    cases hv with
+    | axis hi => exact .axis (hst hi)
+    | pair hi hj hne hz => exact .pair (hst hi) (hst hj) hne hz
+  have stepmono : ∀ {p : Conjectures.Bsd.SeedC04.Wall ℤ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Step p →
+      (Conjectures.Bsd.SeedC04.WallDom.rat t).Step p := by
+    intro p hp
+    exact ⟨⟨fun i j nz => hst (hp.ray.1 nz), hp.ray.2.1, hp.ray.2.2⟩,
+      hp.scalar, hp.nonneg⟩
+  have diagadd : ∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, Conjectures.Bsd.RadcomMegaC04C06.hmatDiagonal A →
+      Conjectures.Bsd.RadcomMegaC04C06.hmatDiagonal (B + A) := by
+    intro A hdiag i j hij
+    show B i j + A i j = 0
+    rw [hBdiag hij, hdiag hij, add_zero]
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+    · intro A p hA hp
+      simpa only [add_assoc] using h.wall.laws.on (addvalid hA) (stepmono hp)
+    · intro A p hA hp ht
+      exact h.wall.laws.zero (addvalid hA) (stepmono hp) ht
+    · intro A p q' hA hp hq hsame
+      simpa only [add_assoc] using
+        h.wall.laws.add (addvalid hA) (stepmono hp) (stepmono hq) hsame
+    · intro A p q' hA hp hq
+      simpa only [add_assoc] using
+        h.wall.laws.comm (addvalid hA) (stepmono hp) (stepmono hq)
+    · intro A p q' hA hp hq halt hfull
+      simpa only [add_assoc] using
+        h.wall.cover (addvalid hA) (stepmono hp) (stepmono hq) halt hfull
+    · intro A hA
+      show (q.X (B + A)).rk = (B.restr (t \ s)).detP * (A.restr s).detP
+      rw [h.wall.rk (addvalid hA), hdet hA, one_mul]
+  · intro A v hA hv Bx w g b
+    exact h.le (addvalid hA) (rowmono hv) Bx w g b
+  · intro A v hA hpdA hv
+    rw [← hspan hA hpdA hv]
+    exact h.packet (addvalid hA) (hpd hA hpdA) (rowmono hv)
+  · intro A v p hA hp hv Bx w g b
+    simpa only [add_assoc] using
+      h.map_wall (addvalid hA) (stepmono hp) (rowmono hv) Bx w g b
+  · intro A v τ hA hpdA hv hτ hτ0 hle Bx w g
+    rw [← hspan hA hpdA hv] at hle ⊢
+    simpa only [add_sub_assoc] using
+      h.inf (addvalid hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle Bx w g
+  · intro A v τ hA hpdA hv hτ hτ0 hle p d hp hd Bx w g
+    rw [← hspan hA hpdA hv] at hle ⊢
+    simpa only [add_sub_assoc] using
+      h.inf_spec (addvalid hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle hp hd
+        Bx w g
+  · intro A hA hpdA hdiag Bx w
+    have hf := h.fam (addvalid hA) (hpd hA hpdA) (diagadd hdiag) Bx w
+    refine ⟨hf.le, fun hi => ?_, fun hi hj hne => ?_⟩
+    · rw [← hspan hA hpdA (.axis (Finset.mem_coe.mp hi))]
+      exact hf.fan (Finset.mem_coe.mpr (hst (Finset.mem_coe.mp hi)))
+    · rw [← hspan hA hpdA (.axis (Finset.mem_coe.mp hi))]
+      exact hf.stable (Finset.mem_coe.mpr (hst (Finset.mem_coe.mp hi)))
+        (Finset.mem_coe.mpr (hst (Finset.mem_coe.mp hj))) hne
+  · intro A i j z hA hpdA hdiag hi hj hne hz Bx w g g' b b' hb hb'
+    exact h.pair (addvalid hA) (hpd hA hpdA) (diagadd hdiag) (hst hi)
+      (hst hj) hne hz Bx w g g' hb hb'
+
+theorem A16ClosureVmarkTransferRestrictLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh} [Conjectures.Bsd.RadcomMegaC04C06.Coords W] {P : Conjectures.Bsd.SeedC04.GoodSet} [Conjectures.Bsd.RadcomC06Faithful.RRegular W P] {E : Conjectures.Bsd.SeedEcTower.Curve} {q : Conjectures.Bsd.RadcomC06Faithful.PacketRF W P E} {s t : Finset ℕ}, s ⊆ t → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws q t 1 → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → A.PosDefOn t) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ} {v : Conjectures.Bsd.SeedC03.QRow ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v → Conjectures.Bsd.RadcomMegaC04C06.hmatSpan A t v = Conjectures.Bsd.RadcomMegaC04C06.hmatSpan A s v) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → (A.restr t).detP = (A.restr s).detP) → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws q s 1) := by
+  intro W _ P _ E q s t hst h hpd hspan hdet
+  have validmono : ∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A →
+      (Conjectures.Bsd.SeedC04.WallDom.rat t).Valid A := by
+    intro A hA
+    exact ⟨⟨fun i j nz => hst (hA.1.1 nz), fun i j nz => hst (hA.1.2 nz)⟩,
+      hA.2⟩
+  have rowmono : ∀ {v : Conjectures.Bsd.SeedC03.QRow ℕ}, Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v →
+      Conjectures.Bsd.RadcomMegaC04C06.PacketRow t v := by
+    intro v hv
+    cases hv with
+    | axis hi => exact .axis (hst hi)
+    | pair hi hj hne hz => exact .pair (hst hi) (hst hj) hne hz
+  have stepmono : ∀ {p : Conjectures.Bsd.SeedC04.Wall ℤ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Step p →
+      (Conjectures.Bsd.SeedC04.WallDom.rat t).Step p := by
+    intro p hp
+    exact ⟨⟨fun i j nz => hst (hp.ray.1 nz), hp.ray.2.1, hp.ray.2.2⟩,
+      hp.scalar, hp.nonneg⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+    · intro A p hA hp
+      exact h.wall.laws.on (validmono hA) (stepmono hp)
+    · intro A p hA hp ht
+      exact h.wall.laws.zero (validmono hA) (stepmono hp) ht
+    · intro A p q' hA hp hq hsame
+      exact h.wall.laws.add (validmono hA) (stepmono hp) (stepmono hq) hsame
+    · intro A p q' hA hp hq
+      exact h.wall.laws.comm (validmono hA) (stepmono hp) (stepmono hq)
+    · intro A p q' hA hp hq halt hfull
+      exact h.wall.cover (validmono hA) (stepmono hp) (stepmono hq) halt hfull
+    · intro A hA
+      simpa only [hdet hA] using h.wall.rk (validmono hA)
+  · intro A v hA hv Bx w g b
+    exact h.le (validmono hA) (rowmono hv) Bx w g b
+  · intro A v hA hpdA hv
+    rw [← hspan hA hpdA hv]
+    exact h.packet (validmono hA) (hpd hA hpdA) (rowmono hv)
+  · intro A v p hA hp hv Bx w g b
+    exact h.map_wall (validmono hA) (stepmono hp) (rowmono hv) Bx w g b
+  · intro A v τ hA hpdA hv hτ hτ0 hle Bx w g
+    rw [← hspan hA hpdA hv] at hle ⊢
+    exact h.inf (validmono hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle Bx w g
+  · intro A v τ hA hpdA hv hτ hτ0 hle p d hp hd Bx w g
+    rw [← hspan hA hpdA hv] at hle ⊢
+    exact h.inf_spec (validmono hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle
+      hp hd Bx w g
+  · intro A hA hpdA hdiag Bx w
+    have hf := h.fam (validmono hA) (hpd hA hpdA) hdiag Bx w
+    refine ⟨hf.le, fun hi => ?_, fun hi hj hne => ?_⟩
+    · rw [← hspan hA hpdA (.axis (Finset.mem_coe.mp hi))]
+      exact hf.fan (Finset.mem_coe.mpr (hst (Finset.mem_coe.mp hi)))
+    · rw [← hspan hA hpdA (.axis (Finset.mem_coe.mp hi))]
+      exact hf.stable (Finset.mem_coe.mpr (hst (Finset.mem_coe.mp hi)))
+        (Finset.mem_coe.mpr (hst (Finset.mem_coe.mp hj))) hne
+  · intro A i j z hA hpdA hdiag hi hj hne hz Bx w g g' b b' hb hb'
+    exact h.pair (validmono hA) (hpd hA hpdA) hdiag (hst hi) (hst hj)
+      hne hz Bx w g g' hb hb'
+
+theorem A16ClosureVmarkTransferFullPadAssembly : (∀ {W : Conjectures.Bsd.SeedC03.Coh} [Conjectures.Bsd.RadcomMegaC04C06.Coords W] {P : Conjectures.Bsd.SeedC04.GoodSet} [Conjectures.Bsd.RadcomC06Faithful.RRegular W P] {E : Conjectures.Bsd.SeedEcTower.Curve} {q : Conjectures.Bsd.RadcomC06Faithful.PacketRF W P E} {s t : Finset ℕ} {K : ℝ} {B : Conjectures.Bsd.SeedC03.HMat ℕ}, s ⊆ t → (Conjectures.Bsd.SeedC04.WallDom.rat (t \ s)).Valid B → Conjectures.Bsd.RadcomMegaC04C06.PacketRFFull q t 1 K → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws (q.shift B) s ((B.restr (t \ s)).detP) → Conjectures.Bsd.RadcomMegaC04C06.pktPriceBound (q.shift B) s ((B.restr (t \ s)).detP) K → Conjectures.Bsd.RadcomMegaC04C06.PacketRFFull (q.shift B) s ((B.restr (t \ s)).detP) K) := by
+  intro W _ P _ E q s t K B hst hB h hlaws hpb
+  have addvalid : ∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A →
+      (Conjectures.Bsd.SeedC04.WallDom.rat t).Valid (B + A) := by
+    intro A hA
+    refine ⟨⟨fun i j nz => ?_, fun i j nz => ?_⟩,
+      fun i j => add_mem (hB.2 i j) (hA.2 i j)⟩
+    · by_cases e : B i j = 0
+      · have : A i j ≠ 0 := by
+          intro e'; apply nz; simp [e, e']
+        exact hst (hA.1.1 this)
+      · exact (Finset.mem_sdiff.mp (hB.1.1 e)).1
+    · by_cases e : B i j = 0
+      · have : A i j ≠ 0 := by
+          intro e'; apply nz; simp [e, e']
+        exact hst (hA.1.2 this)
+      · exact (Finset.mem_sdiff.mp (hB.1.2 e)).1
+  have rowmono : ∀ {v : Conjectures.Bsd.SeedC03.QRow ℕ}, Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v →
+      Conjectures.Bsd.RadcomMegaC04C06.PacketRow t v := by
+    intro v hv
+    cases hv with
+    | axis hi => exact .axis (hst hi)
+    | pair hi hj hne hz => exact .pair (hst hi) (hst hj) hne hz
+  exact ⟨⟨hlaws, fun hA hv => h.reg (addvalid hA) (rowmono hv)⟩,
+    h.K_nonneg, hpb⟩
