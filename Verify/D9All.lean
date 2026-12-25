@@ -1,7 +1,7 @@
 import Mathlib
 
 
-theorem Conjectures.Collatz.SyracuseNineClassSplit : (∀ n : ℕ, Odd n → (n % 128 = 9 → Odd (3 * n + 1) / 4 ∧ Odd (3 * (3 * n + 1) / 4 + 1) / 2 ∧ Odd (3 * (3 * (3 * n + 1) / 4 + 1) / 2 + 1) / 2 ∧ Odd (3 * (3 * (3 * (3 * n + 1) / 4 + 1) / 2 + 1) / 2 + 1) / 4 ∧ n < (3 * (3 * (3 * (3 * n + 1) / 4 + 1) / 2 + 1) / 2 + 1) / 4) ∧ (n % 128 = 73 → Odd (3 * n + 1) / 4 ∧ Odd (3 * (3 * n + 1) / 4 + 1) / 2 ∧ Odd (3 * (3 * (3 * n + 1) / 4 + 1) / 2 + 1) / 2 ∧ 8 ∣ 3 * (3 * (3 * (3 * n + 1) / 4 + 1) / 2 + 1) / 2 + 1 ∧ (3 * (3 * (3 * (3 * n + 1) / 4 + 1) / 2 + 1) / 2 + 1) / 8 < n)) := by
+theorem Conjectures.Collatz.SyracuseNineClassSplit : (∀ n : ℕ, Odd n → (n % 128 = 9 → Odd ((3 * n + 1) / 4) ∧ Odd ((3 * ((3 * n + 1) / 4) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * n + 1) / 4) + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * ((3 * n + 1) / 4) + 1) / 2) + 1) / 2) + 1) / 4) ∧ n < ((3 * ((3 * ((3 * ((3 * n + 1) / 4) + 1) / 2) + 1) / 2) + 1) / 4)) ∧ (n % 128 = 73 → Odd ((3 * n + 1) / 4) ∧ Odd ((3 * ((3 * n + 1) / 4) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * n + 1) / 4) + 1) / 2) + 1) / 2) ∧ 8 ∣ 3 * ((3 * ((3 * ((3 * n + 1) / 4) + 1) / 2) + 1) / 2) + 1 ∧ (3 * ((3 * ((3 * ((3 * n + 1) / 4) + 1) / 2) + 1) / 2) + 1) / 8 < n)) := by
   intro n _hn
   constructor
   · intro h
@@ -42,7 +42,7 @@ theorem Conjectures.Collatz.SyracuseNineClassSplit : (∀ n : ℕ, Odd n → (n 
     omega
 
 
-theorem Conjectures.Collatz.SyracuseElevenClassSplit : (∀ n : ℕ, Odd n → (n % 128 = 11 → Odd (3 * n + 1) / 2 ∧ Odd (3 * (3 * n + 1) / 2 + 1) / 4 ∧ Odd (3 * (3 * (3 * n + 1) / 2 + 1) / 4 + 1) / 8 ∧ (3 * (3 * (3 * n + 1) / 2 + 1) / 4 + 1) / 8 < n) ∧ (n % 128 = 75 → Odd (3 * n + 1) / 2 ∧ Odd (3 * (3 * n + 1) / 2 + 1) / 4 ∧ 16 ∣ 3 * (3 * (3 * n + 1) / 2 + 1) / 4 + 1 ∧ (3 * (3 * (3 * n + 1) / 2 + 1) / 4 + 1) / 16 < n)) := by
+theorem Conjectures.Collatz.SyracuseElevenClassSplit : (∀ n : ℕ, Odd n → (n % 128 = 11 → Odd ((3 * n + 1) / 2) ∧ Odd ((3 * ((3 * n + 1) / 2) + 1) / 4) ∧ Odd ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 4) + 1) / 8) ∧ ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 4) + 1) / 8) < n) ∧ (n % 128 = 75 → Odd ((3 * n + 1) / 2) ∧ Odd ((3 * ((3 * n + 1) / 2) + 1) / 4) ∧ 16 ∣ 3 * ((3 * ((3 * n + 1) / 2) + 1) / 4) + 1 ∧ (3 * ((3 * ((3 * n + 1) / 2) + 1) / 4) + 1) / 16 < n)) := by
   intro n _hn
   constructor
   · intro h
@@ -139,7 +139,7 @@ lemma sigma_zmod5_ne_zero : ∀ x e : ℕ, (x : ZMod 5) ^ (e + 1) ≠ 1 →
   have h := geom_sum_mul (x : ZMod 5) (e + 1)
   rw [hS] at h
   simp at h
-  exact hx h.symm
+  exact hx (sub_eq_zero.mp h)
 
 lemma pow_three_even_add_one_ne_one : ∀ e : ℕ, e % 2 = 0 →
     (3 : ZMod 5) ^ (e + 1) ≠ 1 := by
@@ -182,8 +182,10 @@ lemma sigma_five_zmod5 : ∀ e : ℕ,
   have h := geom_sum_mul (5 : ZMod 5) (e + 1)
   have h5 : (5 : ZMod 5) = 0 := by decide
   rw [h5] at h
-  simp at h
-  exact neg_injective (by simpa using h)
+  have h2 : -(∑ i ∈ Finset.range (e + 1), (0 : ZMod 5) ^ i) = -1 := by
+    simpa using h
+  rw [h5]
+  exact neg_injective h2
 
 end D9OddAux
 
@@ -200,13 +202,18 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeFiveImpossible : (∀ p a 
     nlinarith [hmul, heq, hpos]
   · have hp13 : p = 13 := by
       have hp2 : 2 ≤ p := hp.two_le
-      interval_cases p <;> norm_num at hp hp4 hpne ⊢
+      have hp9 : p ≠ 9 := by
+        intro h
+        subst h
+        norm_num at hp
+      omega
     subst hp13
     have h13 := D9OddAux.sigma_zmod5_ne_zero 13 a
       (D9OddAux.pow_thirteen_mod_four_ne_one a ha4)
     have h3 := D9OddAux.sigma_zmod5_ne_zero 3 b
       (D9OddAux.pow_three_even_add_one_ne_one b hbeven)
     have h5 := D9OddAux.sigma_five_zmod5 c
+    haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
     have hcast := congrArg (fun m : ℕ => (m : ZMod 5)) heq
     push_cast at hcast
     have hprod : (∑ i ∈ Finset.range (a + 1), (13 : ZMod 5) ^ i) *
@@ -233,13 +240,18 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeSevenImpossible : (∀ p a
     nlinarith [hmul, heq, hpos]
   · have hp5 : p = 5 := by
       have hp2 : 2 ≤ p := hp.two_le
-      interval_cases p <;> norm_num at hp hp4 ⊢
+      have hp9 : p ≠ 9 := by
+        intro h
+        subst h
+        norm_num at hp
+      omega
     subst hp5
     have h5 := D9OddAux.sigma_five_zmod5 a
     have h3 := D9OddAux.sigma_zmod5_ne_zero 3 b
       (D9OddAux.pow_three_even_add_one_ne_one b hbeven)
     have h7 := D9OddAux.sigma_zmod5_ne_zero 7 c
       (D9OddAux.pow_seven_even_add_one_ne_one c hceven)
+    haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
     have hcast := congrArg (fun m : ℕ => (m : ZMod 5)) heq
     push_cast at hcast
     have hprod : (∑ i ∈ Finset.range (a + 1), (5 : ZMod 5) ^ i) *
