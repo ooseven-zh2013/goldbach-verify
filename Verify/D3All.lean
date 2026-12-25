@@ -574,6 +574,7 @@ private lemma hquarter : ∀ m : ℕ, ¬ 4 ∣ m →
     have h : m = 4 * (m / 4) + m % 4 := (Nat.div_add_mod m 4).symm
     conv_lhs => rw [h]
     push_cast
+    rw [Int.cast_ofNat]
     ring
   rw [hdecomp, hfract_int_add]
   rcases hr with h | h | h <;> rw [h] <;>
