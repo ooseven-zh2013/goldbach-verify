@@ -51,13 +51,14 @@ theorem Conjectures.OddPerfect.ThreeComponentNoThreeImpossible : (∀ p a q b r 
 theorem Conjectures.ArxivProblems.EvenBandNineDvdChoose : (∀ r k : ℕ, r % 6 = 4 → 2 < k → k < 2 ^ r → Nat.Coprime k (2 ^ r + 2) → 9 ∣ Nat.choose (2 ^ r + 2) k) := by
   intro r k hr hk2 _hklt hcop
   obtain ⟨m, hm⟩ : ∃ m, r = 6 * m + 4 := ⟨r / 6, by omega⟩
-  have hpow : ∃ t : ℕ, 64 ^ m = 9 * t + 1 := by
+  have hpow : ∀ m : ℕ, ∃ t : ℕ, 64 ^ m = 9 * t + 1 := by
+    intro m
     induction m with
     | zero => exact ⟨0, by norm_num⟩
     | succ m ih =>
       obtain ⟨t, ht⟩ := ih
       exact ⟨64 * t + 7, by rw [pow_succ', ht]; ring⟩
-  obtain ⟨t, ht⟩ := hpow
+  obtain ⟨t, ht⟩ := hpow m
   have h9n : 9 ∣ 2 ^ r + 2 := by
     refine ⟨16 * t + 2, ?_⟩
     have e : 2 ^ r = 16 * 64 ^ m := by
@@ -75,4 +76,4 @@ theorem Conjectures.ArxivProblems.EvenBandNineDvdChoose : (∀ r k : ℕ, r % 6 
   have h9dvd : 9 ∣ k * Nat.choose (2 ^ r + 2) k := by
     rw [hid]
     exact dvd_mul_of_dvd_left h9n _
-  exact hcop9.dvd_of_dvd_mul_left h9dvd
+  exact hcop9.symm.dvd_of_dvd_mul_left h9dvd
