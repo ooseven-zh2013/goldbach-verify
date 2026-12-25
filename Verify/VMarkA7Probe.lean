@@ -16,8 +16,8 @@ open SeedC03 SeedC03.Sheet SeedC04
 #check @RadcomMegaC07C08.PenExt.ExAt
 #check @RadcomMegaC07C08.PenExt.PD
 #check @SeedEcTower.Tower.exists_pencil
-#check @SeedEcTower.QMat.sq_unitRow
-#check @SeedEcTower.QMat.Ray.unitRow
+#check @SeedC03.HMat.Step.axis
+#check @TowerUnified.hmatEquiv_diagId
 #check @SeedC03.Sheet.Arr.im_neg
 #check @SeedC03.Sheet.Arr.im_le_full
 #check @SeedC03.Sheet.Ob.rk_eq_zero
@@ -109,10 +109,10 @@ theorem scalar_mem_H0 (a : KB) : algebraMap KB T.A a ∈ T.H 0 := by
   rw [T.H_zero]
   exact Submodule.mem_one.mpr ⟨a, rfl⟩
 
-theorem step_diagId (i : ℕ) : (SeedEcTower.HMat.diagId {i}).Step :=
-  ⟨SeedEcTower.color i, SeedEcTower.QMat.unitRow i, 1,
-    SeedEcTower.QMat.Ray.unitRow i, one_pos, by
-      rw [SeedEcTower.QMat.sq_unitRow]; simp⟩
+theorem step_diagId (i : ℕ) : (SeedEcTower.HMat.diagId {i}).Step := by
+  have h := (TowerUnified.hmat_step_iff (SeedC03.HMat.diagId {i})).mp
+    (SeedC03.HMat.Step.axis i)
+  rwa [TowerUnified.hmatEquiv_diagId] at h
 
 variable (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m)
   (hc : TowerUnified.MarkCover W (WallDom.rat s) (WallDom.rat s).Valid m)
@@ -124,7 +124,8 @@ variable (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m)
     ((m H A x).pair (m H A y)).Mono ∧
     Sheet.Exact ((m H A x).pair (m H A y)) ((-m H (A + H) y).copair (m H (A + H) x)))
 
-theorem map_eq {A B : SeedEcTower.HMat ℕ} {x : T.A}
+theorem map_eq (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m)
+    {A B : SeedEcTower.HMat ℕ} {x : T.A}
     (hA : A ∈ D s) (hB : B ∈ D s) (hx : x ∈ T.H (B - A)) :
     (F0 (W := W) (s := s) (m := m)).map A B x =
       m (((TowerUnified.HMatEquiv ℕ).symm B) - ((TowerUnified.HMatEquiv ℕ).symm A))
@@ -146,7 +147,8 @@ theorem map_eq {A B : SeedEcTower.HMat ℕ} {x : T.A}
   rw [hsum] at h
   exact h
 
-theorem act : (F0 (W := W) (s := s) (m := m)).Act where
+theorem act (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m) :
+    (F0 (W := W) (s := s) (m := m)).Act where
   width hA := hA.1.1
   map_one {A} hA := by
     rw [map_eq hm hA hA (by rw [sub_self]; exact one_mem_H0),
@@ -182,11 +184,283 @@ theorem act : (F0 (W := W) (s := s) (m := m)).Act where
     rw [hsum, hbase] at h
     exact h.symm
 
-theorem linear : RadcomMegaC07C08.PenExt.Linear (F0 (W := W) (s := s) (m := m)) where
+theorem linear (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m)
+    (hlin : TowerUnified.MarkLinear W (WallDom.rat s) m) :
+    RadcomMegaC07C08.PenExt.Linear (F0 (W := W) (s := s) (m := m)) where
   map_sca {A} hA a := by
     rw [map_eq hm hA hA (by
       rw [sub_self]; exact scalar_mem_H0 a), sub_self]
     exact hlin (valid_of_mem hA) a
+
+section CopairApi
+variable {X Y Z : C.Ob} {f g : C.Arr}
+theorem src_copair' (f g : C.Arr) : (f.copair g).src = f.src.plus g.src := rfl
+theorem tgt_copair (f g : C.Arr) : (f.copair g).tgt = f.tgt := rfl
+
+theorem on_copair (hf : f.On X Z) (hg : g.On Y Z) :
+    (f.copair g).On (X.plus Y) Z :=
+  ⟨by rw [src_copair', hf.src, hg.src], hf.tgt⟩
+
+theorem copair_apply' (f g : C.Arr) (z : C.El) :
+    f.copair g z = f (f.src.fst g.src z) + f.tgt.id (g (f.src.snd g.src z)) :=
+  congrArg (fun t => f (f.src.fst g.src z) + f.tgt.id (g t))
+    (Arr.apply_id (f := f.src.snd g.src) rfl z)
+
+theorem copair_apply (h : f.tgt = g.tgt) (z : C.El) :
+    f.copair g z = f (f.src.fst g.src z) + g (f.src.snd g.src z) := by
+  rw [copair_apply', Arr.id_apply_apply h.symm]
+
+theorem copair_zip (hf : f.src = X) (hg : g.src = Y) (h : f.tgt = g.tgt)
+    (x y : C.El) : f.copair g (X.zip Y x y) = f x + g y := by
+  rw [copair_apply h, hf, hg, Ob.fst_zip, Ob.snd_zip, Arr.apply_id hf, Arr.apply_id hg]
+
+theorem copair_inl_apply (hf : f.src = X) (hg : g.src = Y) (x : C.El) :
+    f.copair g (X.inl Y x) = f x := by
+  subst hf; subst hg
+  rw [copair_apply', Ob.fst_inl_apply, Ob.snd_inl_apply, map_zero, map_zero, add_zero,
+    Arr.apply_id rfl]
+
+theorem copair_inl (hf : f.src = X) (hg : g.src = Y) :
+    (f.copair g).comp (X.inl Y) = f :=
+  Arr.ext hf.symm rfl (copair_inl_apply hf hg)
+
+theorem copair_inr_apply (hf : f.src = X) (hg : g.src = Y)
+    (h : f.tgt = g.tgt) (x : C.El) :
+    f.copair g (X.inr Y x) = g x := by
+  subst hf; subst hg
+  rw [copair_apply h, Ob.fst_inr_apply, Ob.snd_inr_apply, map_zero, zero_add,
+    Arr.apply_id rfl]
+
+theorem copair_inr (hf : f.src = X) (hg : g.src = Y)
+    (h : f.tgt = g.tgt) :
+    (f.copair g).comp (X.inr Y) = g :=
+  Arr.ext hg.symm h (copair_inr_apply hf hg h)
+
+theorem comp_copair (a : C.Arr) (h : f.tgt = g.tgt) :
+    a.comp (f.copair g) = (a.comp f).copair (a.comp g) := by
+  refine Arr.ext rfl rfl ?_
+  intro x
+  rw [Arr.comp_apply, copair_apply h,
+    copair_apply (f := a.comp f) (g := a.comp g) rfl x]
+  exact map_add a.run _ _
+
+theorem copair_plus (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
+    (f.copair g).comp (a.plus b) = (f.comp a).copair (g.comp b) := by
+  refine Arr.ext rfl rfl ?_
+  intro x
+  rw [Arr.comp_apply, copair_apply', copair_apply',
+    Arr.fst_plus_apply ha hb, Arr.snd_plus_apply ha hb]
+  rfl
+
+theorem copair_pair (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
+    (f.copair g).comp (a.pair b) = f.comp a + g.comp b := by
+  refine Arr.ext rfl rfl ?_
+  intro x
+  rw [Arr.comp_apply, copair_apply', Arr.pair_apply', ha, hb, Ob.fst_zip, Ob.snd_zip,
+    Arr.apply_id rfl, Arr.apply_id rfl]
+  rfl
+
+theorem map_copair_box (hf : f.src = X) (hg : g.src = Y) (h : f.tgt = g.tgt)
+    (U V : C.Cut) :
+    (f.copair g).map (X.box Y U V) = f.map U ⊔ g.map V := by
+  rw [Ob.box, Arr.map_sup, ← Arr.map_comp, ← Arr.map_comp,
+    copair_inl hf hg, copair_inr hf hg h]
+
+theorem im_copair (h : f.tgt = g.tgt) : (f.copair g).im = f.im ⊔ g.im := by
+  show (f.copair g).map (f.copair g).src.full = _
+  rw [src_copair', ← Ob.box_full_full, map_copair_box rfl rfl h]
+  rfl
+
+end CopairApi
+
+theorem exAt_axis (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m)
+    (hc : TowerUnified.MarkCover W (WallDom.rat s) (WallDom.rat s).Valid m)
+    (hlin : TowerUnified.MarkLinear W (WallDom.rat s) m)
+    (hr : W.IsRat s c)
+    (hlex : ∀ {A H : SeedC03.HMat ℕ} {x y : T.A},
+      (WallDom.rat s).Valid A → (WallDom.rat s).Valid H → H.Step →
+      TowerUnified.towerPencil T H x y →
+      ((m H A x).pair (m H A y)).Mono ∧
+      Sheet.Exact ((m H A x).pair (m H A y)) ((-m H (A + H) y).copair (m H (A + H) x)))
+    (hDom : TowerUnified.Pen.Grid s (D s) ∧
+      TowerUnified.Pen.hull s (D s) = RadcomMegaC07C08.PenExt.pdDom s ∧
+      ∀ A ∈ D s, 0 < (((TowerUnified.HMatEquiv ℕ).symm A).restr s).detP)
+    {i : ℕ} (hi : i ∈ s) :
+    ∃ q : ℚ, ∃ x y : T.A, 0 < q ∧
+      T.Pencil (q • SeedEcTower.HMat.diagId {i}) x y ∧
+      ∀ u ∈ (F0 (W := W) (s := s) (m := m)).dom,
+        RadcomMegaC07C08.PenExt.ExAt (F0 (W := W) (s := s) (m := m)) u
+          (q • SeedEcTower.HMat.diagId {i}) x y := by
+  refine ⟨1, ?_⟩
+  rw [one_smul]
+  obtain ⟨x, y, hp⟩ := T.exists_pencil (step_diagId i)
+  refine ⟨x, y, one_pos, hp, fun u hu => ?_⟩
+  set d := SeedEcTower.HMat.diagId {i} with hd_def
+  have hd1 : u + d ∈ D s := by
+    have h := hDom.1.step hu hi (q := (1 : ℚ)) zero_le_one
+    simpa using h
+  have hd2 : u + d + d ∈ D s := by
+    have h := hDom.1.step hd1 hi (q := (1 : ℚ)) zero_le_one
+    simpa using h
+  have hdiff : (TowerUnified.HMatEquiv ℕ).symm (u + d) -
+        (TowerUnified.HMatEquiv ℕ).symm u = (TowerUnified.HMatEquiv ℕ).symm d := by
+    rw [symm_add]; abel
+  have hdiff2 : (TowerUnified.HMatEquiv ℕ).symm (u + d + d) -
+        (TowerUnified.HMatEquiv ℕ).symm (u + d) = (TowerUnified.HMatEquiv ℕ).symm d := by
+    rw [symm_add]; abel
+  have hbase : (TowerUnified.HMatEquiv ℕ).symm (u + d) =
+      (TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d :=
+    symm_add u d
+  have hcol : (F0 (W := W) (s := s) (m := m)).col u d x y =
+      (m ((TowerUnified.HMatEquiv ℕ).symm d) ((TowerUnified.HMatEquiv ℕ).symm u) x).pair
+        (m ((TowerUnified.HMatEquiv ℕ).symm d) ((TowerUnified.HMatEquiv ℕ).symm u) y) := by
+    unfold TowerUnified.Pen.col
+    rw [map_eq hm hu hd1 hp.1, map_eq hm hu hd1 hp.2.1, hdiff]
+  have hrow : (F0 (W := W) (s := s) (m := m)).row u d x y =
+      (-m ((TowerUnified.HMatEquiv ℕ).symm d)
+          ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) y).copair
+        (m ((TowerUnified.HMatEquiv ℕ).symm d)
+          ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) x) := by
+    unfold TowerUnified.Pen.row
+    rw [map_eq hm hd1 hd2 hp.2.1, map_eq hm hd1 hd2 hp.1, hdiff2, hbase]
+  have hvalidH : (WallDom.rat s).Valid ((TowerUnified.HMatEquiv ℕ).symm d) := by
+    have h := valid_sub hu hd1
+    rwa [hdiff] at h
+  have hstepH : ((TowerUnified.HMatEquiv ℕ).symm d).Step := by
+    have h := (TowerUnified.hmat_step_iff ((TowerUnified.HMatEquiv ℕ).symm d))
+    rw [Equiv.apply_symm_apply] at h
+    exact h.mpr (step_diagId i)
+  have hpencilH : TowerUnified.towerPencil T ((TowerUnified.HMatEquiv ℕ).symm d) x y := by
+    refine ⟨?_, ?_, hp.2.2⟩ <;> unfold TowerUnified.towerH <;>
+      rw [Equiv.apply_symm_apply]
+    · exact hp.1
+    · exact hp.2.1
+  obtain ⟨hmono, hexact⟩ := hlex (valid_of_mem hu) hvalidH hstepH hpencilH
+  have hon : (m ((TowerUnified.HMatEquiv ℕ).symm d)
+        ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) x).On
+      (W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d))
+      (W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d +
+        (TowerUnified.HMatEquiv ℕ).symm d)) := by
+    have h := hm.on (A := (TowerUnified.HMatEquiv ℕ).symm u +
+        (TowerUnified.HMatEquiv ℕ).symm d) (H := (TowerUnified.HMatEquiv ℕ).symm d)
+      (s := x) (by rw [← hbase]; exact valid_of_mem hd1) hvalidH
+      (by unfold TowerUnified.towerH; rw [Equiv.apply_symm_apply]; exact hp.1)
+    exact h
+  have hon_y : (m ((TowerUnified.HMatEquiv ℕ).symm d)
+        ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) y).On
+      (W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d))
+      (W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d +
+        (TowerUnified.HMatEquiv ℕ).symm d)) := by
+    have h := hm.on (A := (TowerUnified.HMatEquiv ℕ).symm u +
+        (TowerUnified.HMatEquiv ℕ).symm d) (H := (TowerUnified.HMatEquiv ℕ).symm d)
+      (s := y) (by rw [← hbase]; exact valid_of_mem hd1) hvalidH
+      (by unfold TowerUnified.towerH; rw [Equiv.apply_symm_apply]; exact hp.2.1)
+    exact h
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hcol, hrow]; exact hexact
+  · rw [hcol]; exact hmono
+  · rw [hrow]
+    show ((-m ((TowerUnified.HMatEquiv ℕ).symm d)
+        ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) y).copair
+      (m ((TowerUnified.HMatEquiv ℕ).symm d)
+        ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) x)).im =
+      ((-m ((TowerUnified.HMatEquiv ℕ).symm d)
+        ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) y).copair
+      (m ((TowerUnified.HMatEquiv ℕ).symm d)
+        ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d) x)).tgt.full
+    rw [im_copair (by rw [Arr.tgt_neg, hon_y.tgt, hon.tgt]), Arr.im_neg]
+    by_cases hbot : (W.X ((TowerUnified.HMatEquiv ℕ).symm u)).full = ⊥
+    · have hrk : (W.X ((TowerUnified.HMatEquiv ℕ).symm u)).rk = 0 :=
+        Ob.rk_eq_zero.mpr hbot
+      rw [hr.rk (valid_of_mem hu)] at hrk
+      have hc0 : c = 0 := by
+        rcases mul_eq_zero.mp hrk with h | h
+        · exact h
+        · exact absurd h (ne_of_gt (hDom.2.2 u hu))
+      have hfull : (W.X ((TowerUnified.HMatEquiv ℕ).symm u +
+            (TowerUnified.HMatEquiv ℕ).symm d + (TowerUnified.HMatEquiv ℕ).symm d)).full =
+          ⊥ := by
+        apply Ob.rk_eq_zero.mp
+        have hvalid2 : (WallDom.rat s).Valid ((TowerUnified.HMatEquiv ℕ).symm u +
+            (TowerUnified.HMatEquiv ℕ).symm d + (TowerUnified.HMatEquiv ℕ).symm d) := by
+          have h := valid_of_mem hd2
+          rwa [symm_add, symm_add] at h
+        rw [hr.rk hvalid2, hc0, zero_mul]
+      rw [show ((-m ((TowerUnified.HMatEquiv ℕ).symm d)
+            ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
+            y).copair
+          (m ((TowerUnified.HMatEquiv ℕ).symm d)
+            ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
+            x)).tgt =
+          W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d +
+            (TowerUnified.HMatEquiv ℕ).symm d) from hon.tgt, hfull]
+      have him_y : (m ((TowerUnified.HMatEquiv ℕ).symm d)
+            ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
+            y).im ≤ ⊥ :=
+        le_trans (Arr.im_le_full _) (le_of_eq (by rw [hon_y.tgt]; exact hfull))
+      have him_x : (m ((TowerUnified.HMatEquiv ℕ).symm d)
+            ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
+            x).im ≤ ⊥ :=
+        le_trans (Arr.im_le_full _) (le_of_eq (by rw [hon.tgt]; exact hfull))
+      exact le_antisymm (sup_le him_y him_x) bot_le
+    · have hcover := hc (valid_of_mem hu) hvalidH hstepH hpencilH hbot
+      rw [show ((-m ((TowerUnified.HMatEquiv ℕ).symm d)
+            ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
+            y).copair
+          (m ((TowerUnified.HMatEquiv ℕ).symm d)
+            ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d)
+            x)).tgt =
+          W.X ((TowerUnified.HMatEquiv ℕ).symm u + (TowerUnified.HMatEquiv ℕ).symm d +
+            (TowerUnified.HMatEquiv ℕ).symm d) from hon.tgt]
+      exact hcover
+
+theorem bridge_of_lemmas
+    (hm : TowerUnified.MarkLaws W (WallDom.rat s) (WallDom.rat s).Valid m)
+    (hc : TowerUnified.MarkCover W (WallDom.rat s) (WallDom.rat s).Valid m)
+    (hlin : TowerUnified.MarkLinear W (WallDom.rat s) m)
+    (hr : W.IsRat s c)
+    (hlex : ∀ {A H : SeedC03.HMat ℕ} {x y : T.A},
+      (WallDom.rat s).Valid A → (WallDom.rat s).Valid H → H.Step →
+      TowerUnified.towerPencil T H x y →
+      ((m H A x).pair (m H A y)).Mono ∧
+      Sheet.Exact ((m H A x).pair (m H A y)) ((-m H (A + H) y).copair (m H (A + H) x)))
+    (hDom : TowerUnified.Pen.Grid s (D s) ∧
+      TowerUnified.Pen.hull s (D s) = RadcomMegaC07C08.PenExt.pdDom s ∧
+      ∀ A ∈ D s, 0 < (((TowerUnified.HMatEquiv ℕ).symm A).restr s).detP)
+    (hExt : ∀ {F : TowerUnified.Pen T C},
+      TowerUnified.Pen.Grid F.supp F.dom → F.Act →
+      (∀ i ∈ F.supp, ∃ q : ℚ, ∃ x y : T.A, 0 < q ∧
+        T.Pencil (q • SeedEcTower.HMat.diagId {i}) x y ∧
+        ∀ u ∈ F.dom, RadcomMegaC07C08.PenExt.ExAt F u
+          (q • SeedEcTower.HMat.diagId {i}) x y) →
+      ∃ G : TowerUnified.Pen T C, G.supp = F.supp ∧
+        G.dom = TowerUnified.Pen.hull F.supp F.dom ∧ G.EqOn F F.dom ∧
+        RadcomMegaC07C08.PenExt.Ex G ∧
+        RadcomMegaC07C08.PenExt.Linear F → RadcomMegaC07C08.PenExt.Linear G) :
+    ∃ F : TowerUnified.Pen T C, RadcomMegaC07C08.PenExt.PD F s ∧
+      (∀ {A : SeedEcTower.HMat ℕ}, A ∈ RadcomMegaC07C08.PenExt.pdDom s →
+        ((TowerUnified.HMatEquiv ℕ).symm A).EntriesIn qRat →
+        F.obj A = W.X ((TowerUnified.HMatEquiv ℕ).symm A)) ∧
+      (∀ {A B' : SeedEcTower.HMat ℕ} {x : T.A},
+        A ∈ RadcomMegaC07C08.PenExt.pdDom s →
+        B' ∈ RadcomMegaC07C08.PenExt.pdDom s →
+        ((TowerUnified.HMatEquiv ℕ).symm A).EntriesIn qRat →
+        ((TowerUnified.HMatEquiv ℕ).symm B').EntriesIn qRat →
+        x ∈ T.H (B' - A) →
+        F.map A B' x = m (((TowerUnified.HMatEquiv ℕ).symm B') -
+          ((TowerUnified.HMatEquiv ℕ).symm A)) ((TowerUnified.HMatEquiv ℕ).symm A) x) := by
+  obtain ⟨G, hsupp, hdom, heq, hex, hlinG⟩ :=
+    hExt hDom.1 (act hm) (fun i hi => exAt_axis hm hc hlin hr hlex hDom hi)
+  refine ⟨G, ?_, ?_, ?_⟩
+  · exact { hex with
+      map_sca := (hlinG (linear hm hlin)).map_sca
+      supp := hsupp
+      dom := by rw [hdom]; exact hDom.2.1 }
+  · intro A hA hrat
+    rw [heq.obj (show A ∈ D s from ⟨hA, hrat⟩)]
+  · intro A B' x hA hB hratA hratB hx
+    rw [heq.map (show A ∈ D s from ⟨hA, hratA⟩) (show B' ∈ D s from ⟨hB, hratB⟩) hx]
+    exact map_eq hm ⟨hA, hratA⟩ ⟨hB, hratB⟩ hx
 
 end A7Assembly
 end
