@@ -107,8 +107,8 @@ theorem Conjectures.MolsTen.AlexanderQuandleIdentities : ∀ (R M : Type) [CommR
     · intro z
       have hu1 : (u : R) * ((u⁻¹ : Rˣ) : R) = 1 := by simp
       show (u : R) • (((u⁻¹ : Rˣ) : R) • (z - t • y)) + t • y = z
-      rw [smul_sub, smul_sub, smul_smul, smul_smul, ← mul_assoc, hu1, one_mul,
-        one_smul, sub_add_cancel]
+      rw [smul_sub, smul_sub, smul_smul, smul_smul, hu1, one_smul, one_smul,
+        sub_add_cancel]
   · intro x y z
     module
 
