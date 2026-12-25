@@ -98,8 +98,16 @@ theorem C13_skyhom :
     simp
   · intro ι _ k k' hk
     rw [Sky.Basic.zero (S := S) k, Sky.Basic.zero (S := S) k']
-    apply Finset.prod_le_prod
-    · intro i _
-      exact le_max_right (k i) 0
-    · intro i _
-      exact max_le_max (hk i) le_rfl
+    have key : ∀ t : Finset ι, (∏ i ∈ t, max (k i) 0) ≤
+        ∏ i ∈ t, max (k' i) 0 := by
+      intro t
+      induction t using Finset.induction with
+      | empty => simp
+      | insert x t hx ih =>
+        rw [Finset.prod_insert hx, Finset.prod_insert hx]
+        apply mul_le_mul (max_le_max (hk x) le_rfl) ih
+        · apply Finset.prod_nonneg
+          intro i _
+          exact le_max_right (k i) 0
+        · exact le_max_right (k' x) 0
+    exact key Finset.univ
