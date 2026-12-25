@@ -8,7 +8,7 @@ set_option maxErrors 200
 namespace E2Probe
 open Conjectures.Bsd.RadcomMegaC07C08
 
-variable {R G α β γ : Type} [Ring R] [MetricSpace R]
+variable {R G α β γ : Type*} [Ring R] [MetricSpace R]
   [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
 
 theorem event_map (L : Label R α) {f : α → β} (hf : Measurable f)
@@ -42,9 +42,9 @@ theorem isProd_map (J : Label R (G × G)) {f g k : G × G → G}
    by rw [map_map _ measurable_mul (hf.prodMk hg)]
       exact congrArg J.map (funext h)⟩
 
-theorem inv_inv (L : Label R G) : (L.map Inv.inv).map Inv.inv = L := by
+theorem label_inv_inv (L : Label R G) : (L.map Inv.inv).map Inv.inv = L := by
   rw [map_map _ measurable_inv measurable_inv]
-  have : (Inv.inv ∘ Inv.inv : G → G) = id := funext fun x => inv_inv x
+  have : (Inv.inv ∘ Inv.inv : G → G) = id := funext fun x => _root_.inv_inv x
   rw [this, map_id]
 
 theorem isProd_inv_left (h : Label.IsProd L M N) :
@@ -79,6 +79,6 @@ example {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.Ranked] [C.Tensor]
     exact isProd_inv_left h
   · intro h
     have := isProd_inv_left h
-    rwa [inv_inv] at this
+    rwa [label_inv_inv] at this
 
 end E2Probe
