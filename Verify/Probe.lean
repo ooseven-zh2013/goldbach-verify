@@ -1,12 +1,10 @@
-import Mathlib
-import Conjectures.Bsd.ClosureExportRadcomC03ext5d
+import Conjectures.Goldbach.BsdClosureExportArithEnv
+import Conjectures.Goldbach.BsdClosureExportArithTests
 
-open Conjectures.Bsd.SeedC03
-open Conjectures.Bsd.SeedC03.ShaFiniteness
-open Conjectures.Bsd.SeedC03.HeckeWeil.AR
-
-#print Transcendence.Schanuel.CAT.Space
-#print chord
-#check @dist_chord_le
-#check @chord_self
-#check @dist_halfChord_le
+#check @Conjectures.Bsd.SeedEc.Env
+#check @Conjectures.Bsd.SeedTests.Window.CellShort
+#check @Conjectures.Bsd.SeedTests.Window.CellLong
+#check @Conjectures.Bsd.SeedTests.Window.CellTests
+#check @Conjectures.Bsd.SeedTests.Window.clear
+#print Conjectures.Bsd.SeedTests.Window.CellShort
+#print Conjectures.Bsd.SeedEc.Env
