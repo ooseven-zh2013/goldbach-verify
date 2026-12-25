@@ -139,7 +139,7 @@ lemma sigma_zmod5_ne_zero : ∀ x e : ℕ, (x : ZMod 5) ^ (e + 1) ≠ 1 →
   have h := geom_sum_mul (x : ZMod 5) (e + 1)
   rw [hS] at h
   simp at h
-  exact hx (sub_eq_zero.mp h)
+  exact hx (sub_eq_zero.mp h.symm)
 
 lemma pow_three_even_add_one_ne_one : ∀ e : ℕ, e % 2 = 0 →
     (3 : ZMod 5) ^ (e + 1) ≠ 1 := by
@@ -191,6 +191,7 @@ end D9OddAux
 
 theorem Conjectures.OddPerfect.ThreeComponentWithThreeFiveImpossible : (∀ p a b c : ℕ, Nat.Prime p → p % 4 = 1 → p ≠ 5 → a % 4 = 1 → 2 ≤ b → b % 2 = 0 → 2 ≤ c → c % 2 = 0 → (∑ i ∈ Finset.range (a + 1), p ^ i) * (∑ i ∈ Finset.range (b + 1), 3 ^ i) * (∑ i ∈ Finset.range (c + 1), 5 ^ i) ≠ 2 * p ^ a * 3 ^ b * 5 ^ c) := by
   intro p a b c hp hp4 hpne ha4 hb2 hbeven hc2 hceven heq
+  have h5z : (5 : ZMod 5) = 0 := by decide
   by_cases hp17 : 17 ≤ p
   · have h1 := D9OddAux.abundancy_key p a 16 hp17
     have h2 := D9OddAux.abundancy_key 3 b 2 (by norm_num)
@@ -222,13 +223,13 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeFiveImpossible : (∀ p a 
       mul_ne_zero (mul_ne_zero h13 h3) (by rw [h5]; exact one_ne_zero)
     apply hprod
     rw [hcast]
-    have h5z : (5 : ZMod 5) = 0 := by decide
     rw [h5z, zero_pow (by omega : c ≠ 0)]
     simp
 
 
 theorem Conjectures.OddPerfect.ThreeComponentWithThreeSevenImpossible : (∀ p a b c : ℕ, Nat.Prime p → p % 4 = 1 → a % 4 = 1 → 2 ≤ b → b % 2 = 0 → 2 ≤ c → c % 2 = 0 → (∑ i ∈ Finset.range (a + 1), p ^ i) * (∑ i ∈ Finset.range (b + 1), 3 ^ i) * (∑ i ∈ Finset.range (c + 1), 7 ^ i) ≠ 2 * p ^ a * 3 ^ b * 7 ^ c) := by
   intro p a b c hp hp4 ha4 hb2 hbeven hc2 hceven heq
+  have h5z : (5 : ZMod 5) = 0 := by decide
   by_cases hp13 : 13 ≤ p
   · have h1 := D9OddAux.abundancy_key p a 12 hp13
     have h2 := D9OddAux.abundancy_key 3 b 2 (by norm_num)
@@ -260,7 +261,6 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeSevenImpossible : (∀ p a
       mul_ne_zero (mul_ne_zero (by rw [h5]; exact one_ne_zero) h3) h7
     apply hprod
     rw [hcast]
-    have h5z : (5 : ZMod 5) = 0 := by decide
     rw [h5z, zero_pow (by omega : a ≠ 0)]
     simp
 
