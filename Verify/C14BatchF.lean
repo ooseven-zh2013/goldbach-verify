@@ -157,10 +157,9 @@ theorem C14_skylipcont :
       have hcontsum : Continuous (fun k : ι → ℝ =>
           ∑ i, |k i - k0 i| * S.vol (E'.erase i)
             (verase (fun j => k0 j + 1) i)) := by
-        apply continuous_finset_sum
-        intro i _
-        exact ((continuous_apply i).sub continuous_const).abs.mul
-          continuous_const
+        exact Continuous.finset_sum _ (fun i _ =>
+          ((continuous_apply i).sub continuous_const).abs.mul
+            continuous_const)
       have hlim0 := hcontsum.tendsto k0
       simpa using hlim0
     have hev : ∀ᶠ k in nhds k0, ∀ i, k i ≤ k0 i + 1 := by
