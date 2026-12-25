@@ -570,13 +570,12 @@ private lemma hquarter : ∀ m : ℕ, ¬ 4 ∣ m →
       intro h
       exact hm (Nat.dvd_of_mod_eq_zero h)
     omega
-  have hdecomp : (m : ℝ) * (1 / 4) = ((m % 4 : ℕ) : ℝ) / 4 + ((Int.ofNat (m / 4) : ℤ) : ℝ) := by
+  have hdecomp : (m : ℝ) * (1 / 4) = ((m % 4 : ℕ) : ℝ) / 4 + ((m / 4 : ℕ) : ℝ) := by
     have h : m = 4 * (m / 4) + m % 4 := (Nat.div_add_mod m 4).symm
     conv_lhs => rw [h]
     push_cast
-    rw [Int.cast_ofNat]
     ring
-  rw [hdecomp, hfract_int_add]
+  rw [hdecomp, Int.fract_add_natCast]
   rcases hr with h | h | h <;> rw [h] <;>
     norm_num [Int.fract_eq_self.mpr (show (0:ℝ) ≤ 1/4 ∧ (1:ℝ)/4 < 1 by norm_num),
       Int.fract_eq_self.mpr (show (0:ℝ) ≤ 2/4 ∧ (2:ℝ)/4 < 1 by norm_num),
