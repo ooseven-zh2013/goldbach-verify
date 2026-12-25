@@ -1,0 +1,47 @@
+import Mathlib
+import Conjectures.Bsd.ClosureExportRadcomMegaC04C06
+import Conjectures.Bsd.ClosureExportRadcomMegaC07C08
+import Conjectures.Bsd.ClosureLowerSweetSpotV1
+
+open Conjectures.Bsd.RadcomMegaC07C08 Conjectures.Bsd.SeedC03
+
+#check @Sheet.Arr.inv
+#check @Sheet.Arr.Iso
+#check @Sheet.Arr.comp_inv
+#check @Sheet.Arr.inv_comp
+#check @Sheet.Arr.Iso.mono
+#check @Sheet.Arr.Iso.epi
+#check @Label.event_induction
+#check @Label.event_induction₂
+#check @Label.fst
+#check @Label.snd
+#check @Label.coord
+#check @Label.proj_fst
+#check @Label.proj_snd
+#check @Label.event_map_mem
+#check @Label.map_map
+#check @Label.map_id
+#check @Label.event_map
+#check @Label.ext
+#check @Sheet.Arr.comp_assoc
+#check @Sheet.Arr.id_comp
+#check @Sheet.Arr.comp_id
+#check @Sheet.Arr.comp_add
+#check @Sheet.Arr.add_comp
+#check @Sheet.Arr.comp_neg
+#check @Sheet.Arr.neg_comp
+#check @Sheet.Ob.Hom.arr_mul
+#check @Sheet.Ob.Hom.arr_add
+#check @Sheet.Ob.Hom.arr_sub
+#check @Sheet.Ob.Hom.arr_neg
+#check @Sheet.Ob.Hom.arr_one
+#check @Sheet.Arr.sub_apply
+#check @Sheet.Arr.add_apply
+#check @Sheet.Ob.id_apply
+#check @Sheet.Arr.map_le_iff
+#check @Sheet.Arr.mem_map_of_mem
+#check @Label.Intertwines
+#check @Label.proj
+#check @MeasurableSpace.generateFrom_sup_generateFrom
+#check @MeasurableSpace.comap_eq_generateFrom
+#check @MeasurableSpace.iSup_generateFrom
