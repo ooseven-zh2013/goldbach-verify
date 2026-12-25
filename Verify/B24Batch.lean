@@ -45,7 +45,7 @@ theorem Conjectures.PaperProblems.GiugaPrescribedBranchedWideValues : (∀ n : �
       by simpa only [Nat.cast_one] using h1.2, by decide⟩
 
 
-theorem Conjectures.PaperProblems.MarkelDistinctCommutatorOddPrimeOrder : (∀ (G : Type) [Group G] [Fintype G], (∀ c d : ConjClasses G, Nat.card c.carrier = Nat.card d.carrier → c = d) → (∃ z : G, z ≠ 1) → ∃ (p : ℕ) (x y : G), p.Prime ∧ Odd p ∧ orderOf ⁅x, y⁆ = p) := by
+theorem Conjectures.PaperProblems.MarkelDistinctCommutatorOddPrimeOrder : (∀ (G : Type) [Group G] [Fintype G], (∀ c d : ConjClasses G, Nat.card c.carrier = Nat.card d.carrier → c = d) → (∃ z : G, z ≠ 1) → ∃ (p : ℕ) (x y : G), p.Prime ∧ Odd p ∧ orderOf (x * y * x⁻¹ * y⁻¹) = p) := by
   intro G _ _ hdist ⟨z0, hz0⟩
   have hodd : ∃ (z : G) (p : ℕ), p.Prime ∧ Odd p ∧ orderOf z = p := by
     classical
@@ -269,8 +269,8 @@ theorem Conjectures.PaperProblems.MarkelDistinctCommutatorOddPrimeOrder : (∀ (
       _ = z * c ^ 2 := by rw [sq, mul_assoc]
   obtain ⟨w, p, hp, hpodd, hword⟩ := hodd
   obtain ⟨c, hc, -⟩ := hinv w
-  have hcomm : ⁅c, w⁆ = (w⁻¹) ^ 2 := by
-    rw [commutatorElement_def, hc]
+  have hcomm : c * w * c⁻¹ * w⁻¹ = (w⁻¹) ^ 2 := by
+    rw [hc]
     group
   have huord : orderOf w⁻¹ = p := by
     rw [orderOf_inv, hword]
@@ -545,13 +545,14 @@ theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeConjugateSquare : (∀ (
     intro h
     rw [h] at hword
     simp at hword
+    have h2 := hp.two_le
     omega
   have hne : w ^ 2 ≠ w := by
     intro h
     apply hw1
     have h2 := congrArg (fun y => y * w⁻¹) h
     simp only [pow_two, mul_assoc, mul_inv_cancel, mul_one] at h2
-    exact h2.symm
+    exact h2
   exact ⟨p, w, hp, hpodd, hword, hcop w 2 hcop2, hne⟩
 
 
@@ -905,6 +906,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctNormalNontrivialNotCenter : (∀
     intro h
     rw [h] at hzord
     simp at hzord
+    have h2 := hp.two_le
     omega
   refine ⟨commutator G, inferInstance, ?_, ?_⟩
   · intro hbot
@@ -938,7 +940,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctInvolutionCentralizerIndexOdd : 
         rw [Subgroup.mem_centralizer_iff]
         intro h hh
         rw [Set.mem_singleton_iff] at hh
-        subst hh
+        subst h
         have hx : x.1 • z = z := x.2
         rw [ConjAct.smul_def] at hx
         have h2 := congrArg (fun w => w * ConjAct.ofConjAct x.1) hx
@@ -1336,7 +1338,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeCentralizerIndexEven : (
         rw [Subgroup.mem_centralizer_iff]
         intro h hh
         rw [Set.mem_singleton_iff] at hh
-        subst hh
+        subst h
         have hx : x.1 • z = z := x.2
         rw [ConjAct.smul_def] at hx
         have h2 := congrArg (fun w => w * ConjAct.ofConjAct x.1) hx
@@ -1370,6 +1372,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeCentralizerIndexEven : (
           (Subgroup.centralizer ({z} : Set G)).index := hindex.symm
   have hclass : ∃ (p : ℕ) (z : G), p.Prime ∧ Odd p ∧ orderOf z = p ∧
       Even (Nat.card (ConjClasses.mk z).carrier) := by
+    classical
     have hodd : ∃ (z : G) (p : ℕ), p.Prime ∧ Odd p ∧ orderOf z = p := by
       classical
       have hcore : ∃ z : G, z ≠ z⁻¹ := by
@@ -1639,7 +1642,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeCentralizerIndexEven : (
   have hpdvd : p ∣ Nat.card ↥(Subgroup.centralizer ({z} : Set G)) := by
     have hdvd : orderOf (⟨z, hzmem⟩ :
         ↥(Subgroup.centralizer ({z} : Set G))) ∣
-        Nat.card ↥(Subgroup.centralizer ({z} : Set G)) :=
+        Fintype.card ↥(Subgroup.centralizer ({z} : Set G)) :=
       orderOf_dvd_card
-    rwa [orderOf_subgroup, hzord] at hdvd
+    rwa [orderOf_subgroup, hzord, ← Nat.card_eq_fintype_card] at hdvd
   exact ⟨p, z, hp, hpodd, hzord, hindexeven, hpdvd⟩
