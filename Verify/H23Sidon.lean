@@ -26,8 +26,7 @@ theorem Conjectures.MolsTen.SidonDifferenceBound : ∀ (G : Type) [AddCommGroup 
       omega
     · have hmul : A.card * A.card = A.card * (A.card - 1) + A.card := by
         obtain ⟨m, hm'⟩ : ∃ m, A.card = m + 1 := ⟨A.card - 1, by omega⟩
-        rw [hm']
-        simp [mul_add, add_mul]
+        rw [hm', Nat.add_sub_cancel]
         ring
       omega
   have hinj : Set.InjOn (fun p : G × G => p.1 - p.2) P := by
