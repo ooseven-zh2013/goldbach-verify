@@ -104,7 +104,9 @@ theorem Conjectures.MolsTen.HadamardRowDistance : ∀ (n : ℕ) (u v : Fin n →
     intro i hi
     simp only [hD, Finset.mem_filter, Finset.mem_univ, true_and] at hi
     rcases hu i with h1 | h1 <;> rcases hv i with h2 | h2 <;>
-      rw [h1, h2] at hi ⊢ <;> norm_num at hi ⊢
+      rw [h1, h2] at hi ⊢ <;> first
+        | (exfalso; exact hi rfl)
+        | norm_num
   have htermE : ∀ i ∈ E, u i * v i = 1 := by
     intro i hi
     simp only [hE, Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -120,8 +122,10 @@ theorem Conjectures.MolsTen.HadamardRowDistance : ∀ (n : ℕ) (u v : Fin n →
     rw [Finset.sum_congr rfl htermD]
     simp
   have hcard : E.card + D.card = n := by
-    have h := Finset.card_filter_add_card_filter_not
-      (fun i => u i = v i) Finset.univ
+    have h : (Finset.univ.filter (fun i => u i = v i)).card
+        + (Finset.univ.filter (fun i => ¬u i = v i)).card
+        = Finset.univ.card :=
+      Finset.card_filter_add_card_filter_not _
     rw [hD', Finset.card_univ, Fintype.card_fin] at h
     exact h
   have hsum' : (E.card : ℤ) - D.card = 0 := by
@@ -217,8 +221,10 @@ theorem Conjectures.MolsTen.SidonDifferenceBound : ∀ (G : Type) [AddCommGroup 
         exact Prod.ext h (by rw [← hp.2, ← hq.2, h])
       · intro a ha
         exact ⟨(a, a), by simp [ha], rfl⟩
-    have hsplit := Finset.card_filter_add_card_filter_not
-      (fun p => p.1 = p.2) (A ×ˢ A)
+    have hsplit : ((A ×ˢ A).filter (fun p => p.1 = p.2)).card
+        + ((A ×ˢ A).filter (fun p => ¬p.1 = p.2)).card
+        = (A ×ˢ A).card :=
+      Finset.card_filter_add_card_filter_not _
     have hP' : (A ×ˢ A).filter (fun p => ¬p.1 = p.2) = P := rfl
     rw [hP', hdiag, Finset.card_product] at hsplit
     rcases Nat.eq_zero_or_pos A.card with hm | hm
