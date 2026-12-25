@@ -2,20 +2,6 @@ import Mathlib
 import Conjectures.Bsd.ClosureExportRadcomMegaC04C06
 import Conjectures.Bsd.ClosureExportRadcomMegaC07C08
 import Conjectures.Bsd.ClosureLowerSweetSpotV1
-open Conjectures.Bsd.RadcomMegaC07C08 Conjectures.Bsd.SeedC03
-#check @rr
-#check @Sheet.Arr.Iso.comp_inv
-#check @Sheet.Arr.Iso.inv_comp
-#check @Sheet.Arr.src_inv
-#check @Sheet.Arr.tgt_inv
-#check @Label.const
-#check @Sheet.Arr.len
-#check @Sheet.Cut.len
-#check @Sheet.Ob.Hom.len
-#check @len
-#check @Sheet.Arr.continuous_map
-#check @Label.rr_event
-#check @Label.len_cut
 
 
 namespace E8Aux
@@ -295,372 +281,125 @@ private theorem iso_mono_epi {f g : C.Arr} (hf : Sheet.Arr.On f X Y)
         rw [hfg]
       rw [h1, Sheet.Ob.id_apply hy]
 
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem event_sdiff' (L : Label X.End α) {s t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) :
-    L.event (s \ t) = L.event s - L.event s * L.event t := by
-  rw [sdiff_eq, L.event_inter hs ht.compl, L.event_compl ht, mul_sub, mul_one]
+private theorem map_id' (L : Label X.End α) : L.map id = L :=
+  Label.ext fun s hs => by
+    rw [event_map L measurable_id hs]
+    rfl
 
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem event_ortho' (L : Label X.End α) {s t : Set α}
-    (h : Disjoint s t) : L.event s * L.event t = 0 := by
+private theorem map_map' (L : Label X.End α) {f : α → β} {g : β → γ}
+    (hg : Measurable g) (hf : Measurable f) :
+    (L.map f).map g = L.map (g ∘ f) :=
+  Label.ext fun s hs => by
+    rw [event_map _ hg hs, event_map L hf (hg hs),
+      event_map L (hg.comp hf) hs, Set.preimage_comp]
+
+private theorem stable_fst_snd {J : Label X.End (α × β)} {U : C.Cut}
+    (h : Stable' J U) : Stable' J.fst U ∧ Stable' J.snd U :=
+  ⟨stable_map_any h Prod.fst, stable_map_any h Prod.snd⟩
+
+private theorem stable_coord {J : Label X.End (∀ i, A i)} {U : C.Cut}
+    (h : Stable' J U) (i : ι) :
+    Stable' (J.map (fun x : ∀ i, A i => x i)) U :=
+  stable_map_any h _
+
+private theorem event_const' (x : β) {s : Set β} (hs : MeasurableSet s) :
+    (Label.const X.End x).event s = if x ∈ s then 1 else 0 := by
+  unfold Label.const Label.ofEvent
+  simp only []
+  rw [if_pos hs]
+
+private theorem commutes_const' (L : Label X.End α) (x : β) :
+    Commutes' L (Label.const X.End x) := by
+  rw [commutes_event_iff]
+  intro s t
+  by_cases ht : MeasurableSet t
+  · rw [event_const' x ht]
+    split
+    · exact Commute.one_right _
+    · exact Commute.zero_right _
+  · rw [(Label.const X.End x).event_nonmeas ht]
+    exact Commute.zero_right _
+
+private theorem proj_const' (Z : C.Ob) (x : α) {s : Set α}
+    (hs : MeasurableSet s) :
+    (Label.const Z.End x).proj s =
+      if x ∈ s then Sheet.Ob.id Z else (0 : Z.End).arr := by
+  show ((Label.const Z.End x).event s).arr = _
+  rw [event_const' x hs]
+  split
+  · exact Sheet.Ob.Hom.arr_one
+  · rfl
+
+private theorem intertwines_const' {f : C.Arr} (hf : Sheet.Arr.On f X Y)
+    (x : α) :
+    (Label.const X.End x).Intertwines (Label.const Y.End x) f := by
+  refine ⟨hf, fun s => ?_⟩
   by_cases hs : MeasurableSet s
-  · by_cases ht : MeasurableSet t
-    · rw [← L.event_inter hs ht, h.inter_eq, event_empty']
-    · rw [L.event_nonmeas ht, mul_zero]
-  · rw [L.event_nonmeas hs, zero_mul]
-
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem event_union_disjoint' (L : Label X.End α) {s t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) (h : Disjoint s t) :
-    L.event (s ∪ t) = L.event s + L.event t := by
-  rw [← compl_compl (s ∪ t), compl_union, L.event_compl (hs.compl.inter ht.compl),
-    L.event_inter hs.compl ht.compl, L.event_compl hs, L.event_compl ht,
-    sub_mul, one_mul, mul_sub, mul_one, event_ortho' L h]
-  abel
-
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem event_symmDiff' (L : Label X.End α) {s t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) :
-    L.event (s ∆ t) = L.event (s \ t) + L.event (t \ s) :=
-  event_union_disjoint' L (hs.diff ht) (ht.diff hs)
-    (by exact disjoint_left.2 fun _ h h' ↦ h.2 h'.1)
-
-private theorem event_commute' (L : Label X.End α) (s t : Set α) :
-    Commute (L.event s) (L.event t) := by
-  by_cases hs : MeasurableSet s
-  · by_cases ht : MeasurableSet t
-    · unfold Commute SemiconjBy
-      rw [← L.event_inter hs ht, ← L.event_inter ht hs, Set.inter_comm]
-    · rw [L.event_nonmeas ht]; exact Commute.zero_right _
-  · rw [L.event_nonmeas hs]; exact Commute.zero_left _
-
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem event_sub_event' (L : Label X.End α) {s t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) :
-    L.event s - L.event t = L.event (s \ t) - L.event (t \ s) := by
-  rw [event_sdiff' L hs ht, event_sdiff' L ht hs,
-    (event_commute' L s t).eq]
-  abel
-
-private theorem event_idem' (L : Label X.End α) (s : Set α) :
-    IsIdempotentElem (L.event s) := by
-  show L.event s * L.event s = L.event s
-  by_cases hs : MeasurableSet s
-  · rw [← L.event_inter hs hs, Set.inter_self]
-  · rw [L.event_nonmeas hs, mul_zero]
-
-private theorem law_real' (L : Label X.End α) {s : Set α}
-    (hs : MeasurableSet s) : L.law.real s = rr (L.event s) := by
-  show (L.law s).toReal = rr (L.event s)
-  rw [L.law_apply hs,
-    ENNReal.toReal_ofReal (show 0 ≤ rr (L.event s) from dist_nonneg)]
-
-private theorem rr_add_eq_rr_sub' {x y : X.End}
-    (hx : IsIdempotentElem x) (hy : IsIdempotentElem y)
-    (h : x * y = 0) (h' : y * x = 0) :
-    rr (x + y) = rr (x - y) := by
-  have h1 : (x - y) * (x - y) = x + y := by
-    rw [sub_mul, mul_sub, mul_sub, hx, hy, h, h']; abel
-  have h2 : (x + y) * (x - y) = x - y := by
-    rw [add_mul, mul_sub, mul_sub, hx, hy, h, h']; abel
-  exact le_antisymm (h1 ▸ rr_mul_le_left _ _)
-    ((congrArg rr h2).symm.trans_le (rr_mul_le_left _ _))
-
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem dist_event' (L : Label X.End α) {s t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) :
-    dist (L.event s) (L.event t) = L.law.real (s ∆ t) := by
-  have hd : Disjoint (s \ t) (t \ s) :=
-    disjoint_left.2 fun _ h h' ↦ h.2 h'.1
-  rw [← rr_sub_eq_dist, event_sub_event' L hs ht,
-    law_real' L (hs.symmDiff ht), event_symmDiff' L hs ht,
-    rr_add_eq_rr_sub' (event_idem' L _) (event_idem' L _)
-      (event_ortho' L hd) (event_ortho' L hd.symm)]
-
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem dist_event_of_subset' (L : Label X.End α) {s t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) (h : s ⊆ t) :
-    dist (L.event s) (L.event t) = L.law.real t - L.law.real s := by
-  haveI : IsFiniteMeasure L.law :=
-    ⟨by rw [L.law_apply .univ]; exact ENNReal.ofReal_lt_top⟩
-  rw [dist_event' L hs ht, symmDiff_of_le h]
-  show (L.law (t \ s)).toReal = (L.law t).toReal - (L.law s).toReal
-  rw [measure_sdiff h hs.nullMeasurableSet (measure_ne_top _ _),
-    ENNReal.toReal_sub_of_le (measure_mono h) (measure_ne_top _ _)]
-
-open Filter MeasureTheory Set in
-open scoped symmDiff Topology in
-private theorem tendsto_event_iUnion' (L : Label X.End α)
-    {ι : Type*} [Preorder ι] [Countable ι] {s : ι → Set α}
-    (hs : ∀ i, MeasurableSet (s i)) (hm : Monotone s) :
-    Tendsto (fun i ↦ L.event (s i)) atTop (𝓝 (L.event (⋃ i, s i))) := by
-  haveI : IsFiniteMeasure L.law :=
-    ⟨by rw [L.law_apply .univ]; exact ENNReal.ofReal_lt_top⟩
-  have hl : Tendsto (fun i ↦ L.law.real (s i)) atTop
-      (𝓝 (L.law.real (⋃ i, s i))) :=
-    (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
-      (tendsto_measure_iUnion_atTop hm)
-  rw [tendsto_iff_dist_tendsto_zero]
-  have hz := (tendsto_const_nhds (x := L.law.real (⋃ i, s i))).sub hl
-  rw [sub_self] at hz
-  exact hz.congr fun i ↦
-    (dist_event_of_subset' L (hs i) (.iUnion hs) (subset_iUnion _ _)).symm
-
-open MeasurableSpace in
-private theorem generator_induction' {G : Set (Set α)}
-    (hG : generateFrom G = ‹MeasurableSpace α›)
-    (p : Set α → Prop) (basic : ∀ s ∈ G, p s)
-    (empty : p ∅)
-    (compl : ∀ s, MeasurableSet s → p s → p sᶜ)
-    (inter : ∀ s t, MeasurableSet s → MeasurableSet t → p s → p t →
-      p (s ∩ t))
-    (union : ∀ s : ℕ → Set α, Monotone s → (∀ i, MeasurableSet (s i)) →
-      (∀ i, p (s i)) → p (⋃ i, s i))
-    (s : Set α) (hs : MeasurableSet s) : p s := by
-  have por : ∀ s t, MeasurableSet s → MeasurableSet t → p s → p t →
-      p (s ∪ t) := by
-    intro s t hs ht ps pt
-    rw [← compl_compl (s ∪ t), Set.compl_union]
-    exact compl _ (hs.compl.inter ht.compl)
-      (inter _ _ hs.compl ht.compl (compl _ hs ps) (compl _ ht pt))
-  rw [← hG] at hs
-  have meas : ∀ t, @MeasurableSet α (generateFrom G) t → MeasurableSet t := by
-    rw [hG]; exact fun _ => id
-  induction hs with
-  | basic s hs => exact basic s hs
-  | empty => exact empty
-  | compl s hs ih => exact compl s (meas _ hs) ih
-  | iUnion s hs ih =>
-    rw [← Set.iUnion_accumulate]
-    have ha : ∀ i, MeasurableSet (Set.accumulate s i) :=
-      fun i => .iUnion fun _ ↦ .iUnion fun _ ↦ meas _ (hs _)
-    refine union _ Set.monotone_accumulate ha fun i ↦ ?_
-    induction i with
-    | zero => simpa [Set.accumulate] using ih 0
-    | succ i ih' =>
-      rw [Set.accumulate_succ]
-      exact por _ _ (ha _) (meas _ (hs _)) ih' (ih _)
-
-open Filter MeasureTheory Set MeasurableSpace in
-open scoped symmDiff Topology in
-private theorem event_induction₂' (L : Label X.End α) (M : Label Y.End α)
-    {G : Set (Set α)} (hG : generateFrom G = ‹MeasurableSpace α›)
-    (p : X.End → Y.End → Prop)
-    (closed : IsClosed {x : X.End × Y.End | p x.1 x.2})
-    (zero : p 0 0)
-    (compl : ∀ a b, p a b → p (1 - a) (1 - b))
-    (mul : ∀ a b c d, p a b → p c d → p (a * c) (b * d))
-    (basic : ∀ s ∈ G, p (L.event s) (M.event s))
-    (s : Set α) : p (L.event s) (M.event s) := by
-  by_cases hs : MeasurableSet s
-  · refine generator_induction' hG _ basic (by simpa [event_empty']) ?_ ?_ ?_ s hs
-    · rintro t ht ih
-      rw [L.event_compl ht, M.event_compl ht]
-      exact compl _ _ ih
-    · rintro t u ht hu ih jh
-      rw [L.event_inter ht hu, M.event_inter ht hu]
-      exact mul _ _ _ _ ih jh
-    · rintro t hm ht ih
-      exact closed.mem_of_tendsto
-        ((tendsto_event_iUnion' L ht hm).prodMk_nhds
-          (tendsto_event_iUnion' M ht hm))
-        (Eventually.of_forall ih)
-  · rw [L.event_nonmeas hs, M.event_nonmeas hs]; exact zero
-
-open MeasurableSpace in
-private theorem event_induction' (L : Label X.End α)
-    {G : Set (Set α)} (hG : generateFrom G = ‹MeasurableSpace α›)
-    (p : X.End → Prop)
-    (closed : IsClosed {x | p x})
-    (zero : p 0) (compl : ∀ a, p a → p (1 - a))
-    (mul : ∀ a b, p a → p b → p (a * b))
-    (basic : ∀ s ∈ G, p (L.event s)) (s : Set α) : p (L.event s) :=
-  event_induction₂' L L hG (fun a _ ↦ p a) (closed.preimage continuous_fst)
-    zero (fun _ _ ↦ compl _) (fun _ _ _ _ ↦ mul _ _) basic s
-
-open MeasurableSpace in
-private theorem stable_of_generateFrom {L : Label X.End α} {U : C.Cut}
-    {G : Set (Set α)} (hG : generateFrom G = ‹MeasurableSpace α›)
-    (hle : U ≤ X.full) (h : ∀ s ∈ G, (L.proj s).map U ≤ U) :
-    Stable' L U := by
-  refine ⟨hle, fun s => ?_⟩
-  have key := event_induction' L hG (fun a => a.arr.map U ≤ U)
-    (isClosed_le (by fun_prop) continuous_const)
-    (by
-      rw [Sheet.Arr.map_le_iff]
-      intro x _
-      show (0 : C.El) ∈ U
-      exact U.sg.zero_mem) ?_ ?_ ?_ s
-  · exact key
-  · intro a ha
-    apply Sheet.Arr.map_le_iff.mpr
-    intro x hx
-    change (Sheet.Ob.id X - a.arr).run x ∈ U
-    rw [Sheet.Arr.sub_apply
-      ((⟨rfl, rfl⟩ : Sheet.Arr.On (Sheet.Ob.id X) X X).par a.on),
-      Sheet.Ob.id_apply (hle hx)]
-    exact U.sub_mem hx (ha (a.arr.mem_map_of_mem hx))
-  · intro a b ha hb
-    rw [Sheet.Ob.Hom.arr_mul, Sheet.Arr.map_comp]
-    exact (a.arr.map_mono hb).trans ha
-  · intro s hs
-    exact h s hs
-
-private theorem comm_arr_sub {f : C.Arr} {a a' : X.End} {b b' : Y.End}
-    (h : Sheet.Arr.comp f a.arr = Sheet.Arr.comp b.arr f)
-    (h' : Sheet.Arr.comp f a'.arr = Sheet.Arr.comp b'.arr f) :
-    Sheet.Arr.comp f (a - a').arr = Sheet.Arr.comp (b - b').arr f := by
-  change Sheet.Arr.comp f (a.arr + (-a').arr) =
-    Sheet.Arr.comp (b.arr + (-b').arr) f
-  rw [Sheet.Arr.comp_add _ (a.on.par (-a').on), Sheet.Arr.add_comp (b.on.par (-b').on), h,
-    Sheet.Ob.Hom.arr_neg, Sheet.Ob.Hom.arr_neg, Sheet.Arr.comp_neg, h',
-    Sheet.Arr.neg_comp]
-
-private theorem comm_arr_mul {f : C.Arr} {a a' : X.End} {b b' : Y.End}
-    (h : Sheet.Arr.comp f a.arr = Sheet.Arr.comp b.arr f)
-    (h' : Sheet.Arr.comp f a'.arr = Sheet.Arr.comp b'.arr f) :
-    Sheet.Arr.comp f (a * a').arr = Sheet.Arr.comp (b * b').arr f := by
-  rw [Sheet.Ob.Hom.arr_mul, Sheet.Ob.Hom.arr_mul, ← Sheet.Arr.comp_assoc, h,
-    Sheet.Arr.comp_assoc, h', Sheet.Arr.comp_assoc]
-
-private theorem comm_arr_one {f : C.Arr} (hf : Sheet.Arr.On f X Y) :
-    Sheet.Arr.comp f (1 : X.End).arr =
-      Sheet.Arr.comp (1 : Y.End).arr f := by
-  rw [Sheet.Ob.Hom.arr_one, Sheet.Ob.Hom.arr_one,
-    Sheet.Arr.comp_id hf.src, Sheet.Arr.id_comp hf.tgt]
-
-open MeasurableSpace in
-private theorem intertwines_of_generateFrom {L : Label X.End α}
-    {M : Label Y.End α} {f : C.Arr} {G : Set (Set α)}
-    (hG : generateFrom G = ‹MeasurableSpace α›) (hf : Sheet.Arr.On f X Y)
-    (h : ∀ s ∈ G, Sheet.Arr.comp f (L.proj s) =
-      Sheet.Arr.comp (M.proj s) f) :
-    L.Intertwines M f :=
-  ⟨hf, fun s => event_induction₂' L M hG
-    (fun a b => Sheet.Arr.comp f a.arr = Sheet.Arr.comp b.arr f)
-    (isClosed_eq (by fun_prop) (by fun_prop))
-    (by
-      apply arr_ext
+  · rw [proj_const' X x hs, proj_const' Y x hs]
+    split
+    · rw [Sheet.Arr.comp_id hf.src, Sheet.Arr.id_comp hf.tgt]
+    · apply arr_ext
       · show (0 : X.End).arr.src = f.src
         rw [(0 : X.End).on.src, hf.src]
       · show f.tgt = (0 : Y.End).arr.tgt
         rw [hf.tgt, (0 : Y.End).on.tgt]
-      · intro x
+      · intro y
         show f.run 0 = 0
-        exact map_zero _)
-    (fun _ _ => comm_arr_sub (comm_arr_one hf))
-    (fun _ _ _ _ => comm_arr_mul) h s⟩
+        exact map_zero _
+  · rw [proj_nonmeas _ hs, proj_nonmeas _ hs]
+    apply arr_ext
+    · show (0 : X.End).arr.src = f.src
+      rw [(0 : X.End).on.src, hf.src]
+    · show f.tgt = (0 : Y.End).arr.tgt
+      rw [hf.tgt, (0 : Y.End).on.tgt]
+    · intro y
+      show f.run 0 = 0
+      exact map_zero _
 
-open MeasurableSpace in
-private theorem gen_prod' :
-    generateFrom ({t | ∃ s, MeasurableSet s ∧ Prod.fst ⁻¹' s = t} ∪
-      {t | ∃ s, MeasurableSet s ∧ Prod.snd ⁻¹' s = t}) =
-      (inferInstance : MeasurableSpace (α × β)) := by
-  rw [← generateFrom_sup_generateFrom, ← comap_eq_generateFrom,
-    ← comap_eq_generateFrom]
-  rfl
+private theorem inv_eq_of_pair {f g : C.Arr} (hf : Sheet.Arr.On f X Y)
+    (hg : Sheet.Arr.On g Y X)
+    (hgf : Sheet.Arr.comp g f = Sheet.Ob.id X)
+    (hfg : Sheet.Arr.comp f g = Sheet.Ob.id Y) : f.inv = g := by
+  have hg' : Sheet.Arr.On g (Sheet.Ob.id f.tgt).src f.src :=
+    ⟨by show g.src = f.tgt; rw [hg.src, hf.tgt],
+     by show g.tgt = f.src; rw [hg.tgt, hf.src]⟩
+  have hfg' : Sheet.Arr.comp f g = Sheet.Ob.id f.tgt := by
+    rw [hf.tgt]; exact hfg
+  have hex : ∃! h, Sheet.Arr.On h (Sheet.Ob.id f.tgt).src f.src ∧
+      Sheet.Arr.comp f h = Sheet.Ob.id f.tgt :=
+    ⟨g, ⟨hg', hfg'⟩, fun h' hh' =>
+      inv_unique hg hh'.1 hgf (by rw [hf.tgt] at hh'; exact hh'.2)⟩
+  unfold Sheet.Arr.inv Sheet.Arr.into Sheet.Arr.pick
+  rw [dif_pos hex]
+  exact hex.unique hex.exists.choose_spec ⟨hg', hfg'⟩
 
-private theorem stable_prod {J : Label X.End (α × β)} {U : C.Cut}
-    (h : Stable' (J.map Prod.fst) U) (k : Stable' (J.map Prod.snd) U) :
-    Stable' J U := by
-  apply stable_of_generateFrom gen_prod' h.1
-  rintro _ (⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩)
-  · rw [← proj_map J measurable_fst hs]
-    exact h.2 s
-  · rw [← proj_map J measurable_snd hs]
-    exact k.2 s
+private theorem intertwines_inv_actual {L : Label X.End α}
+    {M : Label Y.End α} {f g : C.Arr} (h : L.Intertwines M f)
+    (hg : Sheet.Arr.On g Y X)
+    (hgf : Sheet.Arr.comp g f = Sheet.Ob.id X)
+    (hfg : Sheet.Arr.comp f g = Sheet.Ob.id Y) :
+    M.Intertwines L f.inv := by
+  rw [inv_eq_of_pair h.on hg hgf hfg]
+  exact intertwines_inv h hg hgf hfg
 
-private theorem intertwines_prod {J : Label X.End (α × β)}
-    {K : Label Y.End (α × β)} {f : C.Arr}
-    (h : (J.map Prod.fst).Intertwines (K.map Prod.fst) f)
-    (k : (J.map Prod.snd).Intertwines (K.map Prod.snd) f) :
-    J.Intertwines K f := by
-  apply intertwines_of_generateFrom gen_prod' h.on
-  rintro _ (⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩)
-  · rw [← proj_map J measurable_fst hs, ← proj_map K measurable_fst hs]
-    exact h.comm s
-  · rw [← proj_map J measurable_snd hs, ← proj_map K measurable_snd hs]
-    exact k.comm s
-
-open MeasurableSpace in
-private theorem gen_pi' :
-    generateFrom (⋃ i, {t | ∃ s, MeasurableSet s ∧
-      (fun x : ∀ i, A i => x i) ⁻¹' s = t}) =
-      (inferInstance : MeasurableSpace (∀ i, A i)) := by
-  rw [← iSup_generateFrom]
-  simp_rw [← comap_eq_generateFrom]
-  rfl
-
-private theorem stable_pi {J : Label X.End (∀ i, A i)} {U : C.Cut}
-    (hle : U ≤ X.full)
-    (h : ∀ i, Stable' (J.map (fun x : ∀ i, A i => x i)) U) :
-    Stable' J U := by
-  apply stable_of_generateFrom gen_pi' hle
-  intro t ht
-  obtain ⟨i, s, hs, rfl⟩ := Set.mem_iUnion.mp ht
-  rw [← proj_map J (measurable_pi_apply i) hs]
-  exact (h i).2 s
-
-private theorem intertwines_pi {J : Label X.End (∀ i, A i)}
-    {K : Label Y.End (∀ i, A i)} {f : C.Arr} (hf : Sheet.Arr.On f X Y)
-    (h : ∀ i, (J.map (fun x : ∀ i, A i => x i)).Intertwines
-      (K.map (fun x : ∀ i, A i => x i)) f) :
-    J.Intertwines K f := by
-  apply intertwines_of_generateFrom gen_pi' hf
-  intro t ht
-  obtain ⟨i, s, hs, rfl⟩ := Set.mem_iUnion.mp ht
-  rw [← proj_map J (measurable_pi_apply i) hs,
-    ← proj_map K (measurable_pi_apply i) hs]
-  exact (h i).comm s
-
-private theorem commutes_prod {L : Label X.End γ} {J : Label X.End (α × β)}
-    (h : Commutes' L (J.map Prod.fst)) (k : Commutes' L (J.map Prod.snd)) :
-    Commutes' L J := by
-  rw [commutes_event_iff] at h k ⊢
-  intro s t
-  refine event_induction' J gen_prod' (Commute (L.event s))
-    (isClosed_eq (continuous_const.mul continuous_id)
-      (continuous_id.mul continuous_const))
-    (Commute.zero_right _) (fun _ ih =>
-      (Commute.one_right _).sub_right ih)
-    (fun _ _ ih jh => ih.mul_right jh) ?_ t
-  rintro _ (⟨u, hu, rfl⟩ | ⟨u, hu, rfl⟩)
-  · rw [← event_map J measurable_fst hu]
-    exact h s u
-  · rw [← event_map J measurable_snd hu]
-    exact k s u
-
-private theorem commutes_pi {L : Label X.End γ}
-    {J : Label X.End (∀ i, A i)}
-    (h : ∀ i, Commutes' L (J.map (fun x : ∀ i, A i => x i))) :
-    Commutes' L J := by
-  have h' : ∀ i, ∀ s t, Commute (L.event s)
-      ((J.map (fun x : ∀ i, A i => x i)).event t) :=
-    fun i => commutes_event_iff.mp (h i)
-  rw [commutes_event_iff]
-  intro s t
-  refine event_induction' J gen_pi' (Commute (L.event s))
-    (isClosed_eq (continuous_const.mul continuous_id)
-      (continuous_id.mul continuous_const))
-    (Commute.zero_right _) (fun _ ih =>
-      (Commute.one_right _).sub_right ih)
-    (fun _ _ ih jh => ih.mul_right jh) ?_ t
-  intro _ ht
-  obtain ⟨i, u, hu, rfl⟩ := Set.mem_iUnion.mp ht
-  rw [← event_map J (measurable_pi_apply i) hu]
-  exact h' i s u
+private theorem iso_of_pair_inv_inv {f g : C.Arr}
+    (hf : Sheet.Arr.On f X Y) (hg : Sheet.Arr.On g Y X)
+    (hgf : Sheet.Arr.comp g f = Sheet.Ob.id X)
+    (hfg : Sheet.Arr.comp f g = Sheet.Ob.id Y) :
+    f.Iso ∧ g.Iso ∧ f.inv.inv = f := by
+  have hinv : f.inv = g := inv_eq_of_pair hf hg hgf hfg
+  refine ⟨iso_mono_epi hf hg hgf hfg, iso_mono_epi hg hf hfg hgf, ?_⟩
+  have hf' : Sheet.Arr.On f.inv Y X := by
+    rw [hinv]; exact hg
+  have h1 : Sheet.Arr.comp f f.inv = Sheet.Ob.id Y := by
+    rw [hinv]; exact hfg
+  have h2 : Sheet.Arr.comp f.inv f = Sheet.Ob.id X := by
+    rw [hinv]; exact hgf
+  exact inv_eq_of_pair hf' hf h1 h2
 
 end E8Aux
 
-theorem E8ProbeMain : (((∀ {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.Ranked] [C.Tensor] {X Y : C.Ob} {α β γ : Type} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] {ι : Type} {A : ι → Type} [∀ i, MeasurableSpace (A i)], (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj s) (L.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj t) (K.proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, MeasurableSet s → MeasurableSet t → Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → ∀ (f : α → γ), (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((L.map f).proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) ((L.map f).proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → ∀ (g : β → γ), (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) ((K.map g).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((K.map g).proj t) (L.proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → ∀ (f : α → γ) (g : β → γ), (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((L.map f).proj s) ((K.map g).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((K.map g).proj t) ((L.map f).proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) ↔ ∀ s t, Commute (L.event s) (K.event t)) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {U : C.Cut}, (U ≤ X.full ∧ ∀ t, (L.proj t).map U ≤ U) → ∀ (k : α → β), (U ≤ X.full ∧ ∀ t, ((L.map k).proj t).map U ≤ U)) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f g : C.Arr}, L.Intertwines M f → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → M.Intertwines L g) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f g : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → (L.Intertwines M f ↔ M.Intertwines L g)) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f g : C.Arr}, L.Intertwines M f → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → ∀ s, M.proj s = Conjectures.Bsd.SeedC03.Sheet.Arr.comp f (Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) g)) ∧ (∀ {f g g' : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.On g' Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g' = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → g = g') ∧ (∀ {f g : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → f.Mono ∧ f.Epi) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {U : C.Cut} {G : Set (Set α)}, MeasurableSpace.generateFrom G = (inferInstance : MeasurableSpace α) → U ≤ X.full → (∀ s ∈ G, (L.proj s).map U ≤ U) → (U ≤ X.full ∧ ∀ t, (L.proj t).map U ≤ U)) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f : C.Arr} {G : Set (Set α)}, MeasurableSpace.generateFrom G = (inferInstance : MeasurableSpace α) → Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → (∀ s ∈ G, Conjectures.Bsd.SeedC03.Sheet.Arr.comp f (L.proj s) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (M.proj s) f) → L.Intertwines M f) ∧ (∀ {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (α × β)} {U : C.Cut}, (U ≤ X.full ∧ ∀ t, ((J.map Prod.fst).proj t).map U ≤ U) → (U ≤ X.full ∧ ∀ t, ((J.map Prod.snd).proj t).map U ≤ U) → (U ≤ X.full ∧ ∀ t, (J.proj t).map U ≤ U)) ∧ (∀ {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (α × β)} {K : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End (α × β)} {f : C.Arr}, (J.map Prod.fst).Intertwines (K.map Prod.fst) f → (J.map Prod.snd).Intertwines (K.map Prod.snd) f → J.Intertwines K f) ∧ (∀ {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (∀ i, A i)} {U : C.Cut}, U ≤ X.full → (∀ i, (U ≤ X.full ∧ ∀ t, ((J.map (fun x : ∀ i, A i => x i)).proj t).map U ≤ U)) → (U ≤ X.full ∧ ∀ t, (J.proj t).map U ≤ U)) ∧ (∀ {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (∀ i, A i)} {K : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End (∀ i, A i)} {f : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → (∀ i, (J.map (fun x : ∀ i, A i => x i)).Intertwines (K.map (fun x : ∀ i, A i => x i)) f) → J.Intertwines K f) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End γ} {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (α × β)}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) ((J.map Prod.fst).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((J.map Prod.fst).proj t) (L.proj s)) → (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) ((J.map Prod.snd).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((J.map Prod.snd).proj t) (L.proj s)) → (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (J.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (J.proj t) (L.proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End γ} {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (∀ i, A i)}, (∀ i, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) ((J.map (fun x : ∀ i, A i => x i)).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((J.map (fun x : ∀ i, A i => x i)).proj t) (L.proj s))) → (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (J.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (J.proj t) (L.proj s)))))) := by
+theorem E8ProbeMain : (((∀ {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.Ranked] [C.Tensor] {X Y : C.Ob} {α β γ : Type} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] {ι : Type} {A : ι → Type} [∀ i, MeasurableSpace (A i)], (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj s) (L.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj t) (K.proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, MeasurableSet s → MeasurableSet t → Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → ∀ (f : α → γ), (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((L.map f).proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) ((L.map f).proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → ∀ (g : β → γ), (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) ((K.map g).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((K.map g).proj t) (L.proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) → ∀ (f : α → γ) (g : β → γ), (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((L.map f).proj s) ((K.map g).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((K.map g).proj t) ((L.map f).proj s))) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {K : Conjectures.Bsd.RadcomMegaC07C08.Label X.End β}, (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) (K.proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp (K.proj t) (L.proj s)) ↔ ∀ s t, Commute (L.event s) (K.event t)) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {U : C.Cut}, (U ≤ X.full ∧ ∀ t, (L.proj t).map U ≤ U) → ∀ (k : α → β), (U ≤ X.full ∧ ∀ t, ((L.map k).proj t).map U ≤ U)) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f g : C.Arr}, L.Intertwines M f → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → M.Intertwines L g) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f g : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → (L.Intertwines M f ↔ M.Intertwines L g)) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f g : C.Arr}, L.Intertwines M f → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → ∀ s, M.proj s = Conjectures.Bsd.SeedC03.Sheet.Arr.comp f (Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) g)) ∧ (∀ {f g g' : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.On g' Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g' = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → g = g') ∧ (∀ {f g : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → f.Mono ∧ f.Epi) ∧ (∀ (L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α), L.map id = L) ∧ (∀ (L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α) {f : α → β} {g : β → γ}, Measurable g → Measurable f → (L.map f).map g = L.map (g ∘ f)) ∧ (∀ {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (α × β)} {U : C.Cut}, (U ≤ X.full ∧ ∀ t, (J.proj t).map U ≤ U) → (U ≤ X.full ∧ ∀ t, (J.fst.proj t).map U ≤ U) ∧ (U ≤ X.full ∧ ∀ t, (J.snd.proj t).map U ≤ U)) ∧ (∀ {J : Conjectures.Bsd.RadcomMegaC07C08.Label X.End (∀ i, A i)} {U : C.Cut}, (U ≤ X.full ∧ ∀ t, (J.proj t).map U ≤ U) → ∀ i, (U ≤ X.full ∧ ∀ t, ((J.map (fun x : ∀ i, A i => x i)).proj t).map U ≤ U)) ∧ (∀ (L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α) (x : β), (∀ s t, Conjectures.Bsd.SeedC03.Sheet.Arr.comp (L.proj s) ((Conjectures.Bsd.RadcomMegaC07C08.Label.const X.End x).proj t) = Conjectures.Bsd.SeedC03.Sheet.Arr.comp ((Conjectures.Bsd.RadcomMegaC07C08.Label.const X.End x).proj t) (L.proj s))) ∧ (∀ {f : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → ∀ (x : α), (Conjectures.Bsd.RadcomMegaC07C08.Label.const X.End x).Intertwines (Conjectures.Bsd.RadcomMegaC07C08.Label.const Y.End x) f) ∧ (∀ {f g : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → f.inv = g) ∧ (∀ {L : Conjectures.Bsd.RadcomMegaC07C08.Label X.End α} {M : Conjectures.Bsd.RadcomMegaC07C08.Label Y.End α} {f g : C.Arr}, L.Intertwines M f → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → M.Intertwines L f.inv) ∧ (∀ {f g : C.Arr}, Conjectures.Bsd.SeedC03.Sheet.Arr.On f X Y → Conjectures.Bsd.SeedC03.Sheet.Arr.On g Y X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp g f = Conjectures.Bsd.SeedC03.Sheet.Ob.id X → Conjectures.Bsd.SeedC03.Sheet.Arr.comp f g = Conjectures.Bsd.SeedC03.Sheet.Ob.id Y → f.Iso ∧ g.Iso ∧ f.inv.inv = f)))) := by
   intro C _ _ _ X Y α β γ _ _ _ ι A _
   refine ⟨fun h => E8Aux.commutes_symm h,
     fun h => E8Aux.mkCommutes h,
@@ -674,11 +413,12 @@ theorem E8ProbeMain : (((∀ {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.R
     fun h hg hfg s => E8Aux.proj_eq_of_intertwines_inv h hg hfg s,
     fun hg hg' hgf hfg' => E8Aux.inv_unique hg hg' hgf hfg',
     fun hf hg hgf hfg => E8Aux.iso_mono_epi hf hg hgf hfg,
-    fun hG hle h => E8Aux.stable_of_generateFrom hG hle h,
-    fun hG hf h => E8Aux.intertwines_of_generateFrom hG hf h,
-    fun h k => E8Aux.stable_prod h k,
-    fun h k => E8Aux.intertwines_prod h k,
-    fun hle h => E8Aux.stable_pi hle h,
-    fun hf h => E8Aux.intertwines_pi hf h,
-    fun h k => E8Aux.commutes_prod h k,
-    fun h => E8Aux.commutes_pi h⟩
+    E8Aux.map_id',
+    fun L _ _ hg hf => E8Aux.map_map' L hg hf,
+    fun h => E8Aux.stable_fst_snd h,
+    fun h i => E8Aux.stable_coord h i,
+    E8Aux.commutes_const',
+    fun hf x => E8Aux.intertwines_const' hf x,
+    fun hf hg hgf hfg => E8Aux.inv_eq_of_pair hf hg hgf hfg,
+    fun h hg hgf hfg => E8Aux.intertwines_inv_actual h hg hgf hfg,
+    fun hf hg hgf hfg => E8Aux.iso_of_pair_inv_inv hf hg hgf hfg⟩
