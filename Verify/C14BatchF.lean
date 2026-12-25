@@ -148,19 +148,21 @@ theorem C14_skylipcont :
       refine (htwo k0 k).trans (Finset.sum_le_sum fun i _ => ?_)
       apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
       exact hmono (fun x y => hE x.1 y.1) _ _
-        (fun j => max_le (by linarith) (hk j.1))
+        (fun j => show max (k0 j.1) (k j.1) ≤ k0 j.1 + 1 from
+          max_le (by linarith) (hk j.1))
     have hlim : Filter.Tendsto
         (fun k : ι → ℝ => ∑ i, |k i - k0 i| * S.vol (E'.erase i)
           (verase (fun j => k0 j + 1) i))
         (nhds k0) (nhds 0) := by
-      have hsumlim := tendsto_finset_sum Finset.univ (fun i _ => ?_)
-      · simpa using hsumlim
-      · have h1 : Filter.Tendsto (fun k : ι → ℝ => |k i - k0 i|)
-            (nhds k0) (nhds 0) := by
-          have hca : ContinuousAt (fun k : ι → ℝ => |k i - k0 i|) k0 :=
-            ((continuous_apply i).sub continuous_const).abs.continuousAt
-          simpa [ContinuousAt] using hca
-        exact h1.mul_const _
+      have hcontsum : Continuous (fun k : ι → ℝ =>
+          ∑ i, |k i - k0 i| * S.vol (E'.erase i)
+            (verase (fun j => k0 j + 1) i)) := by
+        apply continuous_finset_sum
+        intro i _
+        exact ((continuous_apply i).sub continuous_const).abs.mul
+          continuous_const
+      have hlim0 := hcontsum.tendsto k0
+      simpa using hlim0
     have hev : ∀ᶠ k in nhds k0, ∀ i, k i ≤ k0 i + 1 := by
       rw [Filter.eventually_all]
       intro i
