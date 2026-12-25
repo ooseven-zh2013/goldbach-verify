@@ -2,6 +2,24 @@ import Mathlib
 import Conjectures.Bsd.ClosureExportRadcomMegaC04C06
 import Conjectures.Bsd.ClosureExportRadcomMegaC07C08
 import Conjectures.Bsd.ClosureLowerSweetSpotV1
+open Conjectures.Bsd.RadcomMegaC07C08 Conjectures.Bsd.SeedC03 in
+#check @Label.dist_event
+#check @Label.event_sdiff
+#check @Label.law_real
+#check @Label.event_idem
+#check @RankedRing
+#check @RankedRing.rr_mul_le_left
+#check @Sheet.Ob.Hom.rr_eq
+#check @Sheet.Arr.len_comp_le_left
+#check @Sheet.Arr.len_comp_le_right
+#check @Sheet.Arr.continuous_comp
+#check @Sheet.Arr.continuous_map₂
+#check @Sheet.Ob.Hom.continuous_arr
+#check @Sheet.Ob.Hom.dist_eq
+example {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.Ranked] (X : C.Ob) :
+    RankedRing X.End := inferInstance
+example {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.Ranked] (X : C.Ob) :
+    ContinuousMul X.End := inferInstance
 
 
 namespace E8Aux
@@ -66,11 +84,13 @@ private theorem event_map_mem' (L : Label X.End α) (f : α → β) (s : Set β)
   by_cases hs : MeasurableSet s
   · by_cases hf : Measurable f
     · exact ⟨f ⁻¹' s, event_map L hf hs⟩
-    · refine ⟨?_, ?_⟩
-      unfold Label.map Label.mapMeasurable Label.ofEvent
-      rw [dif_neg hf]
-      simp only []
-      rw [if_pos hs]
+    · have hex : ∃ t, (L.map f).event s = L.event t := by
+        unfold Label.map Label.mapMeasurable Label.ofEvent
+        rw [dif_neg hf]
+        simp only []
+        rw [if_pos hs]
+        exact ⟨_, rfl⟩
+      exact hex
   · exact ⟨∅, by rw [(L.map f).event_nonmeas hs, event_empty']⟩
 
 private theorem proj_map_mem (L : Label X.End α) (f : α → β) (s : Set β) :
@@ -93,9 +113,8 @@ private theorem comp_zero_proj_left {L : Label X.End α} {K : Label X.End β}
   · show (0 : X.End).arr.tgt = (K.proj t).tgt
     rw [(0 : X.End).on.tgt, tgt_proj_all]
   · intro x
-    show (0 : X.End).arr.run ((K.proj t).run x) =
-      (K.proj t).run ((0 : X.End).arr.run x)
-    simp
+    show (0 : C.El) = (K.proj t).run 0
+    exact (map_zero _).symm
 
 private theorem mkCommutes {L : Label X.End α} {K : Label X.End β}
     (h : ∀ s t, MeasurableSet s → MeasurableSet t →
@@ -182,8 +201,9 @@ private theorem intertwines_inv {L : Label X.End α} {M : Label Y.End α}
         rfl
       rw [h1]
       show (M.proj s).run (C.pr Y x) = (M.proj s).run x
-      rw [← src_proj_all M s]
-      exact C.src_rule (M.proj s).good x
+      have hsrc := C.src_rule (M.proj s).good x
+      rw [src_proj_all] at hsrc
+      exact hsrc
     have hfab : f.run a = f.run b := hfa.trans hfb.symm
     have haX : a ∈ X.full := by
       have hmem := apply_mem_full g ((M.proj s).run x)
@@ -230,8 +250,9 @@ private theorem proj_eq_of_intertwines_inv {L : Label X.End α}
       rfl
     rw [h1]
     show (M.proj s).run x = (M.proj s).run (C.pr Y x)
-    rw [← src_proj_all M s]
-    exact (C.src_rule (M.proj s).good x).symm
+    have hsrc := C.src_rule (M.proj s).good x
+    rw [src_proj_all] at hsrc
+    exact hsrc.symm
 
 private theorem inv_unique {f g g' : C.Arr} (hg : Sheet.Arr.On g Y X)
     (hg' : Sheet.Arr.On g' Y X)
@@ -340,8 +361,8 @@ private theorem event_idem' (L : Label X.End α) (s : Set α) :
 
 private theorem law_real' (L : Label X.End α) {s : Set α}
     (hs : MeasurableSet s) : L.law.real s = rr (L.event s) := by
-  rw [MeasureTheory.Measure.real, L.law_apply hs,
-    ENNReal.toReal_ofReal dist_nonneg]
+  show (L.law s).toReal = rr (L.event s)
+  rw [L.law_apply hs, ENNReal.toReal_ofReal dist_nonneg]
 
 private theorem rr_add_eq_rr_sub' {x y : X.End}
     (hx : IsIdempotentElem x) (hy : IsIdempotentElem y)
@@ -371,10 +392,12 @@ open scoped symmDiff Topology in
 private theorem dist_event_of_subset' (L : Label X.End α) {s t : Set α}
     (hs : MeasurableSet s) (ht : MeasurableSet t) (h : s ⊆ t) :
     dist (L.event s) (L.event t) = L.law.real t - L.law.real s := by
-  rw [dist_event' L hs ht, symmDiff_of_le h, Measure.real,
-    measure_sdiff h hs.nullMeasurableSet (measure_ne_top _ _),
+  haveI : IsFiniteMeasure L.law :=
+    ⟨by rw [L.law_apply .univ]; exact ENNReal.ofReal_lt_top⟩
+  rw [dist_event' L hs ht, symmDiff_of_le h]
+  show (L.law (t \ s)).toReal = (L.law t).toReal - (L.law s).toReal
+  rw [measure_sdiff h hs.nullMeasurableSet (measure_ne_top _ _),
     ENNReal.toReal_sub_of_le (measure_mono h) (measure_ne_top _ _)]
-  rfl
 
 open Filter MeasureTheory Set in
 open scoped symmDiff Topology in
@@ -382,6 +405,8 @@ private theorem tendsto_event_iUnion' (L : Label X.End α)
     {ι : Type*} [Preorder ι] [Countable ι] {s : ι → Set α}
     (hs : ∀ i, MeasurableSet (s i)) (hm : Monotone s) :
     Tendsto (fun i ↦ L.event (s i)) atTop (𝓝 (L.event (⋃ i, s i))) := by
+  haveI : IsFiniteMeasure L.law :=
+    ⟨by rw [L.law_apply .univ]; exact ENNReal.ofReal_lt_top⟩
   have hl : Tendsto (fun i ↦ L.law.real (s i)) atTop
       (𝓝 (L.law.real (⋃ i, s i))) :=
     (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
@@ -406,11 +431,11 @@ private theorem generator_induction' {G : Set (Set α)}
   have por : ∀ s t, MeasurableSet s → MeasurableSet t → p s → p t →
       p (s ∪ t) := by
     intro s t hs ht ps pt
-    rw [← compl_compl (s ∪ t), compl_union]
+    rw [← Set.compl_compl (s ∪ t), Set.compl_union]
     exact compl _ (hs.compl.inter ht.compl)
       (inter _ _ hs.compl ht.compl (compl _ hs ps) (compl _ ht pt))
   rw [← hG] at hs
-  have meas : ∀ t, MeasurableSet[generateFrom G] t → MeasurableSet t := by
+  have meas : ∀ t, @MeasurableSet α (generateFrom G) t → MeasurableSet t := by
     rw [hG]; exact fun _ => id
   induction hs with
   | basic s hs => exact basic s hs
