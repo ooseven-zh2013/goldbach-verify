@@ -9,34 +9,36 @@ open Conjectures.Bsd.SeedC03.Sheet
 abbrev Coh' := Conjectures.Bsd.SeedC03.Coh
 
 set_option maxErrors 300
-#check @HMat.On.add
-#check @HMat.On.sub
-#check @HMat.On.mono
-#check @HMat.On.rat_smul
-#check @HMat.add_quad
-#check @HMat.sub_quad
-#check @HMat.smul_quad
-#check @QMat.sq_nonneg
-#check @HMat.quad_nonneg
-#check @HMat.Graded.add
-#check @HMat.Graded.sub
-#check @HMat.Graded.rat_smul
-#check @QMat.Graded.add
-#check @Arr.im_comp_le_im
-#check @Arr.map_mono
-#check @Arr.im_neg
-#check @Arr.neg_apply
-#check @Arr.add_apply
-#check @Arr.comp_apply
-#check @Arr.mem_im
-#check @Arr.apply_mem_im
-#check @Conjectures.Bsd.SeedC03.Coh.Over.d_mul
-#check @Conjectures.Bsd.SeedC03.Coh.charge
-#print Conjectures.Bsd.SeedC03.Sheet.Charge
-#check @Conjectures.Bsd.SeedC03.Coh.Place.isLine
-example {W : Coh'} [W.Here] (t : ℝ) : (W.place none).weight = 1 := by sorry
-example {W : Coh'} (A B : W.C.Ob) : W.η.ob (A * B) = W.η.ob A * W.η.ob B := by sorry
-example {W : Coh'} (f g : W.C.Arr) : W.η.arr (f * g) = W.η.arr f * W.η.arr g := by sorry
+#print QMat.Rows
+#print QMat.Cols
+#check @QMat.sq_quad
+#check @HMat.rat_smul_quad
+#check @QMat.tr_adj_mul_self
+#check @HMat.mat_sq
+#check @HMat.mat_rat_smul
+#check @Arr.tgt_add
+#check @Arr.src_add
+#check @Arr.tgt_comp
+#check @Arr.src_comp
+#check @Arr.tgt_neg
+#check @Arr.src_neg
+#check @Sheet.Ob.tgt_fst
+#check @Sheet.Ob.src_fst
+#check @Sheet.Map.PP.sup
+#check @Sheet.Map.PP.cut
+#print Sheet.Map.PP
+#check @Conjectures.Bsd.SeedC03.Coh.TensorCompat
+#print Conjectures.Bsd.SeedC03.Coh.Over
+#check @Sheet.Arr.tensor_src
+#check @Sheet.Arr.tensor_tgt
+example {C : Conjectures.Bsd.SeedC03.Sheet} (f g : C.Arr) : (f * g).src = f.src * g.src := rfl
+example {C : Conjectures.Bsd.SeedC03.Sheet} (f g : C.Arr) : (f * g).tgt = f.tgt * g.tgt := rfl
+example {W : Coh'} (A : W.C.Ob) : W.charge.obj A = W.d A := rfl
+example {W : Coh'} [W.Here] (t : ℝ) : (W.place none).weight = 1 := Conjectures.Bsd.SeedC03.Coh.Here.weight none
+#check @Mix.Frame.axes
+example {a : ℕ} (b : Mix.Frame a) : b.mark ⊆ b.axes := Finset.subset_union_left
+example (A : HMat ℕ) (q : ℚ) (x : QCol ℕ) : (q • A).quad x = (q : ℝ) * A.quad x := by simp [HMat.quad]
+example (u : QRow ℕ) (x : QCol ℕ) : 0 ≤ u.sq.quad x := by sorry
 
 theorem slope_aux {W : Coh'} {A B : W.C.Ob} {s : ℝ} {f : W.C.Arr}
     (h : W.Semi A s) (b : W.Bundle B) (hf : f.On A B) (e : (W.η.arr f).Epi) :
