@@ -1,4 +1,7 @@
 import Mathlib
+#check @Nat.cast_natAbs
+#check @Int.natCast_natAbs
+example (w : ℤ) : ((w.natAbs : ℕ) : ℝ) = |(w : ℝ)| := by simp
 
 theorem Conjectures.Collatz.SyracuseTwoStepResidues : (∀ n : ℕ, Odd n →
     (n % 8 = 3 → Odd ((3 * n + 1) / 2) ∧ 4 ∣ 3 * ((3 * n + 1) / 2) + 1) ∧
@@ -348,13 +351,10 @@ private lemma hDlip : ∀ x y : ℝ, min (Int.fract x) (1 - Int.fract x) ≤
   intro x y
   by_cases hy : Int.fract y ≤ 1 / 2
   · have hDy : min (Int.fract y) (1 - Int.fract y) = |y - ⌊y⌋| := by
-      rw [min_eq_left (by linarith), abs_of_nonneg (by
-        rw [← Int.floor_add_fract y]
-        push_cast
-        linarith [Int.fract_nonneg y])]
-      rw [← Int.floor_add_fract y]
-      push_cast
-      ring
+      have hy_eq : y - ⌊y⌋ = Int.fract y := by
+        have h1 : y = ⌊y⌋ + Int.fract y := (Int.floor_add_fract y).symm
+        linarith
+      rw [hy_eq, abs_of_nonneg (Int.fract_nonneg y), min_eq_left (by linarith)]
     calc min (Int.fract x) (1 - Int.fract x) ≤ |x - ⌊y⌋| := hDle_int x ⌊y⌋
       _ ≤ |x - y| + |y - ⌊y⌋| := by
           have h := abs_add_le (x - y) (y - ⌊y⌋)
@@ -573,7 +573,7 @@ private lemma hquarter : ∀ m : ℕ, ¬ 4 ∣ m →
       intro h
       exact hm (Nat.dvd_of_mod_eq_zero h)
     omega
-  have hdecomp : (m : ℝ) * (1 / 4) = ((m % 4 : ℕ) : ℝ) / 4 + ((m / 4 : ℕ) : ℤ) := by
+  have hdecomp : (m : ℝ) * (1 / 4) = ((m % 4 : ℕ) : ℝ) / 4 + ((((m / 4 : ℕ) : ℤ)) : ℝ) := by
     have h : m = 4 * (m / 4) + m % 4 := (Nat.div_add_mod m 4).symm
     conv_lhs => rw [h]
     push_cast
@@ -798,7 +798,7 @@ private lemma contra2 (a ka : ℕ) (d : ℝ) (ha : 0 < a) (hka : a = 4 * ka) (hd
           constructor <;> linarith
         · have hfhigh : 3 / 4 < f := by
             by_contra h
-            exact hfmid ⟨by linarith [lt_of_not_ge hflow], le_of_not_gt h⟩
+            exact hfmid ⟨by linarith [le_of_not_gt hflow], le_of_not_gt h⟩
           have e : f + 1 / 2 = (f - 1 / 2) + ((1 : ℤ) : ℝ) := by
             push_cast
             ring
@@ -830,8 +830,8 @@ private lemma contra (a ka b c : ℕ) (d : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 
         (fun h => heven ⟨h.2, h.1⟩) hfa hc3 hfb1 hfb2
         (fun t hct hbt => hmax' t hbt hct)
     · exact perturb a d ha hdlt b c t0 hb hc hfa hfb1
-        (lt_of_le_of_ne hfb2 (fun h => hb3 h.symm)) hfc1
-        (lt_of_le_of_ne hfc2 (fun h => hc3 h.symm)) hmax'
+        (lt_of_le_of_ne hfb2 (fun h => hb3 h)) hfc1
+        (lt_of_le_of_ne hfc2 (fun h => hc3 h)) hmax'
 
 private lemma distinguished : ∀ (s : ℕ),
     (∀ m : ℕ, m < s → ∀ a b c : ℕ, m = a + b + c → 0 < a → 0 < b → 0 < c →
@@ -1078,8 +1078,9 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
         min (Int.fract ((w : ℝ) * t)) (1 - Int.fract ((w : ℝ) * t)) := by
       intro w
       have hcast : ((w.natAbs : ℕ) : ℝ) = |(w : ℝ)| := by
-        rw [Int.cast_natAbs]
-        exact (Int.cast_abs w).symm
+        rw [← Int.cast_abs]
+        norm_cast
+        exact (Int.natAbs_cast_nat w.natAbs).symm.trans (by simp)
       rw [hcast]
       rcases le_total 0 (w : ℝ) with hw | hw
       · rw [abs_of_nonneg hw]
