@@ -396,7 +396,7 @@ lemma sqrt_diag_prod_le (q q' : Strip) (d : Recipe) :
 end ClosureHwSpanNoBadPairAux
 
 open ClosureHwSpanNoBadPairAux in
-theorem Conjectures.Bsd.ClosureHwSpanNoBadPair : ∀ (S : Set Nat.Primes), Conjectures.Bsd.SeedTests.Window.KernelFacts S → ∃ C : ℝ, 0 < C ∧ ∀ (θ : Nat.Primes → ℝ), ∃ R : Conjectures.Bsd.SeedTests.Window.Tracks S θ, (∀ (p : Nat.Primes) (hp : p ∈ S), (R.rail p hp).μ = MeasureTheory.volume.prod (Conjectures.Bsd.SeedTests.Window.gauss.prod Conjectures.Bsd.SeedTests.Window.gauss)) ∧ ∀ {I E : Type} [Fintype I] [Fintype E] [DecidableEq I] (L : OAI.NumberTheory.RankCircuits.Assembly.Layout I E), L.Legal S → ∀ (χ : Conjectures.Bsd.SeedTests.Window.Color), 0 < Conjectures.Bsd.SeedTests.Window.logp L.ret.p ∧ 0 < L.ret.gap ∧ (∀ j k : I × Bool, ((L.slot k).x - (L.slot j).x) < (Conjectures.Bsd.SeedTests.Window.logp L.ret.p + L.ret.gap)) ∧ (∀ j k : I × Bool, (max (L.slot j).ℓ (L.slot k).ℓ) < (2 * Real.exp (-Real.exp ((Conjectures.Bsd.SeedTests.Window.logp L.ret.p + L.ret.gap) / 2))) → Real.exp (((L.slot k).x - (L.slot j).x) / 2) ≤ Real.sqrt ((L.slot j).taxLog L.d * (L.slot k).taxLog L.d)) ∧ L.reward R χ ≤ 2 * C * Real.exp ((Conjectures.Bsd.SeedTests.Window.logp L.ret.p + L.ret.gap) / 2) * L.cover + 2 * C * (∑ j, Real.sqrt ((L.slot j).diag L.d)) ^ 2 ∧ (∑ j, Real.sqrt ((L.slot j).diag L.d)) ^ 2 ≤ ((Finset.univ : Finset (I × Bool)).card : ℝ) * (∑ j, (L.slot j).diag L.d) := by
+theorem Conjectures.Bsd.ClosureHwSpanNoBadPair : ∀ (S : Set Nat.Primes), Conjectures.Bsd.SeedTests.Window.KernelFacts S → ∃ C : ℝ, 0 < C ∧ ∀ (θ : Nat.Primes → ℝ), ∃ R : Conjectures.Bsd.SeedTests.Window.Tracks S θ, (∀ (p : Nat.Primes) (hp : p ∈ S), (R.rail p hp).μ = MeasureTheory.volume.prod (Conjectures.Bsd.SeedTests.Window.gauss.prod Conjectures.Bsd.SeedTests.Window.gauss)) ∧ ∀ {I E : Type} [Fintype I] [Fintype E] [DecidableEq I] (L : OAI.NumberTheory.RankCircuits.Assembly.Layout I E), L.Legal S → ∀ (χ : Conjectures.Bsd.SeedTests.Window.Color), 0 < Conjectures.Bsd.SeedTests.Window.logp L.ret.p ∧ 0 < L.ret.gap ∧ (∀ j k : I × Bool, ((L.slot k).x - (L.slot j).x) < (Conjectures.Bsd.SeedTests.Window.logp L.ret.p + L.ret.gap)) ∧ (∀ j k : I × Bool, (max (L.slot j).ℓ (L.slot k).ℓ) < (2 * Real.exp (-Real.exp ((Conjectures.Bsd.SeedTests.Window.logp L.ret.p + L.ret.gap) / 2))) → Real.exp (((L.slot k).x - (L.slot j).x) / 2) ≤ Real.sqrt ((L.slot j).taxLog L.d * (L.slot k).taxLog L.d)) ∧ L.reward R χ ≤ 2 * C * Real.exp (Real.exp ((Conjectures.Bsd.SeedTests.Window.logp L.ret.p + L.ret.gap) / 2)) * L.cover + 2 * C * (∑ j, Real.sqrt ((L.slot j).diag L.d)) ^ 2 ∧ (∑ j, Real.sqrt ((L.slot j).diag L.d)) ^ 2 ≤ ((Finset.univ : Finset (I × Bool)).card : ℝ) * (∑ j, (L.slot j).diag L.d) := by
   intro S hKF
   obtain ⟨C, hC, hpatch⟩ := hKF.patch_mass
   refine ⟨C, hC, fun θ => ?_⟩
@@ -420,7 +420,7 @@ theorem Conjectures.Bsd.ClosureHwSpanNoBadPair : ∀ (S : Set Nat.Primes), Conje
     rw [sq, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun j _ =>
       Finset.sum_congr rfl fun k _ => ?_
-    exact (Real.sqrt_mul (diag_nonneg (L.slot j) L.d) _).symm
+    exact Real.sqrt_mul (diag_nonneg (L.slot j) L.d) _
 
   have hpair : ∀ j k : I × Bool,
       (∑ a ∈ Finset.univ.filter
@@ -733,7 +733,6 @@ theorem Conjectures.Bsd.ClosureHwSpanNoBadPair : ∀ (S : Set Nat.Primes), Conje
           2 * C * (∑ j, Real.sqrt ((L.slot j).diag L.d)) ^ 2 := by
           rw [hcover_eq, ← hdiag_sum]
           simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
-          ring
 
   have hcauchy : (∑ j, Real.sqrt ((L.slot j).diag L.d)) ^ 2 ≤
       ((Finset.univ : Finset (I × Bool)).card : ℝ) *

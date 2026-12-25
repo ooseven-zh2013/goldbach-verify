@@ -504,7 +504,11 @@ theorem Conjectures.Bsd.ClosureHwGearDebitChargeAbsorption :
     have hsq : G.g ^ 2 ≤ Dd ^ 2 :=
       pow_le_pow_left₀ G.hg.le hDd 2
     have hdiv : G.g ^ 2 / (1000000 * ε) ≤ Dd ^ 2 / (1000000 * ε) := by
-      exact (div_le_div_right hden).mpr hsq
+      calc G.g ^ 2 / (1000000 * ε)
+          = G.g ^ 2 * (1000000 * ε)⁻¹ := div_eq_mul_inv _ _
+        _ ≤ Dd ^ 2 * (1000000 * ε)⁻¹ :=
+            mul_le_mul_of_nonneg_right hsq (inv_nonneg.mpr hden.le)
+        _ = Dd ^ 2 / (1000000 * ε) := (div_eq_mul_inv _ _).symm
     linarith only [hdebit_eps, hdiv]
   refine ⟨hconst_le _ hg_exp, fun hm => ⟨hconst_le _ (hg_r hm),
     hg_r hm, fun hr250 => hg_charge hm hr250⟩,

@@ -420,7 +420,7 @@ theorem Conjectures.Bsd.ClosureHwBadPairDecomposition : ∀ (S : Set Nat.Primes)
     rw [sq, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun j _ =>
       Finset.sum_congr rfl fun k _ => ?_
-    exact (Real.sqrt_mul (diag_nonneg (L.slot j) L.d) _).symm
+    exact Real.sqrt_mul (diag_nonneg (L.slot j) L.d) _
 
   have hpair : ∀ j k : I × Bool,
       (∑ a ∈ Finset.univ.filter
@@ -634,7 +634,7 @@ theorem Conjectures.Bsd.ClosureHwBadPairDecomposition : ∀ (S : Set Nat.Primes)
             Real.exp (((L.slot k).x - (L.slot j).x) / 2) *
             (1 - Real.exp (-(L.slot j).ℓ)) * (L.slot k).ℓ) :=
         mul_nonneg
-          (div_nonneg (mul_nonneg (by norm_num) hC.le) Hδ.le)
+          (div_nonneg (mul_nonneg (by norm_num) hC.le) hδ.le)
           (cross_nonneg (L.slot j) (L.slot k))
       have hdiag_nonneg : (0 : ℝ) ≤ 2 * C *
           Real.sqrt ((L.slot j).diag L.d * (L.slot k).diag L.d) :=
@@ -646,7 +646,7 @@ theorem Conjectures.Bsd.ClosureHwBadPairDecomposition : ∀ (S : Set Nat.Primes)
         linarith only [hcross_nonneg, hdiag_nonneg]
       · rw [if_neg hbad]
         by_cases hmax : δ ≤ max (L.slot j).ℓ (L.slot k).ℓ
-        · have h1 := (hpair j k).2.2 δ Hδ hmax
+        · have h1 := (hpair j k).2.2 δ hδ hmax
           linarith only [h1, hdiag_nonneg]
         · push_neg at hmax
           have hthr : Real.exp (((L.slot k).x - (L.slot j).x) / 2) ≤
