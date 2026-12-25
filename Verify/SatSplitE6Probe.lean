@@ -270,7 +270,7 @@ theorem E6ProbeMain : (((∀ {C : Conjectures.Bsd.SeedC03.Sheet} [C.Length] [C.R
   intro C _ _ _ X Y Z α β _ _
   refine ⟨E6Aux.stable_bot, E6Aux.stable_full, E6Aux.stable_cut,
     fun h h' => E6Aux.stable_inf h h', fun h h' => E6Aux.stable_sup h h',
-    fun h s {x} hx => E6Aux.stable_apply_mem h s hx,
+    fun h s x hx => E6Aux.stable_apply_mem h s hx,
     fun hk h => E6Aux.stable_map_label hk h,
     fun h hU => E6Aux.map_stable h hU,
     fun h hU => E6Aux.comap_stable h hU,
