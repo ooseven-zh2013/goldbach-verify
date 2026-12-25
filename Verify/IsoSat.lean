@@ -1,4 +1,5 @@
 import Mathlib
+set_option maxErrors 10000
 import Conjectures.Bsd.ClosureExportRadcomIsosat
 
 open Conjectures.Bsd.RadcomIsoSat
