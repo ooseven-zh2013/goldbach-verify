@@ -154,14 +154,29 @@ theorem C14_skylipcont :
         (fun k : ι → ℝ => ∑ i, |k i - k0 i| * S.vol (E'.erase i)
           (verase (fun j => k0 j + 1) i))
         (nhds k0) (nhds 0) := by
-      have hcontsum : Continuous (fun k : ι → ℝ =>
-          ∑ i, |k i - k0 i| * S.vol (E'.erase i)
-            (verase (fun j => k0 j + 1) i)) := by
-        exact Continuous.finset_sum _ (fun i _ =>
-          ((continuous_apply i).sub continuous_const).abs.mul
-            continuous_const)
-      have hlim0 := hcontsum.tendsto k0
-      simpa using hlim0
+      have hsumlim : ∀ t : Finset ι, Filter.Tendsto
+          (fun k : ι → ℝ => ∑ i ∈ t, |k i - k0 i| * S.vol (E'.erase i)
+            (verase (fun j => k0 j + 1) i)) (nhds k0) (nhds 0) := by
+        intro t
+        induction t using Finset.induction with
+        | empty => simpa using tendsto_const_nhds (x := (0 : ℝ))
+        | insert a t hat ih =>
+          have hfun : (fun k : ι → ℝ => ∑ i ∈ insert a t,
+                |k i - k0 i| * S.vol (E'.erase i)
+                  (verase (fun j => k0 j + 1) i)) =
+              fun k : ι → ℝ => |k a - k0 a| * S.vol (E'.erase a)
+                  (verase (fun j => k0 j + 1) a) +
+                ∑ i ∈ t, |k i - k0 i| * S.vol (E'.erase i)
+                  (verase (fun j => k0 j + 1) i) :=
+            funext fun k => Finset.sum_insert hat
+          rw [hfun]
+          have h1 : Filter.Tendsto (fun k : ι → ℝ => |k a - k0 a|)
+              (nhds k0) (nhds 0) := by
+            have hca : ContinuousAt (fun k : ι → ℝ => |k a - k0 a|) k0 :=
+              ((continuous_apply a).sub continuous_const).abs.continuousAt
+            simpa [ContinuousAt] using hca
+          simpa using (h1.mul_const _).add ih
+      exact hsumlim Finset.univ
     have hev : ∀ᶠ k in nhds k0, ∀ i, k i ≤ k0 i + 1 := by
       rw [Filter.eventually_all]
       intro i
