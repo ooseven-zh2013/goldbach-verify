@@ -902,7 +902,7 @@ theorem Conjectures.LonelyRunner.FourRunnerRationalCase : (∀ v : Fin 4 → ℚ
     push_cast
     calc ((v j).den : ℚ) * e * v j = e * (((v j).den : ℚ) * v j) := by ring
     _ = e * ((v j).num : ℚ) := by rw [hnum]
-    _ = ((e : ℤ) * (v j).num : ℤ) := by norm_cast
+    _ = (((e : ℤ) * (v j).num : ℤ) : ℚ) := by norm_cast
   choose w hw using hex
   have hw_inj : Function.Injective w := by
     intro a b hab
