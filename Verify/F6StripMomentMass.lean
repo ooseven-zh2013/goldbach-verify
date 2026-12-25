@@ -11,7 +11,7 @@ quantity is bounded by `Layout.cover`. -/
 
 noncomputable section
 
-open MeasureTheory Real intervalIntegral
+open MeasureTheory Real
 open Conjectures.Bsd.SeedTests.Window
 open OAI.NumberTheory.RankCircuits.Assembly
 open Conjectures.Bsd.UpperAirBudgetV1.LedgerAir
@@ -40,8 +40,8 @@ lemma band_integral_exp_neg (q : Strip) (c : ℝ) :
     (∫ t in q.band, c * exp (-t)) =
       c * (exp (-q.x) - exp (-(q.x + q.ℓ))) := by
   unfold Strip.band
-  rw [integral_Ioc_eq_integral_Ioo, ← integral_of_le (by linarith [q.pos]),
-    integral_const_mul, integral_exp_neg]
+  rw [← intervalIntegral.integral_of_le (by linarith [q.pos]),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_exp_neg]
 
 lemma mass_formula (q : Strip) : q.mass = q.m * (1 - exp (-q.ℓ)) := by
   have hfun : (∫ t in q.band, q.f t) =
@@ -70,21 +70,20 @@ lemma moment_half (q : Strip) :
       ∫ _t in q.band, q.m * q.b * exp (q.x / 2) := by
     apply setIntegral_congr_fun measurableSet_Ioc
     intro t _
-    unfold Strip.f Strip.bankAt
-    rw [show q.m * exp (q.x - t) * (q.b * exp ((t - q.x) / 2)) *
-        exp (1 / 2 * t) =
-        (q.m * q.b) * (exp (q.x - t) * exp ((t - q.x) / 2) *
-          exp (1 / 2 * t)) by ring,
-      ← exp_add, ← exp_add]
-    congr 1
-    · ring
-    · congr 1
+    have hexp : q.f t * q.bankAt t * exp ((1 / 2) * t) =
+        (q.m * q.b) * exp ((q.x - t) + (t - q.x) / 2 + (1 / 2) * t) := by
+      unfold Strip.f Strip.bankAt
+      rw [exp_add, exp_add]
       ring
+    rw [hexp, show (q.x - t) + (t - q.x) / 2 + (1 / 2) * t = q.x / 2 by ring]
+    ring
   unfold Strip.moment
   rw [hfun, integral_const]
-  unfold Strip.band
-  rw [Measure.restrict_apply_univ, Real.volume_Ioc]
-  simp [ENNReal.toReal_ofReal q.pos.le, smul_eq_mul]
+  have hvol : ((volume.restrict q.band) Set.univ).toReal = q.ℓ := by
+    unfold Strip.band
+    rw [Measure.restrict_apply_univ, Real.volume_Ioc]
+    simp only [add_sub_cancel_left, ENNReal.toReal_ofReal q.pos.le]
+  rw [hvol, smul_eq_mul]
   ring
 
 lemma moment_neg_half (q : Strip) :
@@ -93,13 +92,13 @@ lemma moment_neg_half (q : Strip) :
       ∫ t in q.band, (q.m * q.b * exp (q.x / 2)) * exp (-t) := by
     apply setIntegral_congr_fun measurableSet_Ioc
     intro t _
-    unfold Strip.f Strip.bankAt
-    rw [show q.m * exp (q.x - t) * (q.b * exp ((t - q.x) / 2)) *
-        exp (-1 / 2 * t) =
-        (q.m * q.b) * (exp (q.x - t) * exp ((t - q.x) / 2) *
-          exp (-1 / 2 * t)) by ring,
-      ← exp_add, ← exp_add,
-      show q.x - t + (t - q.x) / 2 + -1 / 2 * t = q.x / 2 + (-t) by ring,
+    have hexp : q.f t * q.bankAt t * exp ((-1 / 2) * t) =
+        (q.m * q.b) * exp ((q.x - t) + (t - q.x) / 2 + (-1 / 2) * t) := by
+      unfold Strip.f Strip.bankAt
+      rw [exp_add, exp_add]
+      ring
+    rw [hexp,
+      show (q.x - t) + (t - q.x) / 2 + (-1 / 2) * t = q.x / 2 + (-t) by ring,
       exp_add]
     ring
   unfold Strip.moment
@@ -124,7 +123,7 @@ lemma moment_product (q : Strip) :
       (q.m * q.b) ^ 2 * q.ℓ * (1 - exp (-q.ℓ)) := by
   rw [moment_neg_half, moment_half]
   have h : exp (-q.x / 2) * exp (q.x / 2) = 1 := by
-    rw [← exp_add]; simp
+    rw [← exp_add, show -q.x / 2 + q.x / 2 = 0 by ring, exp_zero]
   calc q.m * q.b * exp (-q.x / 2) * (1 - exp (-q.ℓ)) *
         (q.m * q.b * exp (q.x / 2) * q.ℓ)
       = (q.m * q.b) ^ 2 * q.ℓ * (1 - exp (-q.ℓ)) *
