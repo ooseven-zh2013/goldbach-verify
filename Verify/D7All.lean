@@ -25,32 +25,32 @@ theorem Conjectures.Collatz.SyracuseSevenClassSplit : (∀ n : ℕ, Odd n → (n
       ⟨27 * q + 20, by ring⟩, by omega⟩
 
 
-theorem Conjectures.Collatz.SyracuseFiveStepSplit : (∀ n : ℕ, Odd n → (n % 64 = 63 → Odd ((3 * n + 1) / 2) ∧ Odd ((3 * ((3 * n + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ n < (3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ (n % 64 = 31 → Odd ((3 * n + 1) / 2) ∧ Odd ((3 * ((3 * n + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ 4 ∣ 3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1 ∧ ¬ 8 ∣ 3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1)) := by
+theorem Conjectures.Collatz.SyracuseFiveStepSplit : (∀ n : ℕ, Odd n → (n % 128 = 127 → Odd ((3 * n + 1) / 2) ∧ Odd ((3 * ((3 * n + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ n < (3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ (n % 128 = 31 → Odd ((3 * n + 1) / 2) ∧ Odd ((3 * ((3 * n + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) ∧ Odd ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) ∧ 4 ∣ 3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1 ∧ ¬ 8 ∣ 3 * ((3 * ((3 * ((3 * ((3 * n + 1) / 2) + 1) / 2) + 1) / 2) + 1) / 2) + 1)) := by
   intro n _hn
   constructor
   · intro h
-    obtain ⟨q, hq⟩ : ∃ q, n = 64 * q + 63 := ⟨n / 64, by omega⟩
+    obtain ⟨q, hq⟩ : ∃ q, n = 128 * q + 127 := ⟨n / 128, by omega⟩
     subst hq
-    have hA : (3 * (64 * q + 63) + 1) / 2 = 96 * q + 95 := by omega
-    have hB : (3 * (96 * q + 95) + 1) / 2 = 144 * q + 143 := by omega
-    have hC : (3 * (144 * q + 143) + 1) / 2 = 216 * q + 215 := by omega
-    have hD : (3 * (216 * q + 215) + 1) / 2 = 324 * q + 323 := by omega
-    have hE : (3 * (324 * q + 323) + 1) / 2 = 486 * q + 485 := by omega
+    have hA : (3 * (128 * q + 127) + 1) / 2 = 192 * q + 191 := by omega
+    have hB : (3 * (192 * q + 191) + 1) / 2 = 288 * q + 287 := by omega
+    have hC : (3 * (288 * q + 287) + 1) / 2 = 432 * q + 431 := by omega
+    have hD : (3 * (432 * q + 431) + 1) / 2 = 648 * q + 647 := by omega
+    have hE : (3 * (648 * q + 647) + 1) / 2 = 972 * q + 971 := by omega
     rw [hA, hB, hC, hD, hE]
-    exact ⟨⟨48 * q + 47, by ring⟩, ⟨72 * q + 71, by ring⟩,
-      ⟨108 * q + 107, by ring⟩, ⟨162 * q + 161, by ring⟩,
-      ⟨243 * q + 242, by ring⟩, by omega⟩
+    exact ⟨⟨96 * q + 95, by ring⟩, ⟨144 * q + 143, by ring⟩,
+      ⟨216 * q + 215, by ring⟩, ⟨324 * q + 323, by ring⟩,
+      ⟨486 * q + 485, by ring⟩, by omega⟩
   · intro h
-    obtain ⟨q, hq⟩ : ∃ q, n = 64 * q + 31 := ⟨n / 64, by omega⟩
+    obtain ⟨q, hq⟩ : ∃ q, n = 128 * q + 31 := ⟨n / 128, by omega⟩
     subst hq
-    have hA : (3 * (64 * q + 31) + 1) / 2 = 96 * q + 47 := by omega
-    have hB : (3 * (96 * q + 47) + 1) / 2 = 144 * q + 71 := by omega
-    have hC : (3 * (144 * q + 71) + 1) / 2 = 216 * q + 107 := by omega
-    have hD : (3 * (216 * q + 107) + 1) / 2 = 324 * q + 161 := by omega
+    have hA : (3 * (128 * q + 31) + 1) / 2 = 192 * q + 47 := by omega
+    have hB : (3 * (192 * q + 47) + 1) / 2 = 288 * q + 71 := by omega
+    have hC : (3 * (288 * q + 71) + 1) / 2 = 432 * q + 107 := by omega
+    have hD : (3 * (432 * q + 107) + 1) / 2 = 648 * q + 161 := by omega
     rw [hA, hB, hC, hD]
-    refine ⟨⟨48 * q + 23, by ring⟩, ⟨72 * q + 35, by ring⟩,
-      ⟨108 * q + 53, by ring⟩, ⟨162 * q + 80, by ring⟩,
-      ⟨243 * q + 121, by ring⟩, ?_⟩
+    refine ⟨⟨96 * q + 23, by ring⟩, ⟨144 * q + 35, by ring⟩,
+      ⟨216 * q + 53, by ring⟩, ⟨324 * q + 80, by ring⟩,
+      ⟨486 * q + 121, by ring⟩, ?_⟩
     intro hdvd
     obtain ⟨s, hs⟩ := hdvd
     omega
@@ -96,7 +96,7 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeLargePrimeImpossible : (�
       m * (∑ i ∈ Finset.range (e + 1), x ^ i) ≤ (m + 1) * x ^ e := by
     intro x e m hm
     induction e with
-    | zero => simp; omega
+    | zero => simp
     | succ e ih =>
       rw [Finset.sum_range_succ]
       have h1 : (m + 1) * x ^ e ≤ x ^ (e + 1) := by
