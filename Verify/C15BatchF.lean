@@ -2,9 +2,6 @@ import Mathlib
 import Conjectures.Bsd.ClosureLowerWaveFV1
 
 open Conjectures.Bsd.LowerWaveFV1
-#check @div_le_div_iff_of_pos_of_pos
-#check @div_le_iff₀
-#check @le_div_iff₀
 
 theorem C15_skyblock :
     (∀ {G : Conjectures.Bsd.SeedC07.QGroup} {a : ℕ} (S : Conjectures.Bsd.LowerWaveFV1.Sky G a) [S.Laws], ∀ {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ] {E' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges ι G} {F' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges κ G} {G' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges μ G}, E'.Lsc → F'.Lsc → G'.Lsc → (∀ (k : ι → ℝ) (l : κ → ℝ) (m : μ → ℝ), S.vol ((E'.block F').block G') (Sum.elim (Sum.elim k l) m) = S.vol E' k * S.vol F' l * S.vol G' m) ∧ (∀ (k : ι → ℝ) (l : κ → ℝ), S.vol (E'.block Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge) (Sum.elim k l) = S.vol E' k * ∏ i, max (l i) 0) ∧ (∀ (l : κ → ℝ) (k : ι → ℝ), S.vol (Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge.block E') (Sum.elim l k) = (∏ i, max (l i) 0) * S.vol E' k) ∧ (∀ (k : ι → ℝ) (l : κ → ℝ), (∃ i : κ, l i ≤ 0) → S.vol (E'.block Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge) (Sum.elim k l) = 0)) := by
@@ -55,16 +52,22 @@ theorem C15_skyconvex :
         w * S.vol E' (k + atOne i x) +
           (1 - w) * S.vol E' (k + atOne i y) := by
     intro x y w hw hw1
-    have h := hc.2 (Set.mem_univ x) (Set.mem_univ y) (a := w) (b := 1 - w) hw
-      (by linarith) (by ring)
-    simpa [smul_eq_mul] using h
+    have h : S.vol E' (k + atOne i (w * x + (1 - w) * y)) ≤
+        w * S.vol E' (k + atOne i x) +
+          (1 - w) * S.vol E' (k + atOne i y) := by
+      have h := hc.2 (Set.mem_univ x) (Set.mem_univ y) hw
+        (show (0 : ℝ) ≤ 1 - w by linarith)
+        (show w + (1 - w) = 1 by ring)
+      simpa [smul_eq_mul] using h
+    exact h
   refine ⟨htwo, fun x y z wx wy wz hwx hwy hwz hwsum => ?_,
     fun s t u hst htu => ?_⟩
   · by_cases hwx1 : wx = 1
     · have hwy0 : wy = 0 := by linarith
       have hwz0 : wz = 0 := by linarith
       rw [hwx1, hwy0, hwz0]
-      simp only [one_mul, zero_mul, add_zero, le_refl]
+      simp only [one_mul, zero_mul, add_zero]
+      exact le_rfl
     · have hlt : wx < 1 := by linarith
       have hpos : (0 : ℝ) < 1 - wx := by linarith
       have harg : wx * x + wy * y + wz * z =
@@ -120,7 +123,7 @@ theorem C15_skyconvex :
       field_simp
       ring
     rw [heq] at h
-    rw [div_le_div_iff_of_pos_of_pos hpos1 hpos2]
+    rw [div_le_iff₀ hpos1, div_mul_eq_mul_div, le_div_iff₀ hpos2]
     have hmul := mul_le_mul_of_nonneg_left h (le_of_lt hpos3)
     have e1 : (u - s) * (((u - t) / (u - s)) *
         S.vol E' (k + atOne i s)) =
