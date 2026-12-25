@@ -1320,6 +1320,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctInvolutionCentralizerIndexOdd : 
 
 theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeCentralizerIndexEven : (∀ (G : Type) [Group G] [Fintype G], (∀ c d : ConjClasses G, Nat.card c.carrier = Nat.card d.carrier → c = d) → (∃ z : G, z ≠ 1) → ∃ (p : ℕ) (z : G), p.Prime ∧ Odd p ∧ orderOf z = p ∧ Even (Subgroup.centralizer ({z} : Set G)).index ∧ p ∣ Nat.card ↥(Subgroup.centralizer ({z} : Set G))) := by
   intro G _ _ hdist ⟨z0, hz0⟩
+  classical
   have hcent : ∀ z : G, Nat.card (ConjClasses.mk z).carrier =
       (Subgroup.centralizer ({z} : Set G)).index := by
     intro z
@@ -1562,7 +1563,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeCentralizerIndexEven : (
       intro h
       have hsq : z ^ 2 = 1 := by
         calc z ^ 2 = z * z := pow_two z
-          _ = z * z⁻¹ := by rw [h]
+          _ = z * z⁻¹ := congrArg (fun y => z * y) h
           _ = 1 := mul_inv_cancel z
       have hdvd : orderOf z ∣ 2 := orderOf_dvd_of_pow_eq_one hsq
       rw [hzord] at hdvd
@@ -1614,7 +1615,7 @@ theorem Conjectures.PaperProblems.MarkelDistinctOddPrimeCentralizerIndexEven : (
         obtain ⟨c, hc⟩ := isConj_iff.mp hconj
         apply hz
         calc z = c * x * c⁻¹ := hc.symm
-          _ = c * x⁻¹ * c⁻¹ := by rw [hxx]
+          _ = c * x⁻¹ * c⁻¹ := congrArg (fun y => c * y * c⁻¹) hxx
           _ = (c * x * c⁻¹)⁻¹ := by group
           _ = z⁻¹ := by rw [hc]
       have hsum : (∑ _x ∈ (ConjClasses.mk z).carrier.toFinset, (1 : ZMod 2)) = 0 := by
