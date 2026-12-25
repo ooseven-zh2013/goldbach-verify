@@ -67,14 +67,14 @@ theorem C13_skylip :
     have h1 : Filter.Tendsto (fun t : ℝ => |t - s|) (nhds s) (nhds 0) := by
       have hca : ContinuousAt (fun t : ℝ => |t - s|) s :=
         (continuousAt_id.sub continuousAt_const).abs
-      simpa using hca
+      simpa [ContinuousAt] using hca
     simpa using h1.const_mul (S.vol (E'.erase i) (verase k i))
   have h0 := squeeze_zero_norm hbound hlim
   have hadd' := h0.add_const (S.vol E' (k + atOne i s))
   simpa [ContinuousAt] using hadd'
 
 theorem C13_skyhom :
-    (∀ {G : Conjectures.Bsd.SeedC07.QGroup} {a : ℕ} (S : Conjectures.Bsd.LowerWaveFV1.Sky G a) [S.Laws], (∀ {ι : Type} [Fintype ι] (k : ι → ℝ) {c : ℝ}, 0 ≤ c → S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (fun i => c * k i) = c ^ (Fintype.card ι) * S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k) ∧ (∀ {ι : Type} [Fintype ι] (c : ℝ), S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (fun _ => c) = (max c 0) ^ (Fintype.card ι)) ∧ (∀ {ι : Type} [Fintype ι] [Nonempty ι], S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (0 : ι → ℝ) = 0) ∧ (∀ {ι : Type} [Fintype ι] (k k' : ι → ℝ), (∀ i, k i ≤ k' i) → S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k ≤ S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k')) := by
+    (∀ {G : Conjectures.Bsd.SeedC07.QGroup} {a : ℕ} (S : Conjectures.Bsd.LowerWaveFV1.Sky G a) [S.Laws], (∀ {ι : Type} [Fintype ι] (k : ι → ℝ) {c : ℝ}, 0 ≤ c → S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (fun i => c * k i) = c ^ (Fintype.card ι) * S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k) ∧ (∀ {ι : Type} [Fintype ι] (c : ℝ), S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (fun _ : ι => c) = (max c 0) ^ (Fintype.card ι)) ∧ (∀ {ι : Type} [Fintype ι] [Nonempty ι], S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge (0 : ι → ℝ) = 0) ∧ (∀ {ι : Type} [Fintype ι] (k k' : ι → ℝ), (∀ i, k i ≤ k' i) → S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k ≤ S.vol Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge k')) := by
   intro G a S _
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro ι _ k c hc
@@ -89,7 +89,7 @@ theorem C13_skyhom :
     rw [Finset.prod_congr rfl (fun i _ => hmax i), Finset.prod_mul_distrib,
       Finset.prod_const, Finset.card_univ]
   · intro ι _ c
-    rw [Sky.Basic.zero (S := S) (fun _ => c)]
+    rw [Sky.Basic.zero (S := S) (fun _ : ι => c)]
     simp [Finset.prod_const, Finset.card_univ]
   · intro ι _ _
     rw [Sky.Basic.zero (S := S) (0 : ι → ℝ)]

@@ -300,9 +300,11 @@ theorem C13_musdiff :
         ⟨l, Finset.mem_inter.mpr ⟨hls, hll ▸ hlt⟩, j, hj⟩
   refine ⟨hsdiff s t, ?_, hcard (s \ t), ?_⟩
   · rw [hunion, hsdiff, hsdiff]
-  · have heq : Conjectures.Bsd.MegaC14C15.Mix.muSupp s         (Conjectures.Bsd.MegaC14C15.Mix.muSupp s ∩
+  · have heq : Conjectures.Bsd.MegaC14C15.Mix.muSupp s \
+        (Conjectures.Bsd.MegaC14C15.Mix.muSupp s ∩
           Conjectures.Bsd.MegaC14C15.Mix.muSupp t) =
-        Conjectures.Bsd.MegaC14C15.Mix.muSupp s           Conjectures.Bsd.MegaC14C15.Mix.muSupp t := by
+        Conjectures.Bsd.MegaC14C15.Mix.muSupp s \
+          Conjectures.Bsd.MegaC14C15.Mix.muSupp t := by
       ext x
       constructor
       · intro hx
@@ -315,10 +317,10 @@ theorem C13_musdiff :
         refine Finset.mem_sdiff.mpr ⟨hxs, ?_⟩
         intro hxi
         exact hxt (Finset.mem_inter.mp hxi).2
-    have hc := Finset.card_sdiff_add_card _ _
-      (Finset.inter_subset_left :
-        Conjectures.Bsd.MegaC14C15.Mix.muSupp s ∩
-          Conjectures.Bsd.MegaC14C15.Mix.muSupp t ⊆
-          Conjectures.Bsd.MegaC14C15.Mix.muSupp s)
-    rw [heq, ← hinter, hcard, hcard] at hc
+    have hc := Finset.card_sdiff_add_card
+      (Conjectures.Bsd.MegaC14C15.Mix.muSupp s)
+      (Conjectures.Bsd.MegaC14C15.Mix.muSupp s ∩
+        Conjectures.Bsd.MegaC14C15.Mix.muSupp t)
+    rw [Finset.union_eq_left.mpr Finset.inter_subset_left, heq,
+      ← hinter, hcard, hcard] at hc
     omega

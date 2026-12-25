@@ -49,7 +49,8 @@ theorem C13_active :
     | succ Nn ih =>
       rw [show m + (Nn + 1) = m + Nn + 1 from by omega,
         Finset.sum_range_succ]
-      have hc := Finset.card_sdiff_add_card _ _ (h.mono (m + Nn))
+      have hc := Finset.card_sdiff_add_card (s (m + Nn + 1)) (s (m + Nn))
+      rw [Finset.union_eq_left.mpr (h.mono (m + Nn))] at hc
       omega
   constructor
   · have hle : ((Finset.range Nn).filter
