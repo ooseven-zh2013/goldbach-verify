@@ -4,18 +4,8 @@ import Conjectures.Bsd.ClosureLowerSweetSpotV1
 set_option maxErrors 300
 noncomputable section
 open Conjectures.Bsd
-open SeedC03 SeedC03.Sheet SeedC04
+open SeedC03 SeedC03.Sheet SeedC04 SeedC03.HeckeWeil.AR
 
-#check @WallDom.axes_closed
-#check @WallDom.rat_closed
-#check @WallDom.Valid.add
-#check @WallDom.Ray.sq
-#check @SeedC03.HMat.On.add
-#check @SeedC03.HMat.EntriesIn.add
-#check @SeedC03.QRow.EntriesIn.sq
-#check @Sheet.eq_of_len_eq
-#check @Sheet.Arr.len_add_ker
-#check @Sheet.Length.loc_obj
 
 namespace A4Regular
 
@@ -24,7 +14,7 @@ variable {C : Sheet} [C.Length] {J : Type} {W : WallRep C J} {s : Finset ℕ} {c
 /-- detP profile hypothesis, exactly the opened lemma
     L-bsd-closure-vmark-detp-ray-profile. -/
 def DetPProfile (s : Finset ℕ) : Prop :=
-  ∀ {A : HMat ℕ} {v : QRow ℕ}, (WallDom.rat s).Ray v →
+  ∀ {A : SeedC03.HMat ℕ} {v : SeedC03.QRow ℕ}, (WallDom.rat s).Ray v →
     ∃ a K : ℝ, 0 ≤ K ∧ ∀ t : ℝ, ((A + t • v.sq).restr s).detP = K * max (a + t) 0
 
 /-- GrowsAt from detP profile + IsRat rk formula (len/rk form).
@@ -32,7 +22,7 @@ def DetPProfile (s : Finset ℕ) : Prop :=
     natural scalar, as in source Profile.nonneg. -/
 theorem growsAt_of_profile (hprof : DetPProfile s) (h : W.IsRat s c)
     (hclosed : (WallDom.rat s).Closed)
-    {A : HMat ℕ} {v : QRow ℕ} (hA : (WallDom.rat s).Valid A)
+    {A : SeedC03.HMat ℕ} {v : SeedC03.QRow ℕ} (hA : (WallDom.rat s).Valid A)
     (hv : (WallDom.rat s).Ray v) :
     W.GrowsAt (WallDom.rat s) (Length.loc C) A v := by
   obtain ⟨a, K, hK, hK'⟩ := hprof hv
