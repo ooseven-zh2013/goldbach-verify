@@ -50,19 +50,25 @@ theorem A16ClosureVmarkTransferShiftLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
     · intro A p hA hp
+      simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift]
       simpa only [add_assoc] using h.wall.laws.on (addvalid hA) (stepmono hp)
     · intro A p hA hp ht
+      simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift]
       exact h.wall.laws.zero (addvalid hA) (stepmono hp) ht
     · intro A p q' hA hp hq hsame
+      simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift]
       simpa only [add_assoc] using
         h.wall.laws.add (addvalid hA) (stepmono hp) (stepmono hq) hsame
     · intro A p q' hA hp hq
+      simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift]
       simpa only [add_assoc] using
         h.wall.laws.comm (addvalid hA) (stepmono hp) (stepmono hq)
     · intro A p q' hA hp hq halt hfull
+      simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift]
       simpa only [add_assoc] using
         h.wall.cover (addvalid hA) (stepmono hp) (stepmono hq) halt hfull
     · intro A hA
+      simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift]
       show (q.X (B + A)).rk = (B.restr (t \ s)).detP * (A.restr s).detP
       rw [h.wall.rk (addvalid hA), hdet hA, one_mul]
   · intro A v hA hv Bx w g b
@@ -71,14 +77,19 @@ theorem A16ClosureVmarkTransferShiftLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh
     rw [← hspan hA hpdA hv]
     exact h.packet (addvalid hA) (hpd hA hpdA) (rowmono hv)
   · intro A v p hA hp hv Bx w g b
+    simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift]
     simpa only [add_assoc] using
       h.map_wall (addvalid hA) (stepmono hp) (rowmono hv) Bx w g b
   · intro A v τ hA hpdA hv hτ hτ0 hle Bx w g
     rw [← hspan hA hpdA hv] at hle ⊢
+    simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift,
+      Conjectures.Bsd.SeedC04.WallRep.into]
     simpa only [add_sub_assoc] using
       h.inf (addvalid hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle Bx w g
   · intro A v τ hA hpdA hv hτ hτ0 hle p d hp hd Bx w g
     rw [← hspan hA hpdA hv] at hle ⊢
+    simp only [Conjectures.Bsd.RadcomC06Faithful.PacketRF.shift, Conjectures.Bsd.SeedC04.WallRep.shift,
+      Conjectures.Bsd.SeedC04.WallRep.into]
     simpa only [add_sub_assoc] using
       h.inf_spec (addvalid hA) (hpd hA hpdA) (rowmono hv) hτ hτ0 hle hp hd
         Bx w g
@@ -197,10 +208,10 @@ theorem A16ClosureVmarkTransferPriceBoundShift : (∀ {W : Conjectures.Bsd.SeedC
     show Conjectures.Bsd.RadcomMegaC04C06.pktGridPrice (q.shift B) s g ≤
       (B.restr (t \ s)).detP * Conjectures.Bsd.RadcomMegaC04C06.GridTestTarget g s K
     rw [hprice, ← htarget]
-    simpa using h (r := Conjectures.Bsd.RadcomMegaC04C06.PRTest.grid {g with A := B + g.A}) hvalid
+    simpa [Conjectures.Bsd.RadcomMegaC04C06.pktPrice, Conjectures.Bsd.RadcomMegaC04C06.PRTestTarget] using h (r := Conjectures.Bsd.RadcomMegaC04C06.PRTest.grid {g with A := B + g.A}) hvalid
   | db d =>
     obtain ⟨hprice, htarget, hvalid⟩ := hdb d hr
     show Conjectures.Bsd.RadcomMegaC04C06.pktDbPrice (q.shift B) d ≤
       (B.restr (t \ s)).detP * Conjectures.Bsd.RadcomMegaC04C06.DBTestTarget d s
     rw [hprice, ← htarget]
-    simpa using h (r := Conjectures.Bsd.RadcomMegaC04C06.PRTest.db {d with A := B + d.A}) hvalid
+    simpa [Conjectures.Bsd.RadcomMegaC04C06.pktPrice, Conjectures.Bsd.RadcomMegaC04C06.PRTestTarget] using h (r := Conjectures.Bsd.RadcomMegaC04C06.PRTest.db {d with A := B + d.A}) hvalid
