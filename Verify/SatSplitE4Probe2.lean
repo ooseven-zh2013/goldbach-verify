@@ -52,6 +52,7 @@ private theorem const_map {f : α → β} (hf : Measurable f) (x : α) :
     (Label.const R x).map f = Label.const R (f x) :=
   Label.ext fun s hs => by
     rw [event_map _ hf hs, event_const _ hs, event_const _ (hf hs)]
+    simp only [Set.mem_preimage]
 
 private theorem commutes_const (L : Label R α) (x : β) (s : Set α) (t : Set β) :
     Commute (L.event s) ((Label.const R x).event t) := by
