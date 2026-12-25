@@ -1,9 +1,7 @@
 import Mathlib
-#check @Nat.add_choose_eq
-#check @Nat.coprime_pow_left_iff
-#check @Nat.Prime.coprime_iff_not_dvd
-#check @Finset.sum_nat_mod
-#check @Nat.strong_induction_on
+#check @abs_add_le
+#check @Finset.HasAntidiagonal.mem_antidiagonal
+#check @dvd_sub'
 
 theorem Conjectures.Collatz.SyracuseTwoStepResidues : (∀ n : ℕ, Odd n →
     (n % 8 = 3 → Odd ((3 * n + 1) / 2) ∧ 4 ∣ 3 * ((3 * n + 1) / 2) + 1) ∧
@@ -78,22 +76,23 @@ theorem Conjectures.ArxivProblems.EvenBandSharpValuation : (∀ r : ℕ, 3 ≤ r
           have h := Nat.choose_succ_succ (2 ^ r - 1) (j - 1)
           have e1 : 2 ^ r - 1 + 1 = 2 ^ r := by omega
           have e2 : j - 1 + 1 = j := by omega
+          simp only [Nat.succ_eq_add_one] at h
           rw [e1, e2] at h
           exact h
         rw [hpascal]
         obtain ⟨x, hx⟩ := ih (j - 1) (by omega)
         obtain ⟨y, hy⟩ := ih j (by omega)
-        exact ⟨x + y + 1, by omega⟩
+        exact ⟨x + y + 1, by rw [hx, hy]; ring⟩
       have key : ∀ s : ℕ, s ≤ m → Odd (Nat.choose (2 ^ (r + 1) - 1) s) := by
         intro s hs
         rw [hN, Nat.add_choose_eq]
         rw [Nat.odd_iff, Finset.sum_nat_mod]
-        have hsingle : (∑ x ∈ Finset.antidiagonal s,
+        have hsingle : (∑ x ∈ Finset.HasAntidiagonal.antidiagonal s,
             (Nat.choose m x.1 * Nat.choose (m + 1) x.2) % 2) =
             (Nat.choose m s * Nat.choose (m + 1) 0) % 2 := by
           apply Finset.sum_eq_single (s, 0)
           · intro x hx hxne
-            rw [Finset.mem_antidiagonal] at hx
+            rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
             have hj0 : x.2 ≠ 0 := by
               intro hj
               apply hxne
@@ -104,7 +103,7 @@ theorem Conjectures.ArxivProblems.EvenBandSharpValuation : (∀ r : ℕ, 3 ≤ r
               exact hevenchoose x.2 (by omega) (by omega)
             exact Nat.even_iff.mp (hjeven.mul_left _)
           · intro hmem
-            rw [Finset.mem_antidiagonal] at hmem
+            rw [Finset.HasAntidiagonal.mem_antidiagonal] at hmem
             simp at hmem
         rw [hsingle]
         simp only [Nat.choose_zero_right, mul_one]
@@ -131,7 +130,7 @@ theorem Conjectures.ArxivProblems.EvenBandSharpValuation : (∀ r : ℕ, 3 ≤ r
     have hgk : g ∣ 2 ^ (r - 2) + 1 := Nat.gcd_dvd_left _ _
     have hgn : g ∣ 2 ^ r + 2 := Nat.gcd_dvd_right _ _
     have hg2 : g ∣ 2 := by
-      have h := Nat.dvd_sub' (Nat.dvd_mul_right_of_dvd hgk 4) hgn
+      have h := dvd_sub' (Nat.dvd_mul_right_of_dvd hgk 4) hgn
       have e : 4 * (2 ^ (r - 2) + 1) - (2 ^ r + 2) = 2 := by omega
       rwa [e] at h
     have hgpos : 0 < g := Nat.gcd_pos_of_pos_left _ (by positivity)
@@ -140,6 +139,11 @@ theorem Conjectures.ArxivProblems.EvenBandSharpValuation : (∀ r : ℕ, 3 ≤ r
     have hg2eq : g = 2 := by omega
     rw [hg2eq] at hgk
     obtain ⟨t, ht⟩ := hgk
+    have hpow_even : ∃ u, 2 ^ (r - 2) = 2 * u := ⟨2 ^ (r - 3), by
+      conv_lhs => rw [show r - 2 = (r - 3) + 1 by omega]
+      rw [pow_succ]
+      ring⟩
+    obtain ⟨u, hu⟩ := hpow_even
     omega
   refine ⟨by omega, by omega, hcop, ?_⟩
   by_cases hr3 : r = 3
@@ -178,7 +182,7 @@ theorem Conjectures.ArxivProblems.EvenBandSharpValuation : (∀ r : ℕ, 3 ≤ r
           obtain ⟨x, hx⟩ := htodd
           omega
         have h : Nat.Coprime (2 ^ 4) t :=
-          (Nat.coprime_pow_left_iff (by norm_num : 0 < 4)).mpr h2t
+          (Nat.coprime_pow_left_iff (by norm_num : 0 < 4) 2 t).mpr h2t
         norm_num at h
         exact h
       exact hcop16.dvd_of_dvd_mul_left h16dvd
@@ -190,6 +194,7 @@ theorem Conjectures.ArxivProblems.EvenBandSharpValuation : (∀ r : ℕ, 3 ≤ r
       have e3 := Nat.choose_succ_succ (2 ^ r) (k - 1)
       have hk1 : k - 1 + 1 = k := by omega
       have hk2 : k - 2 + 1 = k - 1 := by omega
+      simp only [Nat.succ_eq_add_one] at e1 e2 e3
       rw [hk1] at e1 e3
       rw [hk2] at e2
       linear_combination e1 + e2 + e3
@@ -206,13 +211,11 @@ theorem Conjectures.ArxivProblems.EvenBandSharpValuation : (∀ r : ℕ, 3 ≤ r
         rw [e] at h
         simpa [Nat.choose_one_right, mul_comm] using h
       have hk1 : k - 1 = 2 ^ (r - 2) := by omega
-      rw [hk1, hpow2] at hid
       have hcancel : Nat.choose (2 ^ r) (k - 1) =
           4 * Nat.choose (2 ^ r - 1) (k - 2) := by
         apply Nat.eq_of_mul_eq_mul_left (show 0 < 2 ^ (r - 2) by positivity)
-        calc 2 ^ (r - 2) * Nat.choose (2 ^ r) (k - 1) =
-              4 * 2 ^ (r - 2) * Nat.choose (2 ^ r - 1) (k - 2) := hid
-          _ = 2 ^ (r - 2) * (4 * Nat.choose (2 ^ r - 1) (k - 2)) := by ring
+        linear_combination hid + Nat.choose (2 ^ r - 1) (k - 2) * hpow2 -
+          Nat.choose (2 ^ r) (k - 1) * hk1
       rw [hcancel]
       ring
     have hoddmid : Odd (Nat.choose (2 ^ r - 1) (k - 2)) :=
@@ -243,8 +246,7 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
     intro x
     by_cases h0 : Int.fract x = 0
     · have hneg : Int.fract (-x) = 0 := by
-        rw [Int.fract_neg, h0]
-        simp
+        rw [Int.fract_neg, if_pos h0]
       rw [h0, hneg]
     · have hneg : Int.fract (-x) = 1 - Int.fract x := by
         simp [Int.fract_neg, h0]
@@ -260,7 +262,8 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
       Int.fract (x + n + δ) = Int.fract (Int.fract x + δ) := by
     intro x n δ
     have e : x + n + δ = (Int.fract x + δ) + (⌊x⌋ + n) := by
-      rw [← Int.floor_add_fract x]
+      have hx : x = ⌊x⌋ + Int.fract x := (Int.floor_add_fract x).symm
+      conv_lhs => rw [hx]
       push_cast
       ring
     rw [e, hfract_int_add]
@@ -268,7 +271,8 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
       Int.fract ((m : ℝ) * x) = Int.fract ((m : ℝ) * Int.fract x) := by
     intro m x
     have e : (m : ℝ) * x = (m : ℝ) * Int.fract x + ((m : ℤ) * ⌊x⌋) := by
-      rw [← Int.floor_add_fract x]
+      have hx : x = ⌊x⌋ + Int.fract x := (Int.floor_add_fract x).symm
+      conv_lhs => rw [hx]
       push_cast
       ring
     rw [e, hfract_int_add]
@@ -290,7 +294,8 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
       Int.fract (x + δ) = Int.fract x + δ := by
     intro x δ hδ hlt
     have e : x + δ = (Int.fract x + δ) + ⌊x⌋ := by
-      rw [← Int.floor_add_fract x]
+      have hx : x = ⌊x⌋ + Int.fract x := (Int.floor_add_fract x).symm
+      conv_lhs => rw [hx]
       push_cast
       ring
     rw [e, hfract_int_add,
@@ -301,7 +306,7 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
     by_cases h : 0 ≤ x - n
     · rw [abs_of_nonneg h]
       have hf : Int.fract (x - n) = Int.fract x := by
-        have e : x - n = x + (-n) := by push_cast; ring
+        have e : x - n = x + ((-n : ℤ) : ℝ) := by push_cast; ring
         rw [e, hfract_int_add]
       have hge : Int.fract (x - n) ≤ x - n := by
         conv_rhs => rw [← Int.floor_add_fract (x - n)]
@@ -312,12 +317,13 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
     · have hlt : x - n < 0 := lt_of_not_ge h
       rw [abs_of_neg hlt]
       have hf : Int.fract (x - n) = Int.fract x := by
-        have e : x - n = x + (-n) := by push_cast; ring
+        have e : x - n = x + ((-n : ℤ) : ℝ) := by push_cast; ring
         rw [e, hfract_int_add]
       have hge : 1 - Int.fract (x - n) ≤ -(x - n) := by
         conv_rhs => rw [← Int.floor_add_fract (x - n)]
         have hfloor : ⌊x - n⌋ ≤ -1 := by
-          have := Int.floor_lt.mpr (show x - n < (0 : ℝ) from hlt)
+          have hlt0 : ⌊x - n⌋ < (0 : ℤ) :=
+            Int.floor_lt.mpr (by exact_mod_cast hlt)
           omega
         have hfloor' : (⌊x - n⌋ : ℝ) ≤ -1 := by exact_mod_cast hfloor
         linarith
@@ -336,23 +342,23 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
         ring
       calc min (Int.fract x) (1 - Int.fract x) ≤ |x - ⌊y⌋| := hDle_int x ⌊y⌋
         _ ≤ |x - y| + |y - ⌊y⌋| := by
-            have h := abs_add (x - y) (y - ⌊y⌋)
+            have h := abs_add_le (x - y) (y - ⌊y⌋)
             have e : x - y + (y - ⌊y⌋) = x - ⌊y⌋ := by push_cast; ring
             rw [e] at h
             exact h
         _ = min (Int.fract y) (1 - Int.fract y) + |x - y| := by rw [hDy]; ring
     · have hy' : 1 / 2 < Int.fract y := lt_of_not_ge hy
       have hDy : min (Int.fract y) (1 - Int.fract y) = |y - (⌊y⌋ + 1)| := by
-        rw [min_eq_right (by linarith), abs_of_neg (by
-          rw [← Int.floor_add_fract y]
+        have hy_eq : y - ((⌊y⌋ + 1 : ℤ) : ℝ) = Int.fract y - 1 := by
+          have h1 : y = ⌊y⌋ + Int.fract y := (Int.floor_add_fract y).symm
           push_cast
-          linarith [Int.fract_lt_one y])]
-        rw [← Int.floor_add_fract y]
-        push_cast
+          linarith
+        rw [hy_eq, abs_of_nonpos (by linarith [Int.fract_lt_one y]),
+          min_eq_right (by linarith)]
         ring
       calc min (Int.fract x) (1 - Int.fract x) ≤ |x - (⌊y⌋ + 1)| := hDle_int x (⌊y⌋ + 1)
         _ ≤ |x - y| + |y - (⌊y⌋ + 1)| := by
-            have h := abs_add (x - y) (y - (⌊y⌋ + 1))
+            have h := abs_add_le (x - y) (y - (⌊y⌋ + 1))
             have e : x - y + (y - ((⌊y⌋ + 1 : ℤ) : ℝ)) = x - ((⌊y⌋ + 1 : ℤ) : ℝ) := by
               push_cast
               ring
@@ -385,8 +391,9 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
         have : Int.fract x = 1 := by linarith
         linarith [Int.fract_lt_one x]
     apply hx ⌊x⌋
-    rw [← Int.floor_add_fract x, hf0]
-    simp
+    have h1 : x = ⌊x⌋ + Int.fract x := (Int.floor_add_fract x).symm
+    rw [hf0] at h1
+    simpa using h1
   have hDmem : ∀ x : ℝ, 1 / 3 ≤ x → x ≤ 2 / 3 →
       1 / (3 : ℝ) ≤ min (Int.fract x) (1 - Int.fract x) := by
     intro x h1 h2
@@ -984,7 +991,7 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
                 have hne : Int.fract ((a : ℝ) * t0) ≠ 0 := by
                   rw [hfa]
                   linarith
-                simp [Int.fract_neg, hne, hfa]
+                rw [Int.fract_neg, if_neg hne, hfa]; ring
               have hfb_neg : 1 / 4 ≤ Int.fract ((b : ℝ) * (-t0)) ∧
                   Int.fract ((b : ℝ) * (-t0)) ≤ 3 / 4 := by
                 apply (hsafe_iff _).mp
