@@ -57,7 +57,8 @@ variable {G H : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [Measu
   [Mul H] [MeasurableSpace H] [MeasurableMul₂ H]
   {L M N : Label R G}
 
-private theorem isProd_map (J : Label R α) {f g k : α → G}
+private theorem isProd_map {K : Type*} [Mul K] [MeasurableSpace K] [MeasurableMul₂ K]
+    (J : Label R α) {f g k : α → K}
     (hf : Measurable f) (hg : Measurable g) (hk : Measurable k)
     (h : ∀ x, f x * g x = k x) :
     Label.IsProd (J.map f) (J.map g) (J.map k) :=
