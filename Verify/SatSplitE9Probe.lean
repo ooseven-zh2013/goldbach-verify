@@ -15,6 +15,7 @@ variable {R S T : Type*} [Ring R] [MetricSpace R] [Ring S] [MetricSpace S]
 private theorem event_empty' (L : Label R α) : L.event ∅ = 0 := by
   simpa using L.event_compl MeasurableSet.univ
 
+omit [MeasurableSingletonClass α] in
 private theorem event_map {R' : Type*} [Ring R'] [MetricSpace R']
     (L : Label R' α) {f : α → β} (hf : Measurable f)
     {s : Set β} (hs : MeasurableSet s) :
@@ -103,6 +104,7 @@ private theorem post_comp {L : Label R α} {M : Label S α} {N : Label T α}
   rw [hN s, hM s]
   rfl
 
+omit [MeasurableSingletonClass α] in
 private theorem post_map' {L : Label R α} {M : Label S α} {f : R →+* S}
     (hM : Post' L M f) {g : α → β} (hg : Measurable g) :
     Post' (L.map g) (M.map g) f := by
@@ -111,6 +113,7 @@ private theorem post_map' {L : Label R α} {M : Label S α} {f : R →+* S}
   · rw [event_map M hg hs, event_map L hg hs, hM]
   · rw [(M.map g).event_nonmeas hs, (L.map g).event_nonmeas hs, map_zero]
 
+omit [MeasurableSingletonClass α] in
 private theorem post_fst_snd {J : Label R (α × β)} {M : Label S (α × β)}
     {f : R →+* S} (hM : Post' J M f) :
     Post' J.fst M.fst f ∧ Post' J.snd M.snd f := by
