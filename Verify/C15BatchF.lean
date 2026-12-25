@@ -2,12 +2,8 @@ import Mathlib
 import Conjectures.Bsd.ClosureLowerWaveFV1
 
 open Conjectures.Bsd.LowerWaveFV1
-#print Conjectures.Bsd.SeedC08.Profile
-#print Conjectures.Bsd.SeedC08.Profile.Lsc
-#print Conjectures.Bsd.LowerWaveFV1.Packet
-#check @Conjectures.Bsd.LowerWaveFV1.Packet.profile
-#check @Sky.Basic.regular_profile
-#check @Sky.Basic.regular_lsc
+#check @div_le_div_iff_of_pos
+#check @lowerSemicontinuous_const
 
 theorem C15_skyblock :
     (∀ {G : Conjectures.Bsd.SeedC07.QGroup} {a : ℕ} (S : Conjectures.Bsd.LowerWaveFV1.Sky G a) [S.Laws], ∀ {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ] {E' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges ι G} {F' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges κ G} {G' : Conjectures.Bsd.LowerWaveFV1.ProfileEdges μ G}, E'.Lsc → F'.Lsc → G'.Lsc → (∀ (k : ι → ℝ) (l : κ → ℝ) (m : μ → ℝ), S.vol ((E'.block F').block G') (Sum.elim (Sum.elim k l) m) = S.vol E' k * S.vol F' l * S.vol G' m) ∧ (∀ (k : ι → ℝ) (l : κ → ℝ), S.vol (E'.block Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge) (Sum.elim k l) = S.vol E' k * ∏ i, max (l i) 0) ∧ (∀ (l : κ → ℝ) (k : ι → ℝ), S.vol (Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge.block E') (Sum.elim l k) = (∏ i, max (l i) 0) * S.vol E' k) ∧ (∀ (k : ι → ℝ) (l : κ → ℝ), (∃ i : κ, l i ≤ 0) → S.vol (E'.block Conjectures.Bsd.LowerWaveFV1.ProfileEdges.zeroEdge) (Sum.elim k l) = 0)) := by
@@ -15,8 +11,7 @@ theorem C15_skyblock :
   intro G a S _
   have hzero_profile :
       (0 : Conjectures.Bsd.SeedC08.Profile G).Lsc := by
-    exact Sky.Basic.regular_lsc (S := S) (by
-      exact Sky.Basic.regular_profile (S := S) ⟨0, 0, 0⟩)
+    exact lowerSemicontinuous_const
   have hzero_lsc : ∀ {ι : Type},
       (ProfileEdges.zeroEdge : ProfileEdges ι G).Lsc := by
     intro ι x y
@@ -38,7 +33,6 @@ theorem C15_skyblock :
     fun k l hl => ?_⟩
   · rw [Sky.Basic.block (S := S) (hblock_lsc hE hF) hG
       (Sum.elim k l) m, Sky.Basic.block (S := S) hE hF k l]
-    ring
   · rw [Sky.Basic.block (S := S) hE hzero_lsc k l,
       Sky.Basic.zero (S := S) l]
   · rw [Sky.Basic.block (S := S) hzero_lsc hE l k,
@@ -60,7 +54,7 @@ theorem C15_skyconvex :
         w * S.vol E' (k + atOne i x) +
           (1 - w) * S.vol E' (k + atOne i y) := by
     intro x y w hw hw1
-    have h := hc.2 (Set.mem_univ x) (Set.mem_univ y) hw
+    have h := hc.2 (Set.mem_univ x) (Set.mem_univ y) w (1 - w) hw
       (by linarith) (by ring)
     simpa [smul_eq_mul] using h
   refine ⟨htwo, fun x y z wx wy wz hwx hwy hwz hwsum => ?_,
@@ -68,7 +62,8 @@ theorem C15_skyconvex :
   · by_cases hwx1 : wx = 1
     · have hwy0 : wy = 0 := by linarith
       have hwz0 : wz = 0 := by linarith
-      simp [hwx1, hwy0, hwz0]
+      rw [hwx1, hwy0, hwz0]
+      simp
     · have hlt : wx < 1 := by linarith
       have hpos : (0 : ℝ) < 1 - wx := by linarith
       have harg : wx * x + wy * y + wz * z =
@@ -124,7 +119,7 @@ theorem C15_skyconvex :
       field_simp
       ring
     rw [heq] at h
-    rw [div_le_div_iff hpos1 hpos2]
+    rw [div_le_div_iff_of_pos hpos1 hpos2]
     have hmul := mul_le_mul_of_nonneg_left h (le_of_lt hpos3)
     have e1 : (u - s) * (((u - t) / (u - s)) *
         S.vol E' (k + atOne i s)) =
