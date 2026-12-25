@@ -233,7 +233,7 @@ private lemma hratio : ∀ r : ℝ, r ≠ 0 → ∃ s : ℝ, 0 < s ∧
           field_simp]
         exact huD
 
-private lemma hkey : ∀ a b : ℝ, a ≠ 0 → b ≠ 0 → ∃ t : ℝ, 0 < t ∧
+lemma hkey : ∀ a b : ℝ, a ≠ 0 → b ≠ 0 → ∃ t : ℝ, 0 < t ∧
     1 / (3 : ℝ) ≤ min (Int.fract (a * t)) (1 - Int.fract (a * t)) ∧
     1 / (3 : ℝ) ≤ min (Int.fract (b * t)) (1 - Int.fract (b * t)) := by
   intro a b ha hb
@@ -261,7 +261,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerRealCase : (∀ v : Fin 3 → ℝ, F
     intro x y hxy
     exact sub_ne_zero.mpr (fun h => hxy (hv h))
   fin_cases i
-  · obtain ⟨t, ht0, h1, h2⟩ := hkey (v 1 - v 0) (v 2 - v 0)
+  · obtain ⟨t, ht0, h1, h2⟩ := D8LonelyAux.hkey (v 1 - v 0) (v 2 - v 0)
       (hne (by decide)) (hne (by decide))
     refine ⟨t, ht0, ?_⟩
     intro j hj
@@ -269,7 +269,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerRealCase : (∀ v : Fin 3 → ℝ, F
     · exact absurd rfl hj
     · exact h1
     · exact h2
-  · obtain ⟨t, ht0, h0, h2⟩ := hkey (v 0 - v 1) (v 2 - v 1)
+  · obtain ⟨t, ht0, h0, h2⟩ := D8LonelyAux.hkey (v 0 - v 1) (v 2 - v 1)
       (hne (by decide)) (hne (by decide))
     refine ⟨t, ht0, ?_⟩
     intro j hj
@@ -277,7 +277,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerRealCase : (∀ v : Fin 3 → ℝ, F
     · exact h0
     · exact absurd rfl hj
     · exact h2
-  · obtain ⟨t, ht0, h0, h1⟩ := hkey (v 0 - v 2) (v 1 - v 2)
+  · obtain ⟨t, ht0, h0, h1⟩ := D8LonelyAux.hkey (v 0 - v 2) (v 1 - v 2)
       (hne (by decide)) (hne (by decide))
     refine ⟨t, ht0, ?_⟩
     intro j hj
