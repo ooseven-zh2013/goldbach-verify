@@ -137,5 +137,5 @@ theorem C14_birthpart :
     · exact Finset.disjoint_left.mp (hpair m i j hgt) hxi hxj
   · have hlt : φ n < φ (n + 1) := hφ (by omega)
     have heq : φ n + (φ (n + 1) - φ n) = φ (n + 1) := by omega
-    rw [← heq]
+    nth_rewrite 1 [← heq]
     exact hpart (φ n) (φ (n + 1) - φ n)
