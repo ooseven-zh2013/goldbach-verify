@@ -42,7 +42,8 @@ lemma band_integral_exp_neg (q : Strip) (c : ℝ) :
   have hderiv : ∀ t ∈ Set.uIcc q.x (q.x + q.ℓ),
       HasDerivAt (fun t => -exp (-t)) (exp (-t)) t := by
     intro t _
-    exact ((Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)).neg
+    simpa only [Pi.neg_def, Function.comp_def, mul_neg, mul_one, neg_neg]
+      using ((Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)).neg
   have hint : IntervalIntegrable (fun t => exp (-t)) volume q.x (q.x + q.ℓ) :=
     (by fun_prop : Continuous fun t : ℝ => exp (-t)).intervalIntegrable _ _
   unfold Strip.band
