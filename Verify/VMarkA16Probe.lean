@@ -13,7 +13,7 @@ import Conjectures.Bsd.ClosureLowerSweetSpotV1
 
 theorem A16ClosureVmarkTransferShiftLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh} [Conjectures.Bsd.RadcomMegaC04C06.Coords W] {P : Conjectures.Bsd.SeedC04.GoodSet} [Conjectures.Bsd.RadcomC06Faithful.RRegular W P] {E : Conjectures.Bsd.SeedEcTower.Curve} {q : Conjectures.Bsd.RadcomC06Faithful.PacketRF W P E} {s t : Finset ℕ} {B : Conjectures.Bsd.SeedC03.HMat ℕ}, s ⊆ t → (Conjectures.Bsd.SeedC04.WallDom.rat (t \ s)).Valid B → Conjectures.Bsd.RadcomMegaC04C06.hmatDiagonal B → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws q t 1 → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → (B + A).PosDefOn t) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ} {v : Conjectures.Bsd.SeedC03.QRow ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v → Conjectures.Bsd.RadcomMegaC04C06.hmatSpan (B + A) t v = Conjectures.Bsd.RadcomMegaC04C06.hmatSpan A s v) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → ((B + A).restr t).detP = (B.restr (t \ s)).detP * (A.restr s).detP) → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws (q.shift B) s ((B.restr (t \ s)).detP)) := by
   intro W _ P _ E q s t B hst hB hBdiag h hpd hspan hdet
-  haveI := (Conjectures.Bsd.RadcomC06Faithful.rpack W P).length
+  letI : (Conjectures.Bsd.RadcomC06Faithful.R W P).Length := (Conjectures.Bsd.RadcomC06Faithful.rpack W P).length
   have addvalid : ∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A →
       (Conjectures.Bsd.SeedC04.WallDom.rat t).Valid (B + A) := by
     intro A hA
@@ -94,7 +94,7 @@ theorem A16ClosureVmarkTransferShiftLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh
 
 theorem A16ClosureVmarkTransferRestrictLaws : (∀ {W : Conjectures.Bsd.SeedC03.Coh} [Conjectures.Bsd.RadcomMegaC04C06.Coords W] {P : Conjectures.Bsd.SeedC04.GoodSet} [Conjectures.Bsd.RadcomC06Faithful.RRegular W P] {E : Conjectures.Bsd.SeedEcTower.Curve} {q : Conjectures.Bsd.RadcomC06Faithful.PacketRF W P E} {s t : Finset ℕ}, s ⊆ t → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws q t 1 → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → A.PosDefOn t) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ} {v : Conjectures.Bsd.SeedC03.QRow ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → A.PosDefOn s → Conjectures.Bsd.RadcomMegaC04C06.PacketRow s v → Conjectures.Bsd.RadcomMegaC04C06.hmatSpan A t v = Conjectures.Bsd.RadcomMegaC04C06.hmatSpan A s v) → (∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A → (A.restr t).detP = (A.restr s).detP) → Conjectures.Bsd.RadcomMegaC04C06.PacketRFLaws q s 1) := by
   intro W _ P _ E q s t hst h hpd hspan hdet
-  haveI := (Conjectures.Bsd.RadcomC06Faithful.rpack W P).length
+  letI : (Conjectures.Bsd.RadcomC06Faithful.R W P).Length := (Conjectures.Bsd.RadcomC06Faithful.rpack W P).length
   have validmono : ∀ {A : Conjectures.Bsd.SeedC03.HMat ℕ}, (Conjectures.Bsd.SeedC04.WallDom.rat s).Valid A →
       (Conjectures.Bsd.SeedC04.WallDom.rat t).Valid A := by
     intro A hA
@@ -177,12 +177,12 @@ theorem A16ClosureVmarkTransferFullPadAssembly : (∀ {W : Conjectures.Bsd.SeedC
   exact ⟨⟨hlaws, fun hA hv => h.reg (addvalid hA) (rowmono hv)⟩,
     h.K_nonneg, hpb⟩
 
-theorem A16ClosureVmarkTransferPosDefAdd : (∀ {s : Finset ℕ} {A B : Conjectures.Bsd.SeedC03.HMat ℕ}, A.PosDefOn s → (∀ x : Conjectures.Bsd.SeedC03.QCol ℕ, Conjectures.Bsd.SeedC03.QMat.Rows x s → 0 ≤ B.quad x) → (A + B).PosDefOn s) := by
+theorem A16ClosureVmarkTransferPosdefAdd : (∀ {s : Finset ℕ} {A B : Conjectures.Bsd.SeedC03.HMat ℕ}, A.PosDefOn s → (∀ x : Conjectures.Bsd.SeedC03.QCol ℕ, Conjectures.Bsd.SeedC03.QMat.Rows x s → 0 ≤ B.quad x) → (A + B).PosDefOn s) := by
   intro s A B hA hB x hx hx0
   show 0 < (A + B).quad x
   rw [Conjectures.Bsd.SeedC03.HMat.add_quad]
   exact add_pos_of_pos_of_nonneg (hA hx hx0) (hB x hx)
 
-theorem A16ClosureVmarkTransferPosDefMono : (∀ {s t : Finset ℕ} {A : Conjectures.Bsd.SeedC03.HMat ℕ}, s ⊆ t → A.PosDefOn t → A.PosDefOn s) := by
+theorem A16ClosureVmarkTransferPosdefMono : (∀ {s t : Finset ℕ} {A : Conjectures.Bsd.SeedC03.HMat ℕ}, s ⊆ t → A.PosDefOn t → A.PosDefOn s) := by
   intro s t A hst h x hx hx0
   exact h (hx.mono hst) hx0
