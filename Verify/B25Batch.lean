@@ -1059,18 +1059,23 @@ theorem Conjectures.PaperProblems.MarkelDistinctNormalIndexPowTwo : (∀ (G : Ty
     have hsupp : n.factorization.support ⊆ {2} := by
       intro p hp
       rw [Nat.support_factorization, Nat.mem_primeFactors] at hp
-      have hp2 : p = 2 := hprime p hp.1 (by rw [← hn]; exact hp.2.1)
+      have hp2 : p = 2 := hprime p hp.1 hp.2.1
       simp [hp2]
     refine ⟨n.factorization 2, ?_⟩
-    rw [Subgroup.index_eq_card, ← hn,
-      ← Nat.factorization_prod_pow_eq_self hn0,
-      Finsupp.prod_of_support_subset _ hsupp]
-    · simp
-    · intro i hi hisupp
-      rw [Finset.mem_singleton] at hi
-      subst hi
-      rw [Finsupp.not_mem_support_iff] at hisupp
-      simp [hisupp]
+    rw [Subgroup.index_eq_card, ← hn]
+    apply Nat.eq_of_factorization_eq hn0 (by positivity)
+    intro p
+    by_cases hp2 : p = 2
+    · subst hp2
+      simp [Nat.factorization_pow, Nat.prime_two.factorization]
+    · have hnotmem : p ∉ n.factorization.support := by
+        intro hmem
+        have := hsupp hmem
+        rw [Finset.mem_singleton] at this
+        exact hp2 this
+      rw [Finsupp.not_mem_support_iff] at hnotmem
+      simp [hnotmem, Nat.factorization_pow, Nat.prime_two.factorization,
+        Finsupp.single_apply, hp2]
 
   obtain ⟨p, z, hp, hpodd, hzmem, hzord⟩ := hder
   obtain ⟨k, hk⟩ := hindex
@@ -1389,9 +1394,12 @@ theorem Conjectures.PaperProblems.MarkelDistinctSubgroupOrderTwoNotNormal : (∀
       rw [← hzord]
       exact pow_orderOf_eq_one z
     have hconj2 : c * w ^ 2 * c⁻¹ = 1 := by
-      calc c * w ^ 2 * c⁻¹ = (c * w * c⁻¹) ^ 2 := by group
-        _ = z ^ 2 := by rw [hc]
-        _ = 1 := hz2
+      have h := congrArg (· ^ 2) hc
+      rw [hz2] at h
+      have heq : (c * w * c⁻¹) ^ 2 = c * w ^ 2 * c⁻¹ := by
+        rw [pow_two, pow_two]
+        group
+      rwa [heq] at h
     have hw2 : w ^ 2 = 1 := by
       have h := congrArg (fun y => c⁻¹ * y * c) hconj2
       simpa [mul_assoc] using h
@@ -1733,9 +1741,12 @@ theorem Conjectures.PaperProblems.MarkelDistinctTwoSubgroupsOrderTwo : (∀ (G :
       rw [← hzord]
       exact pow_orderOf_eq_one z
     have hconj2 : c * w ^ 2 * c⁻¹ = 1 := by
-      calc c * w ^ 2 * c⁻¹ = (c * w * c⁻¹) ^ 2 := by group
-        _ = z ^ 2 := by rw [hc]
-        _ = 1 := hz2
+      have h := congrArg (· ^ 2) hc
+      rw [hz2] at h
+      have heq : (c * w * c⁻¹) ^ 2 = c * w ^ 2 * c⁻¹ := by
+        rw [pow_two, pow_two]
+        group
+      rwa [heq] at h
     have hw2 : w ^ 2 = 1 := by
       have h := congrArg (fun y => c⁻¹ * y * c) hconj2
       simpa [mul_assoc] using h
