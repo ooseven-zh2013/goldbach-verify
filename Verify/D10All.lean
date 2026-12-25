@@ -122,11 +122,9 @@ lemma abundancy_key : ∀ x e m : ℕ, m + 1 ≤ x →
 lemma sigma_three_zmod3 : ∀ e : ℕ,
     (∑ i ∈ Finset.range (e + 1), (3 : ZMod 3) ^ i) = 1 := by
   intro e
-  have h := geom_sum_mul (3 : ZMod 3) (e + 1)
   have h3 : (3 : ZMod 3) = 0 := by decide
-  rw [h3] at h
-  simp at h
-  exact neg_injective h
+  rw [h3]
+  simp
 
 lemma sigma_eleven_zmod3 : ∀ e : ℕ, e % 2 = 0 →
     (∑ i ∈ Finset.range (e + 1), (11 : ZMod 3) ^ i) = 1 := by
@@ -145,6 +143,7 @@ lemma sigma_eleven_zmod3 : ∀ e : ℕ, e % 2 = 0 →
   have h2 : (∑ i ∈ Finset.range (2 * k + 1), (2 : ZMod 3) ^ i) * (2 - 1) = 1 := by
     rw [h]
     decide
+  rw [h11]
   simpa using h2
 
 end D10OddAux11
@@ -225,7 +224,8 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeElevenImpossible : (∀ p 
         rw [h25] at h
         exact h
       have hmod : (2 * k + 1) % 3 = 0 := by
-        rcases Nat.mod_three_eq_zero_or_one_or_two (2 * k + 1) with h0 | h1 | h2
+        rcases (by omega : (2 * k + 1) % 3 = 0 ∨ (2 * k + 1) % 3 = 1 ∨
+            (2 * k + 1) % 3 = 2) with h0 | h1 | h2
         · exact h0
         · obtain ⟨s, hs⟩ : ∃ s, 2 * k + 1 = 3 * s + 1 :=
             ⟨(2 * k + 1) / 3, by omega⟩
@@ -243,7 +243,8 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeElevenImpossible : (∀ p 
           exact absurd h7pow (by decide)
       exact Nat.dvd_of_mod_eq_zero hmod
     obtain ⟨s, hs⟩ := ht
-    have hsigma7 : (((∑ i ∈ Finset.range (a + 1), 5 ^ i) : ℕ) : ZMod 7) = 0 := by
+    have hsigma7 : (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) = 0 := by
+      haveI : Fact (Nat.Prime 7) := ⟨by norm_num⟩
       have hgeom := geom_sum_mul (5 : ZMod 7) (a + 1)
       have hpow7 : (5 : ZMod 7) ^ (a + 1) = 1 := by
         have e : a + 1 = 6 * s := by omega
@@ -253,12 +254,9 @@ theorem Conjectures.OddPerfect.ThreeComponentWithThreeElevenImpossible : (∀ p 
         simp
       rw [hpow7] at hgeom
       simp at hgeom
-      have hS : (∑ i ∈ Finset.range (a + 1), (5 : ZMod 7) ^ i) = 0 := by
-        rcases mul_eq_zero.mp hgeom with h | h
-        · exact h
-        · exact absurd h (by decide)
-      push_cast
-      exact hS
+      rcases mul_eq_zero.mp hgeom with h | h
+      · exact h
+      · exact absurd h (by decide)
     have hcast7 := congrArg (fun m : ℕ => (m : ZMod 7)) heq
     push_cast at hcast7
     rw [hsigma7] at hcast7
@@ -426,7 +424,7 @@ theorem Conjectures.OddPerfect.FiveComponentNoThreeImpossible : (∀ p a q b r c
       push_neg at h
       have hr8 : 8 ≤ r := by omega
       have hr10 : r ≤ 10 := by omega
-      interval_cases r <;> norm_num at hr hrodd
+      interval_cases r <;> norm_num at hr
     have hs13 : 13 ≤ s := by omega
     have ht15 : 15 ≤ t := by omega
     have h1 := D10OddAux5.abundancy_key p a 4 (by omega)
@@ -451,7 +449,7 @@ theorem Conjectures.OddPerfect.FiveComponentNoThreeImpossible : (∀ p a q b r c
       push_neg at h
       have hs9 : 9 ≤ s := by omega
       have hs10 : s ≤ 10 := by omega
-      interval_cases s <;> norm_num at hs hsodd
+      interval_cases s <;> norm_num at hs
     have ht13 : 13 ≤ t := by omega
     have h1 := D10OddAux5.abundancy_key p a 12 (by omega)
     have h2 := D10OddAux5.abundancy_key q b 4 (by omega)
