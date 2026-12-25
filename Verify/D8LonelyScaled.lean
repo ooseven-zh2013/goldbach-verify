@@ -827,7 +827,7 @@ private theorem fourRunnerIntegerCase : (∀ v : Fin 4 → ℤ, Function.Injecti
         1 / (4 : ℝ) ≤ min (Int.fract ((y : ℝ) * t)) (1 - Int.fract ((y : ℝ) * t)) ∧
         1 / (4 : ℝ) ≤ min (Int.fract ((z : ℝ) * t)) (1 - Int.fract ((z : ℝ) * t)) := by
     intro x y z hx hy hz
-    obtain ⟨t, ht0, htx, hty, htz⟩ := D6LonelyAux.core (x.natAbs + y.natAbs + z.natAbs)
+    obtain ⟨t, ht0, htx, hty, htz⟩ := D8LonelyAux.core (x.natAbs + y.natAbs + z.natAbs)
       x.natAbs y.natAbs z.natAbs rfl
       (Int.natAbs_pos.mpr hx) (Int.natAbs_pos.mpr hy) (Int.natAbs_pos.mpr hz)
     have hconv : ∀ w : ℤ, min (Int.fract (((w.natAbs : ℕ) : ℝ) * t))
@@ -841,7 +841,7 @@ private theorem fourRunnerIntegerCase : (∀ v : Fin 4 → ℤ, Function.Injecti
       · rw [abs_of_nonneg hw]
       · rw [abs_of_nonpos hw]
         have e : -(w : ℝ) * t = -((w : ℝ) * t) := by ring
-        rw [e, D6LonelyAux.hDneg_eq]
+        rw [e, D8LonelyAux.hDneg_eq]
     exact ⟨t, ht0, by rwa [hconv x] at htx, by rwa [hconv y] at hty,
       by rwa [hconv z] at htz⟩
   intro v hv i
@@ -937,13 +937,11 @@ theorem Conjectures.LonelyRunner.FourRunnerScaledRationalCase : (∀ α : ℝ, �
         -((((v j - v i : ℚ) : ℝ)) * t0) := by
       rw [abs_of_neg hneg]
       field_simp
-      ring
     rw [e, D8LonelyAux.hDneg_eq]
     exact h
   · have e : (α * (((v j - v i : ℚ) : ℝ))) * (t0 / |α|) =
         (((v j - v i : ℚ) : ℝ)) * t0 := by
       rw [abs_of_pos hpos]
       field_simp
-      ring
     rw [e]
     exact h
