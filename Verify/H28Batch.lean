@@ -11,8 +11,8 @@ theorem Conjectures.MolsTen.DifferenceSetTranslateIntersection : ∀ (G : Type) 
       simp only [Finset.mem_inter, Finset.mem_image] at ha
       obtain ⟨haD, b, hbD, hab⟩ := ha
       have hag : a - g = b := by rw [← hab]; abel
-      have hsub : a - (a - g) = g := by abel
-      simp [haD, hag, hbD, hsub]
+      have hab2 : a - b = g := by rw [← hab]; abel
+      simp [haD, hag, hbD, hab2]
     · intro a _ b _ hab
       exact congrArg Prod.fst hab
     · intro p hp
@@ -23,9 +23,8 @@ theorem Conjectures.MolsTen.DifferenceSetTranslateIntersection : ∀ (G : Type) 
         refine ⟨hp1, p.2, hp2, ?_⟩
         have : p.1 = p.2 + g := by rw [← hpdiff]; abel
         exact this.symm
-      · apply Prod.ext rfl
-        have : p.1 - g = p.2 := by rw [← hpdiff]; abel
-        exact this
+      · have h2 : p.1 - g = p.2 := by rw [← hpdiff]; abel
+        ext <;> simp [h2]
   rw [hbij]
   exact hdiff g hg
 
@@ -35,7 +34,7 @@ theorem Conjectures.MolsTen.ResidualDerivedDesignParameters : ∀ (α : Type) [F
   refine ⟨?_, ?_, ?_⟩
   · have h1 : (Finset.univ \ B0).card + B0.card = Fintype.card α := by
       rw [← Finset.card_univ]
-      exact Finset.card_sdiff_add_card (Finset.subset_univ B0)
+      exact Finset.card_sdiff_add_card (s := B0) (t := Finset.univ) (Finset.subset_univ B0)
     rw [hcard B0 hB0, hv] at h1
     omega
   · exact Finset.card_erase_of_mem hB0
@@ -56,8 +55,8 @@ theorem Conjectures.MolsTen.SteinerTriplePointDegree : ∀ (α : Type) [Fintype 
       true_and, hS, Finset.mem_filter]
     constructor
     · rintro ⟨B, ⟨hB, hpB⟩, hxne, hxB⟩
-      exact hxne
-    · intro hxne
+      exact ⟨hxne, trivial⟩
+    · intro ⟨hxne, -⟩
       obtain ⟨B, ⟨hB, hpB, hxB⟩, _⟩ := hpair p x (Ne.symm hxne)
       exact ⟨B, ⟨hB, hpB⟩, hxne, hxB⟩
   have hdisj : ∀ B ∈ S, ∀ C ∈ S, B ≠ C →
@@ -95,13 +94,15 @@ theorem Conjectures.MolsTen.MonomialPermutationFiniteField : ∀ (F : Type) [Fie
     · subst hx
       have ha : a ≠ 0 := by
         rintro rfl
-        simp at hab
+        simp only [zero_mul] at hab
+        omega
       have hb : b ≠ 0 := by
         rintro rfl
-        simp at hab
+        simp only [mul_zero] at hab
+        omega
       simp [ha, hb]
     · rw [← pow_mul, hab, pow_add, pow_one, mul_comm m _, pow_mul,
-        FiniteField.pow_card_sub_one_eq_one hx, one_pow, mul_one]
+        FiniteField.pow_card_sub_one_eq_one F hx, one_pow, mul_one]
   apply Function.bijective_iff_has_inverse.mpr
   refine ⟨fun x : F => x ^ e, ?_, ?_⟩
   · intro x
@@ -112,12 +113,12 @@ theorem Conjectures.MolsTen.MonomialPermutationFiniteField : ∀ (F : Type) [Fie
     exact hde
 
 
-theorem Conjectures.MolsTen.HadamardTransposeOrthogonal : ∀ (n : ℕ), 0 < n → ∀ H : Matrix (Fin n) (Fin n) ℚ, H * Hᵀ = (n : ℚ) • (1 : Matrix (Fin n) (Fin n) ℚ) → Hᵀ * H = (n : ℚ) • (1 : Matrix (Fin n) (Fin n) ℚ) := by
+theorem Conjectures.MolsTen.HadamardTransposeOrthogonal : ∀ (n : ℕ), 0 < n → ∀ H : Matrix (Fin n) (Fin n) ℚ, H * H.transpose = (n : ℚ) • (1 : Matrix (Fin n) (Fin n) ℚ) → H.transpose * H = (n : ℚ) • (1 : Matrix (Fin n) (Fin n) ℚ) := by
   intro n hn H hH
   have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-  have hleft : ((n : ℚ)⁻¹ • H) * Hᵀ = 1 := by
+  have hleft : ((n : ℚ)⁻¹ • H) * H.transpose = 1 := by
     rw [Matrix.smul_mul, hH, smul_smul, inv_mul_cancel₀ hnq, one_smul]
-  have hright : Hᵀ * ((n : ℚ)⁻¹ • H) = 1 :=
+  have hright : H.transpose * ((n : ℚ)⁻¹ • H) = 1 :=
     (Matrix.mul_eq_one_comm _ _).mp hleft
   rw [Matrix.mul_smul] at hright
   have := congrArg (fun M : Matrix (Fin n) (Fin n) ℚ => (n : ℚ) • M) hright
@@ -143,7 +144,7 @@ theorem Conjectures.MolsTen.RoomSquareFilledCellCount : ∀ (n : ℕ) (α : Type
   intro n α _ _ hα content hcell huniq
   classical
   have hbij : (Finset.univ.filter (fun c => content c ≠ ∅)).card
-      = (Finset.univ.powersetCard 2).card := by
+      = ((Finset.univ : Finset α).powersetCard 2).card := by
     apply Finset.card_bij (fun c _ => content c)
     · intro c hc
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc
