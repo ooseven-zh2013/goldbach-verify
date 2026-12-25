@@ -1073,8 +1073,9 @@ theorem Conjectures.PaperProblems.MarkelDistinctNormalIndexPowTwo : (∀ (G : Ty
         have := hsupp hmem
         rw [Finset.mem_singleton] at this
         exact hp2 this
-      rw [Finsupp.not_mem_support_iff] at hnotmem
-      simp [hnotmem, Nat.factorization_pow, Nat.prime_two.factorization,
+      have hnotmem' : n.factorization p = 0 := by
+        simpa [Finsupp.mem_support_iff] using hnotmem
+      simp [hnotmem', Nat.factorization_pow, Nat.prime_two.factorization,
         Finsupp.single_apply, hp2]
 
   obtain ⟨p, z, hp, hpodd, hzmem, hzord⟩ := hder
