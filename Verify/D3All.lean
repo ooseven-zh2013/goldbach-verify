@@ -320,7 +320,7 @@ private lemma hDle_int : ∀ (x : ℝ) (n : ℤ),
   by_cases h : 0 ≤ x - n
   · rw [abs_of_nonneg h]
     have hf : Int.fract (x - n) = Int.fract x := by
-      have e : x - n = x + ((-n : ℤ) : ℝ) := by simp
+      have e : x - n = x + ((-n : ℤ) : ℝ) := by rw [Int.cast_neg, sub_eq_add_neg]
       rw [e, hfract_int_add]
     have hge : Int.fract (x - n) ≤ x - n := by
       conv_rhs => rw [← Int.floor_add_fract (x - n)]
@@ -331,7 +331,7 @@ private lemma hDle_int : ∀ (x : ℝ) (n : ℤ),
   · have hlt : x - n < 0 := lt_of_not_ge h
     rw [abs_of_neg hlt]
     have hf : Int.fract (x - n) = Int.fract x := by
-      have e : x - n = x + ((-n : ℤ) : ℝ) := by push_cast; ring
+      have e : x - n = x + ((-n : ℤ) : ℝ) := by rw [Int.cast_neg, sub_eq_add_neg]
       rw [e, hfract_int_add]
     have hge : 1 - Int.fract (x - n) ≤ -(x - n) := by
       conv_rhs => rw [← Int.floor_add_fract (x - n)]
@@ -363,7 +363,7 @@ private lemma hDlip : ∀ x y : ℝ, min (Int.fract x) (1 - Int.fract x) ≤
     have hDy : min (Int.fract y) (1 - Int.fract y) = |y - (((⌊y⌋ + 1 : ℤ)) : ℝ)| := by
       have hy_eq : y - ((⌊y⌋ + 1 : ℤ) : ℝ) = Int.fract y - 1 := by
         have h1 : y = ⌊y⌋ + Int.fract y := (Int.floor_add_fract y).symm
-        have hcast : ((⌊y⌋ + 1 : ℤ) : ℝ) = ⌊y⌋ + 1 := by push_cast; ring
+        have hcast : ((⌊y⌋ + 1 : ℤ) : ℝ) = ⌊y⌋ + 1 := by simp
         linarith
       rw [hy_eq, abs_of_nonpos (by linarith [Int.fract_lt_one y]),
         min_eq_right (by linarith)]
