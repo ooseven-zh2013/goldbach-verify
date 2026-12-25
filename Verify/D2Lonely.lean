@@ -20,9 +20,14 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
       1 / (3 : ℝ) ≤ min (Int.fract x) (1 - Int.fract x) →
       1 / (3 : ℝ) ≤ min (Int.fract (x + m)) (1 - Int.fract (x + m)) := by
     intro x m hx
-    have hcast : x + (m : ℝ) = x + ((m : ℤ) : ℝ) := by norm_cast
-    rw [hcast, Int.fract_add_int]
-    exact hx
+    induction m with
+    | zero => simpa using hx
+    | succ m ih =>
+      have hcast : x + ((m + 1 : ℕ) : ℝ) = (x + (m : ℝ)) + 1 := by
+        push_cast
+        ring
+      rw [hcast, Int.fract_add_one]
+      exact ih
   have hratio_big : ∀ r : ℝ, 1 ≤ |r| → ∃ s : ℝ, 0 < s ∧
       1 / (3 : ℝ) ≤ min (Int.fract s) (1 - Int.fract s) ∧
       1 / (3 : ℝ) ≤ min (Int.fract (r * s)) (1 - Int.fract (r * s)) := by
@@ -42,8 +47,7 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
       · rcases lt_or_gt_of_ne hr0 with hneg | hpos
         · rw [show r * (1 / (2 * |r|)) = -1 / 2 by
             rw [abs_of_neg hneg]
-            field_simp
-            ring]
+            field_simp]
           norm_num [Int.fract]
         · rw [show r * (1 / (2 * |r|)) = 1 / 2 by
             rw [abs_of_pos hpos]
@@ -110,13 +114,11 @@ theorem Conjectures.LonelyRunner.ThreeRunnerCase : (∀ v : Fin 3 → ℝ, Funct
       · rcases lt_or_gt_of_ne hr0 with hneg | hpos
         · rw [show u / |r| = -((1 / r) * u) by
             rw [abs_of_neg hneg]
-            field_simp
-            ring]
+            field_simp]
           exact hDneg _ huDr
         · rw [show u / |r| = (1 / r) * u by
             rw [abs_of_pos hpos]
-            field_simp
-            ring]
+            field_simp]
           exact huDr
       · rcases lt_or_gt_of_ne hr0 with hneg | hpos
         · rw [show r * (u / |r|) = -u by
