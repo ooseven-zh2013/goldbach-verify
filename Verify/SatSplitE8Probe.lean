@@ -302,12 +302,14 @@ private theorem stable_coord {J : Label X.End (∀ i, A i)} {U : C.Cut}
     Stable' (J.map (fun x : ∀ i, A i => x i)) U :=
   stable_map_any h _
 
+open scoped Classical in
 private theorem event_const' (x : β) {s : Set β} (hs : MeasurableSet s) :
     (Label.const X.End x).event s = if x ∈ s then 1 else 0 := by
   unfold Label.const Label.ofEvent
   simp only []
   rw [if_pos hs]
 
+open scoped Classical in
 private theorem commutes_const' (L : Label X.End α) (x : β) :
     Commutes' L (Label.const X.End x) := by
   rw [commutes_event_iff]
@@ -320,6 +322,7 @@ private theorem commutes_const' (L : Label X.End α) (x : β) :
   · rw [(Label.const X.End x).event_nonmeas ht]
     exact Commute.zero_right _
 
+open scoped Classical in
 private theorem proj_const' (Z : C.Ob) (x : α) {s : Set α}
     (hs : MeasurableSet s) :
     (Label.const Z.End x).proj s =
@@ -330,6 +333,7 @@ private theorem proj_const' (Z : C.Ob) (x : α) {s : Set α}
   · exact Sheet.Ob.Hom.arr_one
   · rfl
 
+open scoped Classical in
 private theorem intertwines_const' {f : C.Arr} (hf : Sheet.Arr.On f X Y)
     (x : α) :
     (Label.const X.End x).Intertwines (Label.const Y.End x) f := by
@@ -367,8 +371,13 @@ private theorem inv_eq_of_pair {f g : C.Arr} (hf : Sheet.Arr.On f X Y)
     rw [hf.tgt]; exact hfg
   have hex : ∃! h, Sheet.Arr.On h (Sheet.Ob.id f.tgt).src f.src ∧
       Sheet.Arr.comp f h = Sheet.Ob.id f.tgt :=
-    ⟨g, ⟨hg', hfg'⟩, fun h' hh' =>
-      inv_unique hg hh'.1 hgf (by rw [hf.tgt] at hh'; exact hh'.2)⟩
+    ⟨g, ⟨hg', hfg'⟩, fun h' hh' => by
+      have hon : Sheet.Arr.On h' Y X :=
+        ⟨by have h1 := hh'.1.src; show h'.src = Y; rw [h1]; exact hf.tgt,
+         by have h2 := hh'.1.tgt; show h'.tgt = X; rw [h2]; exact hf.src⟩
+      have hcomp : Sheet.Arr.comp f h' = Sheet.Ob.id Y := by
+        have h3 := hh'.2; rw [hf.tgt] at h3; exact h3
+      exact inv_unique hg hon hgf hcomp⟩
   unfold Sheet.Arr.inv Sheet.Arr.into Sheet.Arr.pick
   rw [dif_pos hex]
   exact hex.unique hex.exists.choose_spec ⟨hg', hfg'⟩
