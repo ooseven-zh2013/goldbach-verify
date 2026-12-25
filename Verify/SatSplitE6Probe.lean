@@ -1,0 +1,57 @@
+import Mathlib
+import Conjectures.Bsd.ClosureExportRadcomMegaC04C06
+import Conjectures.Bsd.ClosureExportRadcomMegaC07C08
+import Conjectures.Bsd.ClosureLowerSweetSpotV1
+
+open Conjectures.Bsd.RadcomMegaC07C08 Conjectures.Bsd.SeedC03
+
+#print Label.Stable
+#print Label.cut
+#print Sheet.Cut
+#print Sheet.Arr.Mono
+#print Sheet.Arr.Epi
+#print Sheet.Arr.Iso
+#print Label.tensorRight
+#print Label.tensorLeft
+#print Sheet.Arr.map
+#print Sheet.Arr.comap
+#print Sheet.Arr.ker
+#print Sheet.Arr.im
+#print Sheet.Ob.full
+
+#check @Label.Stable.le_full
+#check @Label.Stable.map_le
+#check @Label.cut_le_full
+#check @Sheet.Arr.map_bot
+#check @Sheet.Arr.map_mono
+#check @Sheet.Arr.map_sup
+#check @Sheet.Arr.map_comp
+#check @Sheet.Arr.map_le_full
+#check @Sheet.Arr.comap_le_full
+#check @Sheet.Arr.mem_comap
+#check @Sheet.Arr.map_le_iff
+#check @Sheet.Arr.mem_map_of_mem
+#check @Sheet.Arr.Mono.cancel
+#check @Sheet.Arr.Epi.cancel
+#check @Sheet.Arr.Iso.mono
+#check @Sheet.Arr.Iso.epi
+#check @Sheet.Arr.Iso.inv
+#check @Sheet.Arr.Iso.comp_inv
+#check @Sheet.Arr.Iso.inv_comp
+#check @Sheet.Arr.comp_assoc
+#check @Sheet.Arr.comp_id
+#check @Sheet.Arr.id_comp
+#check @Label.proj_tensorRight
+#check @Label.proj_tensorLeft
+#check @Label.tensorRight_one
+#check @Label.isProj
+#check @Label.ker_proj
+#check @Label.proj_map_cut_le
+#check @Sheet.Ob.id_one
+#check @Sheet.Ob.id_mul
+#check @Sheet.Arr.im_mul
+#check @Label.pick_spec
+#check @Label.event_map_mem
+#check @Label.Stable.map
+#check @Label.Intertwines.map_stable
+#check @Label.Intertwines.cancel_mono
