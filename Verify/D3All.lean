@@ -1,7 +1,4 @@
 import Mathlib
-#check @Nat.cast_natAbs
-#check @Int.natCast_natAbs
-example (w : ℤ) : ((w.natAbs : ℕ) : ℝ) = |(w : ℝ)| := by simp
 
 theorem Conjectures.Collatz.SyracuseTwoStepResidues : (∀ n : ℕ, Odd n →
     (n % 8 = 3 → Odd ((3 * n + 1) / 2) ∧ 4 ∣ 3 * ((3 * n + 1) / 2) + 1) ∧
@@ -573,7 +570,7 @@ private lemma hquarter : ∀ m : ℕ, ¬ 4 ∣ m →
       intro h
       exact hm (Nat.dvd_of_mod_eq_zero h)
     omega
-  have hdecomp : (m : ℝ) * (1 / 4) = ((m % 4 : ℕ) : ℝ) / 4 + ((((m / 4 : ℕ) : ℤ)) : ℝ) := by
+  have hdecomp : (m : ℝ) * (1 / 4) = ((m % 4 : ℕ) : ℝ) / 4 + ((Int.ofNat (m / 4) : ℤ) : ℝ) := by
     have h : m = 4 * (m / 4) + m % 4 := (Nat.div_add_mod m 4).symm
     conv_lhs => rw [h]
     push_cast
@@ -720,7 +717,7 @@ private lemma contra2 (a ka : ℕ) (d : ℝ) (ha : 0 < a) (hka : a = 4 * ka) (hd
       exact perturb a d ha hdlt b' c' (t0 + 1 / 2) hb' hc' hfa_base
         (by rw [hfb_base]) (by rw [hfb_base]; norm_num)
         (by rw [hfc_base]; exact hfc1)
-        (by rw [hfc_base]; exact lt_of_le_of_ne hfc2 (fun h => hcf h.symm))
+        (by rw [hfc_base]; exact lt_of_le_of_ne hfc2 (fun h => hcf h))
         hmax'
   · have hcodd : Odd c' := Nat.not_even_iff_odd.mp hceven
     obtain ⟨kc, hkc⟩ := hcodd
@@ -894,8 +891,9 @@ private lemma distinguished : ∀ (s : ℕ),
         linarith
       · rw [← hDperiod_nat c s0]
         linarith
-    obtain ⟨t0, ht0S, ht0max⟩ := hScompact.exists_isMaxOn hSnonempty
-      (hDcont.comp (continuous_const.mul continuous_id))
+    obtain ⟨t0, ht0S, ht0max⟩ := hScompact.exists_isMaxOn
+      (f := fun t : ℝ => min (Int.fract ((a : ℝ) * t)) (1 - Int.fract ((a : ℝ) * t)))
+      hSnonempty ((hDcont.comp (continuous_const.mul continuous_id)).continuousOn)
     set d : ℝ := min (Int.fract ((a : ℝ) * t0)) (1 - Int.fract ((a : ℝ) * t0)) with hddef
     have hmax : ∀ t : ℝ,
         1 / (4 : ℝ) ≤ min (Int.fract ((b : ℝ) * t)) (1 - Int.fract ((b : ℝ) * t)) →
@@ -907,7 +905,7 @@ private lemma distinguished : ∀ (s : ℕ),
         · rwa [← hDperiod_nat b t]
         · rwa [← hDperiod_nat c t]
       have hle := ht0max hmem
-      rw [← hDperiod_nat a t]
+      rw [hDperiod_nat a t]
       exact hle
     have hdpos : 0 < d := by
       have hap : (0 : ℝ) < a := by exact_mod_cast ha
@@ -988,7 +986,7 @@ private lemma distinguished : ∀ (s : ℕ),
         rcases ht0S.1 with ⟨h0, _⟩
         rcases eq_or_lt_of_le h0 with h | h
         · exfalso
-          rw [← h] at hdpos
+          rw [hddef, ← h] at hdpos
           simp at hdpos
         · exact h
       exact ⟨t0, ht0pos, hdge, ht0S.2.1, ht0S.2.2⟩
@@ -1078,9 +1076,7 @@ theorem Conjectures.LonelyRunner.FourRunnerIntegerCase : (∀ v : Fin 4 → ℤ,
         min (Int.fract ((w : ℝ) * t)) (1 - Int.fract ((w : ℝ) * t)) := by
       intro w
       have hcast : ((w.natAbs : ℕ) : ℝ) = |(w : ℝ)| := by
-        rw [← Int.cast_abs]
-        norm_cast
-        exact (Int.natAbs_cast_nat w.natAbs).symm.trans (by simp)
+        rw [Nat.cast_natAbs, Int.cast_abs]
       rw [hcast]
       rcases le_total 0 (w : ℝ) with hw | hw
       · rw [abs_of_nonneg hw]
