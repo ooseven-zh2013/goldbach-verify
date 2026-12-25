@@ -36,10 +36,10 @@ lemma meet_eq_Ioc (q q' : Strip) (p : PPIdx) :
   simp only [Set.mem_setOf_eq, Set.mem_Ioc]
   constructor
   · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-    exact ⟨max_lt.mpr ⟨h1, by linarith only [h3]⟩,
+    exact ⟨max_lt_iff.mpr ⟨h1, by linarith only [h3]⟩,
       le_min h2 (by linarith only [h4])⟩
   · rintro ⟨h1, h2⟩
-    have hmax := max_lt.mp h1
+    have hmax := max_lt_iff.mp h1
     exact ⟨⟨hmax.1, le_trans h2 (min_le_left _ _)⟩,
       by linarith only [hmax.2],
       by have := le_trans h2 (min_le_right _ _); linarith only [this]⟩
@@ -250,9 +250,9 @@ lemma bank_decay (q q' : Strip) (p : PPIdx) :
   have hcoeff : (0 : ℝ) ≤ q.m * q.b * q'.m * q'.b *
       exp ((q.x + q'.x - shift p) / 2) *
       exp (-max q.x (q'.x - shift p)) := by
-    refine mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg q.weight.le
-      (strip_b_pos q).le) q'.weight.le) (strip_b_pos q').le) ?_
-    exact mul_nonneg (exp_pos _).le (exp_pos _).le
+    refine mul_nonneg (mul_nonneg ?_ (exp_pos _).le) (exp_pos _).le
+    exact mul_nonneg (mul_nonneg (mul_nonneg q.weight.le
+      (strip_b_pos q).le) q'.weight.le) (strip_b_pos q').le
   have hexp : q.m * q.b * q'.m * q'.b *
         exp ((q.x + q'.x - shift p) / 2) *
         exp (-max q.x (q'.x - shift p)) =
