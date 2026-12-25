@@ -32,7 +32,8 @@ theorem copair_zip (hf : f.src = X) (hg : g.src = Y) (h : f.tgt = g.tgt)
 theorem copair_inl_apply (hf : f.src = X) (hg : g.src = Y) (x : C.El) :
     f.copair g (X.inl Y x) = f x := by
   subst hf; subst hg
-  simp [copair_apply']
+  rw [copair_apply', Ob.fst_inl_apply, Ob.snd_inl_apply, map_zero, map_zero, add_zero,
+    Arr.apply_id rfl]
 
 theorem copair_inl (hf : f.src = X) (hg : g.src = Y) :
     (f.copair g).comp (X.inl Y) = f :=
@@ -42,7 +43,8 @@ theorem copair_inr_apply (hf : f.src = X) (hg : g.src = Y)
     (h : f.tgt = g.tgt) (x : C.El) :
     f.copair g (X.inr Y x) = g x := by
   subst hf; subst hg
-  simp [copair_apply h]
+  rw [copair_apply h, Ob.fst_inr_apply, Ob.snd_inr_apply, map_zero, zero_add,
+    Arr.apply_id rfl]
 
 theorem copair_inr (hf : f.src = X) (hg : g.src = Y)
     (h : f.tgt = g.tgt) :
@@ -53,7 +55,8 @@ theorem comp_copair (a : C.Arr) (h : f.tgt = g.tgt) :
     a.comp (f.copair g) = (a.comp f).copair (a.comp g) := by
   refine Arr.ext rfl rfl ?_
   intro x
-  rw [Arr.comp_apply, copair_apply h, copair_apply rfl]
+  rw [Arr.comp_apply, copair_apply h,
+    copair_apply (f := a.comp f) (g := a.comp g) rfl x]
   exact map_add a.run _ _
 
 theorem copair_plus (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
@@ -62,14 +65,14 @@ theorem copair_plus (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
   intro x
   rw [Arr.comp_apply, copair_apply', copair_apply',
     Arr.fst_plus_apply ha hb, Arr.snd_plus_apply ha hb]
+  rfl
 
 theorem copair_pair (ha : a.tgt = f.src) (hb : b.tgt = g.src) :
     (f.copair g).comp (a.pair b) = f.comp a + g.comp b := by
   refine Arr.ext rfl rfl ?_
   intro x
   rw [Arr.comp_apply, copair_apply', Arr.pair_apply', ha, hb, Ob.fst_zip, Ob.snd_zip,
-    Arr.apply_id rfl, Arr.apply_id rfl,
-    Arr.add_apply ⟨rfl, rfl⟩, Arr.comp_apply, Arr.comp_apply]
+    Arr.apply_id rfl, Arr.apply_id rfl]
 
 theorem map_copair_box (hf : f.src = X) (hg : g.src = Y) (h : f.tgt = g.tgt)
     (U V : C.Cut) :
@@ -97,7 +100,8 @@ theorem mono_copair (h : f.tgt = g.tgt) :
     have hr : g.im = (f.copair g).map (f.src.inr g.src).im := by
       rw [← Arr.im_comp, copair_inr rfl rfl h]
     refine ⟨?_, ?_, ?_⟩
-    · simpa using m.comp (Ob.mono_inl (X := f.src) (Y := g.src)) rfl
+    · have hm := m.comp (Ob.mono_inl (X := f.src) (Y := g.src)) rfl
+      rwa [copair_inl rfl rfl] at hm
     · simpa only [copair_inr rfl rfl h] using
         m.comp (Ob.mono_inr (X := f.src) (Y := g.src)) rfl
     · rw [disjoint_iff, hl, hr, ← m.map_inf,
@@ -108,7 +112,7 @@ theorem mono_copair (h : f.tgt = g.tgt) :
     intro z hz he
     rw [src_copair] at hz
     have hz' : f.src.zip g.src (f.src.fst g.src z) (f.src.snd g.src z) = z :=
-      Ob.unzip hz
+      Ob.unzip z hz
     rw [← hz', copair_zip rfl rfl h] at he
     have hxy : f (f.src.fst g.src z) ∈ f.im ⊓ g.im := by
       refine ⟨f.apply_mem_im _, ?_⟩
