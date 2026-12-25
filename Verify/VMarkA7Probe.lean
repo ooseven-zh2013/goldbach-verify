@@ -16,8 +16,9 @@ open SeedC03 SeedC03.Sheet SeedC04
 #check @RadcomMegaC07C08.PenExt.ExAt
 #check @RadcomMegaC07C08.PenExt.PD
 #check @SeedEcTower.Tower.exists_pencil
-#check @SeedC03.QMat.sq_unitRow
-#check @SeedC03.QMat.Ray.unitRow
+#check @SeedC03.QMat.single
+#check @SeedC03.QMat.sq
+#check @SeedC03.HMat.ext_apply
 #check @TowerUnified.hmatEquiv_diagId
 #check @SeedC03.Sheet.Arr.im_neg
 #check @SeedC03.Sheet.Arr.im_le_full
@@ -111,9 +112,25 @@ theorem scalar_mem_H0 (a : KB) : algebraMap KB T.A a ∈ T.H 0 := by
   exact Submodule.mem_one.mpr ⟨a, rfl⟩
 
 theorem step_diagId (i : ℕ) : (SeedEcTower.HMat.diagId {i}).Step := by
-  have hstep : (SeedC03.HMat.diagId {i}).Step :=
-    ⟨SeedC03.color i, SeedC03.QMat.unitRow i, 1, SeedC03.QMat.Ray.unitRow i,
-      one_pos, by rw [SeedC03.QMat.sq_unitRow]; simp⟩
+  have hstep : (SeedC03.HMat.diagId {i}).Step := by
+    refine ⟨SeedC03.color i, SeedC03.QMat.unitRow i, 1, ⟨?_, ?_⟩, one_pos, ?_⟩
+    · intro a j hne
+      have hj : j = i := by
+        by_contra hj
+        exact hne (by simp [SeedC03.QMat.unitRow, SeedC03.QMat.single, hj])
+      rw [hj]
+    · intro a j
+      by_cases hj : j = i
+      · subst hj
+        simpa [SeedC03.QMat.unitRow, SeedC03.QMat.single] using
+          (one_mem (SeedC03.Color.coeff (SeedC03.color i)))
+      · simpa [SeedC03.QMat.unitRow, SeedC03.QMat.single, hj] using
+          (zero_mem (SeedC03.Color.coeff (SeedC03.color i)))
+    · apply SeedC03.HMat.ext_apply
+      intro a b
+      by_cases ha : a = i <;> by_cases hb : b = i <;>
+        simp [ha, hb, SeedC03.HMat.diagId, SeedC03.QMat.diagId, SeedC03.QMat.sq,
+          SeedC03.QMat.unitRow, SeedC03.QMat.single]
   have h := (TowerUnified.hmat_step_iff (SeedC03.HMat.diagId {i})).mp hstep
   rwa [TowerUnified.hmatEquiv_diagId] at h
 
@@ -459,7 +476,7 @@ theorem bridge_of_lemmas
       supp := hsupp
       dom := by rw [hdom]; exact hDom.2.1 }
   · intro A hA hrat
-    rw [heq.obj (show A ∈ D s from ⟨hA, hrat⟩)]
+    exact heq.obj (show A ∈ D s from ⟨hA, hrat⟩)
   · intro A B' x hA hB hratA hratB hx
     rw [heq.map (show A ∈ D s from ⟨hA, hratA⟩) (show B' ∈ D s from ⟨hB, hratB⟩) hx]
     exact map_eq hm ⟨hA, hratA⟩ ⟨hB, hratB⟩ hx
