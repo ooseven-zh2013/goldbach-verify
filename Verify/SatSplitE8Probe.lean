@@ -369,8 +369,8 @@ private theorem inv_eq_of_pair {f g : C.Arr} (hf : Sheet.Arr.On f X Y)
      by show g.tgt = f.src; rw [hg.tgt, hf.src]⟩
   have hfg' : Sheet.Arr.comp f g = Sheet.Ob.id f.tgt := by
     rw [hf.tgt]; exact hfg
-  have hex : ∃ h, (Sheet.Arr.On h (Sheet.Ob.id f.tgt).src f.src ∧
-        Sheet.Arr.comp f h = Sheet.Ob.id f.tgt) ∧
+  have hex : ∃ h, Sheet.Arr.On h (Sheet.Ob.id f.tgt).src f.src ∧
+        Sheet.Arr.comp f h = Sheet.Ob.id f.tgt ∧
       ∀ h', Sheet.Arr.On h' (Sheet.Ob.id f.tgt).src f.src →
         Sheet.Arr.comp f h' = Sheet.Ob.id f.tgt → h' = h :=
     ⟨g, ⟨hg', hfg'⟩, fun h' hon hcomp => by
@@ -381,9 +381,8 @@ private theorem inv_eq_of_pair {f g : C.Arr} (hf : Sheet.Arr.On f X Y)
         rw [hf.tgt] at hcomp; exact hcomp
       exact (inv_unique (f := f) (g := g) (g' := h') hg hon' hgf hcomp').symm⟩
   unfold Sheet.Arr.inv Sheet.Arr.into Sheet.Arr.pick
-  split with hpos
-  · exact (hpos.choose_spec.2 g hg' hfg').symm
-  · exact absurd hex hpos
+  rw [dite_eq_left hex]
+  exact (hex.choose_spec.2.2 g hg' hfg').symm
 
 private theorem intertwines_inv_actual {L : Label X.End α}
     {M : Label Y.End α} {f g : C.Arr} (h : L.Intertwines M f)
