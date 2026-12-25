@@ -42,10 +42,7 @@ lemma band_integral_exp_neg (q : Strip) (c : ℝ) :
   have hderiv : ∀ t ∈ Set.uIcc q.x (q.x + q.ℓ),
       HasDerivAt (fun t => -exp (-t)) (exp (-t)) t := by
     intro t _
-    have hneg : HasDerivAt (fun t : ℝ => -t) (-1) t := by
-      simpa using (hasDerivAt_id t).neg
-    simpa [Function.comp_def] using
-      ((hasDerivAt_exp (-t)).comp t hneg).neg
+    exact ((Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)).neg
   have hint : IntervalIntegrable (fun t => exp (-t)) volume q.x (q.x + q.ℓ) :=
     (by fun_prop : Continuous fun t : ℝ => exp (-t)).intervalIntegrable _ _
   unfold Strip.band
@@ -88,12 +85,11 @@ lemma moment_half (q : Strip) :
       ring
     show q.f t * q.bankAt t * exp ((1 / 2) * t) = q.m * q.b * exp (q.x / 2)
     rw [hexp, show (q.x - t) + (t - q.x) / 2 + (1 / 2) * t = q.x / 2 by ring]
-    ring
   unfold Strip.moment
   rw [hfun, integral_const]
-  have hvol : (volume q.band).toReal = q.ℓ := by
-    unfold Strip.band
-    rw [Real.volume_Ioc]
+  have hvol : (volume.restrict q.band).real Set.univ = q.ℓ := by
+    unfold MeasureTheory.Measure.real Strip.band
+    rw [Measure.restrict_apply_univ, Real.volume_Ioc]
     simp only [add_sub_cancel_left, ENNReal.toReal_ofReal q.pos.le]
   rw [hvol, smul_eq_mul]
   ring
