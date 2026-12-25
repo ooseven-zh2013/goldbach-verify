@@ -190,7 +190,7 @@ theorem Conjectures.MolsTen.ApnDerivativeImageHalf : ∀ (G : Type) [AddCommGrou
       rw [hpair]
       exact hg p.1 hp
   have hinj : Set.InjOn φ
-      ((Finset.univ.image D) ×ˢ (Finset.univ : Finset Bool)) := by
+      ↑((Finset.univ.image D) ×ˢ (Finset.univ : Finset Bool)) := by
     intro p hp q hq h
     simp only [Finset.coe_product, Finset.coe_univ, Set.mem_prod,
       Set.mem_univ, and_true] at hp hq
@@ -199,7 +199,7 @@ theorem Conjectures.MolsTen.ApnDerivativeImageHalf : ∀ (G : Type) [AddCommGrou
       have h2 := hDφ q hq
       rw [h] at h1
       rw [h1] at h2
-      exact h2.symm
+      exact h2
     have hb : p.2 = q.2 := by
       by_contra hne
       cases hp2 : p.2 <;> cases hq2 : q.2
@@ -264,18 +264,12 @@ theorem Conjectures.MolsTen.ComplementDesignPairCount : ∀ (α : Type) [Decidab
         = B \ (P ∪ Q) := by
       ext b
       simp only [Finset.mem_filter, Finset.mem_sdiff,
-        Finset.mem_union, hP, hQ]
-      constructor
-      · rintro ⟨hb, hx, hy⟩
-        refine ⟨hb, ?_⟩
-        push_neg
-        exact ⟨fun h => hx h.2, fun h => hy h.2⟩
-      · rintro ⟨hb, hnot⟩
-        push_neg at hnot
-        exact ⟨hb, fun hx => hnot.1 ⟨hb, hx⟩,
-          fun hy => hnot.2 ⟨hb, hy⟩⟩
+        Finset.mem_union, hP, hQ, Finset.mem_filter]
+      tauto
     rw [heq]
-    exact Finset.card_sdiff_add_card hsub
+    have hsd := Finset.card_sdiff hsub
+    have hle := Finset.card_le_card hsub
+    omega
   omega
 
 
@@ -287,15 +281,14 @@ theorem Conjectures.MolsTen.TakasakiQuandleIdentities : ∀ (G : Type) [AddCommG
   · intro y
     have hinv : Function.Involutive (fun x : G => 2 • y - x) := by
       intro x
-      simp only []
-      rw [two_smul, two_smul]
+      simp only [two_smul]
       abel
     exact hinv.bijective
   · intro x y z
-    rw [two_smul, two_smul, two_smul, two_smul]
+    simp only [two_smul]
     abel
   · intro x y
-    rw [two_smul, two_smul]
+    simp only [two_smul]
     abel
 
 
@@ -316,7 +309,7 @@ theorem Conjectures.MolsTen.BinarySpherePackingRadiusOne : ∀ (n : ℕ) (C : Fi
       simp only [hflip]
       rw [if_neg hk]
   have hinj : Set.InjOn (fun p : (Fin n → Bool) × Option (Fin n) =>
-      flip p.1 p.2) (C ×ˢ (Finset.univ : Finset (Option (Fin n)))) := by
+      flip p.1 p.2) ↑(C ×ˢ (Finset.univ : Finset (Option (Fin n)))) := by
     intro p hp q hq h
     simp only [Finset.coe_product, Finset.coe_univ, Set.mem_prod,
       Set.mem_univ, and_true] at hp hq
@@ -356,7 +349,7 @@ theorem Conjectures.MolsTen.BinarySpherePackingRadiusOne : ∀ (n : ℕ) (C : Fi
           exfalso
           have e := congrFun h j
           simp only [hflip, hp2, hq2] at e
-          rw [if_pos rfl, ← hcc] at e
+          rw [if_true, ← hcc] at e
           cases hj : p.1 j <;> simp [hj] at e
       | some i =>
         cases hq2 : q.2 with
@@ -364,15 +357,15 @@ theorem Conjectures.MolsTen.BinarySpherePackingRadiusOne : ∀ (n : ℕ) (C : Fi
           exfalso
           have e := congrFun h i
           simp only [hflip, hp2, hq2] at e
-          rw [if_pos rfl, hcc] at e
+          rw [if_true, hcc] at e
           cases hi : q.1 i <;> simp [hi] at e
         | some j =>
           by_cases hij : i = j
-          · rw [hp2, hq2, hij]
+          · rw [hij]
           · exfalso
             have e := congrFun h i
             simp only [hflip, hp2, hq2] at e
-            rw [if_pos rfl, if_neg hij, ← hcc] at e
+            rw [if_true, if_neg hij, ← hcc] at e
             cases hi : p.1 i <;> simp [hi] at e
     exact Prod.ext hcc hoo
   have hcard : (C ×ˢ (Finset.univ
