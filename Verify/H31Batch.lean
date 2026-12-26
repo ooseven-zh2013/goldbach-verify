@@ -56,6 +56,9 @@ theorem Conjectures.MolsTen.LangfordSequenceParity : ∀ (n : ℕ) (a b : Fin n 
             intro i _
             exact_mod_cast (ZMod.natCast_mod i.val 2).symm
     exact (ZMod.natCast_eq_natCast_iff n (n / 2) 2).mp hcast
+  have hdecomp : n = 4 * (n / 4) + n % 4 := by omega
+  have hlt : n % 4 < 4 := Nat.mod_lt n (by norm_num)
+  have hhalf : n / 2 = 2 * (n / 4) + (n % 4) / 2 := by omega
   omega
 
 
@@ -125,7 +128,9 @@ theorem Conjectures.MolsTen.NetDegreeBound : ∀ (α : Type) [Fintype α] [Decid
   have hfact : n * n - 1 = (n + 1) * (n - 1) := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
     have : (m + 2) * (m + 2) - 1 = (m + 3) * (m + 1) := by
-      rw [Nat.sub_eq_iff_eq_add (by positivity : 1 ≤ (m + 2) * (m + 2))]
+      rw [Nat.sub_eq_iff_eq_add (by
+        have hpos := Nat.mul_pos (m := m + 2) (n := m + 2) (by omega) (by omega)
+        omega : 1 ≤ (m + 2) * (m + 2))]
       ring
     simpa using this
   rw [hfact] at hle
