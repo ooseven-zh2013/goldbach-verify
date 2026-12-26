@@ -21,7 +21,8 @@ theorem Conjectures.MolsTen.HarrisFkgBooleanCorrelation : ∀ (n : ℕ) (f g : (
         calc ∑ x, h x = ∑ p : Bool × (Fin n → Bool), h (Fin.cons p.1 p.2) := by
               apply Fintype.sum_equiv e
               intro x
-              simp [e]
+              show h x = h (Fin.cons (x 0) (fun i => x i.succ))
+              rw [Fin.cons_self_tail]
           _ = ∑ b : Bool, ∑ t, h (Fin.cons b t) := Fintype.sum_prod_type _
           _ = (∑ t, h (Fin.cons false t)) + ∑ t, h (Fin.cons true t) := by
               simp [Fintype.sum_bool]
@@ -132,7 +133,7 @@ theorem Conjectures.MolsTen.GibbsRelativeEntropyNonnegative : ∀ (ι : Type) [F
     have hmul : p i * Real.log (q i / p i) ≤ q i - p i := by
       have h := mul_le_mul_of_nonneg_left hlog (hp i).le
       have hcancel : p i * (q i / p i - 1) = q i - p i := by
-        field_simp
+        field_simp [ne_of_gt (hp i)]
       linarith [hcancel ▸ h]
     rw [heq]
     linarith
@@ -179,21 +180,17 @@ theorem Conjectures.MolsTen.MaxCutHalfEdges : ∀ (n : ℕ) (E : Finset (Fin n �
             (fun S => if e.1 ∈ S then S.erase e.1 else insert e.1 S)
           · intro S hS
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
-            exact (hflip S).mpr (fun h => by
-              rcases hS with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases h with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
-                simp_all)
+            exact fun h => (hflip S).mp h hS
           · intro S hS
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
-            exact of_not_not (fun h => hS ((hflip S).mp (by
-              by_cases h1 : e.1 ∈ S <;> by_cases h2 : e.2 ∈ S <;>
-                simp_all [hij, Ne.symm hij])))
+            exact (hflip S).mpr hS
           · intro S _
             exact hinv S
           · intro S _
             exact hinv S
         have htotal := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Finset (Fin (n + 1)))))
           (p := fun S : Finset (Fin (n + 1)) => (e.1 ∈ S ∧ e.2 ∉ S) ∨ (e.1 ∉ S ∧ e.2 ∈ S))
-        rw [Finset.card_univ, Fintype.card_finset, Fintype.card_fin] at htotal
+        rw [Finset.card_univ, Fintype.card_finset, Fintype.card_fin, pow_succ'] at htotal
         omega
       have hsum : ∑ S : Finset (Fin (n + 1)),
           (E.filter (fun e => (e.1 ∈ S ∧ e.2 ∉ S) ∨ (e.1 ∉ S ∧ e.2 ∈ S))).card =
@@ -249,8 +246,7 @@ theorem Conjectures.MolsTen.LoomisWhitneyThreeDimensional : ∀ (α β γ : Type
       rw [Finset.card_sigma]
       apply Finset.sum_congr rfl
       intro q _
-      rw [Finset.card_product]
-      rfl
+      rw [Finset.card_product, ← pow_two]
     have hle : ((Pxy.sigma fun q =>
         (A.filter (fun p => (p.1, p.2.1) = q)) ×ˢ
           (A.filter (fun p => (p.1, p.2.1) = q)))).card ≤
@@ -272,7 +268,7 @@ theorem Conjectures.MolsTen.LoomisWhitneyThreeDimensional : ∀ (α β γ : Type
         obtain ⟨-, ⟨-, h1⟩, ⟨-, h2⟩⟩ := hx
         obtain ⟨-, ⟨-, h3⟩, ⟨-, h4⟩⟩ := hy
         simp only [Prod.mk.injEq] at h1 h2 h3 h4 hxy
-        obtain ⟨ha, hb, hc, hb2, hc2⟩ := hxy
+        obtain ⟨⟨ha, hc⟩, hb2, hc2⟩ := hxy
         subst ha
         subst hc
         subst hb2
@@ -341,8 +337,7 @@ theorem Conjectures.MolsTen.AdditiveEnergyLowerBound : ∀ A : Finset ℤ, A.car
       rw [Finset.card_sigma]
       apply Finset.sum_congr rfl
       intro s _
-      rw [Finset.card_product]
-      rfl
+      rw [Finset.card_product, ← pow_two]
     rw [← hsigma]
     apply Finset.card_nbij'
       (fun x => (x.2.1.1, x.2.1.2, x.2.2.1, x.2.2.2))
