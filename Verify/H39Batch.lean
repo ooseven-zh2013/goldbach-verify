@@ -3,6 +3,7 @@ import Mathlib
 
 theorem Conjectures.MolsTen.WeierstrassProductInequality : ∀ (ι : Type) (s : Finset ι) (a : ι → ℝ), (∀ i ∈ s, 0 ≤ a i) → (∀ i ∈ s, a i ≤ 1) → 1 - ∑ i ∈ s, a i ≤ ∏ i ∈ s, (1 - a i) := by
   intro ι s a ha0 ha1
+  classical
   induction s using Finset.induction with
   | empty => simp
   | insert x s hx ih =>
@@ -13,8 +14,10 @@ theorem Conjectures.MolsTen.WeierstrassProductInequality : ∀ (ι : Type) (s : 
     have hih := ih hs0 hs1
     have hprod_nonneg : 0 ≤ ∏ i ∈ s, (1 - a i) :=
       Finset.prod_nonneg fun i hi => by linarith [hs1 i hi]
-    have hprod_le : ∏ i ∈ s, (1 - a i) ≤ 1 :=
-      Finset.prod_le_one (fun i hi => by linarith [hs1 i hi]) (fun i hi => by linarith [hs0 i hi])
+    have hprod_le : ∏ i ∈ s, (1 - a i) ≤ 1 := by
+      calc ∏ i ∈ s, (1 - a i) ≤ ∏ _i ∈ s, (1 : ℝ) :=
+            Finset.prod_le_prod (fun i hi => by linarith [hs1 i hi]) (fun i hi => by linarith [hs0 i hi])
+        _ = 1 := Finset.prod_const_one
     rw [Finset.sum_insert hx, Finset.prod_insert hx]
     have hmul : a x * (∏ i ∈ s, (1 - a i)) ≤ a x := by
       have h := mul_le_mul_of_nonneg_left hprod_le hax0
@@ -49,11 +52,11 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
   haveI : Fact p.Prime := ⟨hp⟩
   haveI : NeZero p := ⟨hp.pos.ne'⟩
   have hppos : 0 < p := hp.pos
-  set s : Finset (ℕ × ℕ) := (Finset.range (m + 1)).product (Finset.range (m + 1)) with hs
+  set s : Finset (ℕ × ℕ) := (Finset.range (m + 1)) ×ˢ (Finset.range (m + 1)) with hs
   have hscard : s.card = (m + 1) ^ 2 := by
     rw [hs, Finset.card_product, Finset.card_range, sq]
   have hlt : (Finset.univ : Finset (ZMod p)).card < s.card := by
-    rw [Finset.card_univ, Fintype.card_zmod, hscard]
+    rw [Finset.card_univ, ZMod.card p, hscard]
     exact hcard
   obtain ⟨x, hx, y, hy, hxy, hcoll⟩ :=
     Finset.exists_ne_map_eq_of_card_lt_of_maps_to hlt
@@ -160,20 +163,22 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
     linear_combination h2
 
 
+open Matrix
+
 theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n → ∀ P : Fin n → Fin n → ℝ, (∀ i j, 0 ≤ P i j) → (∀ i, ∑ j, P i j = 1) → ∃ π : Fin n → ℝ, (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1 ∧ ∀ j, π j = ∑ i, π i * P i j := by
   intro n hn P hPnn hPsum
   classical
   set M : Matrix (Fin n) (Fin n) ℝ := Matrix.of P with hM
   have hones : (M - 1) *ᵥ (fun _ => (1 : ℝ)) = 0 := by
     funext i
-    simp [Matrix.sub_mulVec, Matrix.mulVec, Matrix.dotProduct, hM, hPsum i]
+    simp [Matrix.sub_mulVec, Matrix.mulVec, dotProduct, hM, hPsum i]
   have hones_ne : (fun _ : Fin n => (1 : ℝ)) ≠ 0 := by
     intro h
     have h0 := congrFun h ⟨0, hn⟩
     simp at h0
   have hdet : (M - 1).det = 0 := by
     by_contra hne
-    exact hones_ne ((Matrix.mulVec_eq_zero_iff hne).mp hones)
+    exact hones_ne (Matrix.eq_zero_of_mulVec_eq_zero hne hones)
   have hdetT : (Mᵀ - 1).det = 0 := by
     have h : Mᵀ - 1 = (M - 1)ᵀ := by
       rw [Matrix.transpose_sub, Matrix.transpose_one]
@@ -187,7 +192,7 @@ theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n 
   have hxeq : ∀ j, x j = ∑ i, x i * P i j := by
     intro j
     have h := congrFun hTx j
-    simp only [Matrix.mulVec, Matrix.transpose_apply, Matrix.of_apply, Matrix.dotProduct] at h
+    simp only [Matrix.mulVec, Matrix.transpose_apply, Matrix.of_apply, dotProduct] at h
     rw [← h]
     apply Finset.sum_congr rfl
     intro i _
@@ -230,7 +235,7 @@ theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n 
     ring
 
 
-theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fintype ι] [DecidableEq α] (A : ι → Finset α), 2 * (∑ i, (A i).card : ℤ) - ∑ i, ∑ j ∈ Finset.univ.erase i, ((A i ∩ A j).card : ℤ) ≤ 2 * ((Finset.univ.biUnion A).card : ℤ) := by
+theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fintype ι] [DecidableEq ι] [DecidableEq α] (A : ι → Finset α), 2 * (∑ i, (A i).card : ℤ) - ∑ i, ∑ j ∈ Finset.univ.erase i, ((A i ∩ A j).card : ℤ) ≤ 2 * ((Finset.univ.biUnion A).card : ℤ) := by
   intro ι α _ _ A
   classical
   set U : Finset α := Finset.univ.biUnion A with hU
@@ -279,7 +284,7 @@ theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fin
   have hsum2 : (∑ i, ∑ j ∈ Finset.univ.erase i, ((A i ∩ A j).card : ℤ))
       = ∑ x ∈ U, ((∑ i, ind x i) * (∑ i, ind x i) - ∑ i, ind x i) := by
     have herase : ∀ i, (∑ j ∈ Finset.univ.erase i, ((A i ∩ A j).card : ℤ))
-        = ∑ j, (if j = i then 0 else ∑ x ∈ U, ind x i * ind x j) := by
+        = ∑ j, (if j ≠ i then ∑ x ∈ U, ind x i * ind x j else 0) := by
       intro i
       rw [← Finset.sum_filter]
       have hfilter : Finset.univ.filter (fun j => ¬ j = i) = Finset.univ.erase i := by
@@ -290,20 +295,20 @@ theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fin
       intro j _
       rw [hcard_inter i j]
     have step1 : (∑ i, ∑ j ∈ Finset.univ.erase i, ((A i ∩ A j).card : ℤ))
-        = ∑ x ∈ U, ∑ i, ∑ j, (if j = i then 0 else ind x i * ind x j) := by
+        = ∑ x ∈ U, ∑ i, ∑ j, (if j ≠ i then ind x i * ind x j else 0) := by
       have e0 : (∑ i, ∑ j ∈ Finset.univ.erase i, ((A i ∩ A j).card : ℤ))
-          = ∑ i, ∑ j, ∑ x ∈ U, (if j = i then (0 : ℤ) else ind x i * ind x j) := by
+          = ∑ i, ∑ j, ∑ x ∈ U, (if j ≠ i then ind x i * ind x j else 0) := by
         apply Finset.sum_congr rfl
         intro i _
         rw [herase i]
         apply Finset.sum_congr rfl
         intro j _
         by_cases hji : j = i <;> simp [hji]
-      have e1 : (∑ i, ∑ j, ∑ x ∈ U, (if j = i then (0 : ℤ) else ind x i * ind x j))
-          = ∑ i, ∑ x ∈ U, ∑ j, (if j = i then (0 : ℤ) else ind x i * ind x j) :=
+      have e1 : (∑ i, ∑ j, ∑ x ∈ U, (if j ≠ i then ind x i * ind x j else 0))
+          = ∑ i, ∑ x ∈ U, ∑ j, (if j ≠ i then ind x i * ind x j else 0) :=
         Finset.sum_congr rfl (fun i _ => Finset.sum_comm)
-      have e2 : (∑ i, ∑ x ∈ U, ∑ j, (if j = i then (0 : ℤ) else ind x i * ind x j))
-          = ∑ x ∈ U, ∑ i, ∑ j, (if j = i then (0 : ℤ) else ind x i * ind x j) :=
+      have e2 : (∑ i, ∑ x ∈ U, ∑ j, (if j ≠ i then ind x i * ind x j else 0))
+          = ∑ x ∈ U, ∑ i, ∑ j, (if j ≠ i then ind x i * ind x j else 0) :=
         Finset.sum_comm
       rw [e0, e1, e2]
     rw [step1]
@@ -315,16 +320,16 @@ theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fin
       simp only
       by_cases hi : x ∈ A i <;> simp [hi]
     have hprod : (∑ i, ind x i) * (∑ i, ind x i)
-        = (∑ i, ∑ j, (if j = i then 0 else ind x i * ind x j)) + ∑ i, ind x i := by
+        = (∑ i, ∑ j, (if j ≠ i then ind x i * ind x j else 0)) + ∑ i, ind x i := by
       rw [Finset.sum_mul_sum, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro i _
       have hsplit : (∑ j, ind x i * ind x j)
-          = (∑ j, (if j = i then 0 else ind x i * ind x j)) + ind x i := by
+          = (∑ j, (if j ≠ i then ind x i * ind x j else 0)) + ind x i := by
         have h := Finset.sum_erase_add Finset.univ (fun j => ind x i * ind x j) (Finset.mem_univ i)
         rw [hdiag i] at h
         have herase2 : (∑ j ∈ Finset.univ.erase i, ind x i * ind x j)
-            = ∑ j, (if j = i then 0 else ind x i * ind x j) := by
+            = ∑ j, (if j ≠ i then ind x i * ind x j else 0) := by
           rw [← Finset.sum_filter]
           have hfilter : Finset.univ.filter (fun j => ¬ j = i) = Finset.univ.erase i := by
             ext j
@@ -364,6 +369,8 @@ theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fin
       exact mul_nonneg (by linarith) (by linarith)
   nlinarith [hnonneg]
 
+
+open scoped Pointwise
 
 theorem Conjectures.MolsTen.SumsetIntegerLowerBound : ∀ A B : Finset ℤ, A.Nonempty → B.Nonempty → A.card + B.card - 1 ≤ (A + B).card := by
   intro A B hA hB
@@ -405,7 +412,7 @@ theorem Conjectures.MolsTen.SumsetIntegerLowerBound : ∀ A B : Finset ℤ, A.No
       obtain ⟨b, hb, hb_eq⟩ := hx2
       have h1 : a ≤ amax := hamax a ha
       have h2 : bmin ≤ b := hbmin b hb
-      have h3 : a + bmin = amax + b := by rw [← ha_eq, ← hb_eq]
+      have h3 : a + bmin = amax + b := by rw [ha_eq, hb_eq]
       have h4 : a = amax := by linarith
       rw [← ha_eq, h4]
     · intro hx
@@ -446,7 +453,7 @@ theorem Conjectures.MolsTen.BellmanContraction : ∀ (S A : Type) [Fintype S] [F
             rw [← Finset.sum_mul, hPsum s a, one_mul]
     have hle_sup : r s a + γ * ∑ t, P s a t * v t
         ≤ Finset.univ.sup' Finset.univ_nonempty (fun a => r s a + γ * ∑ t, P s a t * v t) :=
-      Finset.le_sup' _ (Finset.mem_univ a)
+      Finset.le_sup' (fun a => r s a + γ * ∑ t, P s a t * v t) (Finset.mem_univ a)
     have hγmul : γ * (∑ t, P s a t * u t) ≤ γ * (∑ t, P s a t * v t) + γ * D := by
       have h := mul_le_mul_of_nonneg_left hsum_le hγ
       rw [mul_add] at h
@@ -473,6 +480,7 @@ theorem Conjectures.MolsTen.DirichletApproximation : ∀ (α : ℝ) (N : ℕ), 0
       (f := fun k : ℕ => ⌊(N : ℝ) * Int.fract ((k : ℝ) * α)⌋₊)
       (by
         intro k _
+        show ⌊(N : ℝ) * Int.fract ((k : ℝ) * α)⌋₊ ∈ Finset.range N
         rw [Finset.mem_range]
         apply Nat.floor_lt (by positivity)
         have h1 : Int.fract ((k : ℝ) * α) < 1 := Int.fract_lt_one _
