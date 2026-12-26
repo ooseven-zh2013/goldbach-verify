@@ -3,7 +3,10 @@ import Mathlib
 
 theorem Conjectures.MolsTen.SinkhornCrossRatioInvariant : ∀ (n : ℕ) (a : Fin n → Fin n → ℝ) (r c : Fin n → ℝ) (i k j l : Fin n), (∀ x y, a x y ≠ 0) → (∀ x, r x ≠ 0) → (∀ x, c x ≠ 0) → (r i * c j * a i j) * (r k * c l * a k l) / ((r i * c l * a i l) * (r k * c j * a k j)) = a i j * a k l / (a i l * a k j) := by
   intro n a r c i k j l ha hr hc
-  field_simp
+  rw [div_eq_div_iff
+    (mul_ne_zero (mul_ne_zero (mul_ne_zero (hr i) (hc l)) (ha i l))
+      (mul_ne_zero (mul_ne_zero (hr k) (hc j)) (ha k j)))
+    (mul_ne_zero (ha i l) (ha k j))]
   ring
 
 
@@ -74,7 +77,7 @@ theorem Conjectures.MolsTen.BinPackingDualWeightingCertificate : ∀ (n m : ℕ)
     obtain ⟨k, hk⟩ := hcover i
     calc (1 : ℝ) = (if i ∈ B k then (1 : ℝ) else 0) := (if_pos hk).symm
       _ ≤ ∑ k', (if i ∈ B k' then (1 : ℝ) else 0) :=
-          Finset.single_le_sum
+          Finset.single_le_sum (f := fun k' => if i ∈ B k' then (1 : ℝ) else 0)
             (fun k' _ => by split_ifs <;> norm_num) (Finset.mem_univ k)
   calc ∑ i, w i = ∑ i, w i * 1 := by simp
     _ ≤ ∑ i, w i * (∑ k, (if i ∈ B k then (1 : ℝ) else 0)) :=

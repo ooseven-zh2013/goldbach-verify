@@ -136,7 +136,7 @@ theorem Conjectures.MolsTen.HaemersTraceCertificate : ∀ (n d : ℕ) (u w : Fin
 theorem Conjectures.MolsTen.DifferentialPrivacyCompositionBound : ∀ (n : ℕ) (p q e : Fin n → ℝ), (∀ i, 0 ≤ p i) → (∀ i, p i ≤ Real.exp (e i) * q i) → ∏ i, p i ≤ Real.exp (∑ i, e i) * ∏ i, q i := by
   intro n p q e hp h
   calc ∏ i, p i ≤ ∏ i, (Real.exp (e i) * q i) :=
-        Finset.prod_le_prod (fun i _ => hp i) (fun i _ => h i)
+        Finset.prod_le_prod (s := Finset.univ) (f := p) (g := fun i => Real.exp (e i) * q i) (fun i _ => hp i) (fun i _ => h i)
     _ = Real.exp (∑ i, e i) * ∏ i, q i := by
         rw [Finset.prod_mul_distrib, ← Real.exp_sum]
 
@@ -146,7 +146,6 @@ theorem Conjectures.MolsTen.SecureAggregationMaskCancellation : ∀ (n : ℕ) (x
   have hmask : ∑ i, ∑ j, m i j = 0 := by
     have hneg : ∑ i, ∑ j, m i j = -(∑ i, ∑ j, m i j) := by
       calc ∑ i, ∑ j, m i j = ∑ j, ∑ i, m i j := Finset.sum_comm
-        _ = ∑ i, ∑ j, m j i := Finset.sum_comm
         _ = ∑ i, ∑ j, -m i j := by
             apply Finset.sum_congr rfl
             intro i _

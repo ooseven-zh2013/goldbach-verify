@@ -76,7 +76,7 @@ theorem Conjectures.MolsTen.IncidencePointLineCountingBound : ∀ (p l : ℕ) (a
     linarith
   have hsumterm := Finset.sum_le_sum fun j _ => hterm j
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, ← Finset.sum_comm] at hsumterm
+    nsmul_eq_mul, Finset.sum_comm] at hsumterm
   have hcast : (l : ℝ) * ((l - 1 : ℕ) : ℝ) ≤ (l : ℝ) ^ 2 - (l : ℝ) := by
     rcases Nat.eq_zero_or_pos l with h | h
     · subst h

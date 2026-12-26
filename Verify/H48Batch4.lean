@@ -8,7 +8,7 @@ theorem Conjectures.MolsTen.LayernormNormalizationIdentity : ∀ (n : ℕ) (x : 
     have hn0 : n = 0 := by exact_mod_cast h
     subst hn0
     simp at hvar
-    exact hsg (pow_eq_zero hvar)
+    exact hsg (by simpa using hvar)
   have hsumx : ∑ i, (x i - mu) = 0 := by
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, hmu, mul_div_cancel₀ _ hn, sub_self]
@@ -28,8 +28,8 @@ theorem Conjectures.MolsTen.LayernormNormalizationIdentity : ∀ (n : ℕ) (x : 
   exact ⟨h1, h2⟩
 
 
-theorem Conjectures.MolsTen.SteinhausDifferenceCoveringBound : ∀ (G : Type) [Fintype G] [AddGroup G] (A : Finset G), Fintype.card G < 2 * A.card → ∀ x : G, ∃ a ∈ A, ∃ b ∈ A, a + b = x := by
-  intro G _ _ A hA x
+theorem Conjectures.MolsTen.SteinhausDifferenceCoveringBound : ∀ (G : Type) [Fintype G] [AddGroup G] [DecidableEq G] (A : Finset G), Fintype.card G < 2 * A.card → ∀ x : G, ∃ a ∈ A, ∃ b ∈ A, a + b = x := by
+  intro G _ _ _ A hA x
   by_cases h : ∃ a, a ∈ A ∧ a ∈ A.image (fun b => x - b)
   · obtain ⟨a, haA, haB⟩ := h
     obtain ⟨b, hbA, hb⟩ := Finset.mem_image.mp haB
@@ -92,8 +92,8 @@ theorem Conjectures.MolsTen.PrueferLeafCountingBound : ∀ (n : ℕ) (c : Fin n 
       _ ≤ ∑ i, c i :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
             fun i _ _ => Nat.zero_le _
-  have hpart := Finset.card_filter_add_card_filter_not Finset.univ
-    (fun i => c i = 0)
+  have hpart := Finset.card_filter_add_card_filter_not (s := Finset.univ)
+    (p := fun i => c i = 0)
   rw [Finset.card_univ, Fintype.card_fin] at hpart
   omega
 
