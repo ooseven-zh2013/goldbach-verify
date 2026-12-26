@@ -40,7 +40,7 @@ theorem Conjectures.MolsTen.CouplingTotalVariationBound : ∀ (n : ℕ) (π : Fi
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro y _
-        rw [Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+        rw [Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro x _
         by_cases hxy : y = x <;> simp [hxy, eq_comm] <;> ring
@@ -91,7 +91,7 @@ theorem Conjectures.MolsTen.ShortestPathCertificate : ∀ (n k l : ℕ) (w : Fin
       intro i hi
       rw [Finset.mem_range] at hi
       linarith [htight i hi]
-    rw [Finset.sum_congr rfl hterm, Finset.sum_range_sub' (fun i => d (x i)) k,
+    rw [Finset.sum_congr rfl hterm, Finset.sum_range_sub (fun i => d (x i)) k,
       hxk, hx0, hds, sub_zero]
   · have hle : ∑ i ∈ Finset.range l, (d (y (i + 1)) - d (y i))
         ≤ ∑ i ∈ Finset.range l, w (y i) (y (i + 1)) := by
@@ -99,7 +99,7 @@ theorem Conjectures.MolsTen.ShortestPathCertificate : ∀ (n k l : ℕ) (w : Fin
       intro i _
       have h := hfeas (y i) (y (i + 1))
       linarith
-    rw [Finset.sum_range_sub' (fun i => d (y i)) l, hyl, hy0, hds, sub_zero] at hle
+    rw [Finset.sum_range_sub (fun i => d (y i)) l, hyl, hy0, hds, sub_zero] at hle
     exact hle
 
 
@@ -146,9 +146,9 @@ theorem Conjectures.MolsTen.CantelliInequality : ∀ (n : ℕ) (x : Fin n → �
     have h2 := mul_le_mul_of_nonneg_left hcard
       (by positivity : (0 : ℝ) ≤ ((n : ℝ) * t) ^ 2)
     have eL : ((n : ℝ) * t) ^ 2 * ((E.card : ℝ) * ((S + n * t ^ 2) / ((n : ℝ) * t)) ^ 2)
-        = (E.card : ℝ) * (S + n * t ^ 2) ^ 2 := by field_simp [hn0, ht0]; ring
+        = (E.card : ℝ) * (S + n * t ^ 2) ^ 2 := by field_simp [hn0, ht0]
     have eR : ((n : ℝ) * t) ^ 2 * (S * (S + n * t ^ 2) / ((n : ℝ) * t ^ 2))
-        = n * S * (S + n * t ^ 2) := by field_simp [hn0, ht0]; ring
+        = n * S * (S + n * t ^ 2) := by field_simp [hn0, ht0]
     rw [eL, eR] at h2
     exact h2
   have hfinal : (E.card : ℝ) * (S + n * t ^ 2) ≤ n * S := by
