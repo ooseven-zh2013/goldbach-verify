@@ -67,7 +67,7 @@ theorem Conjectures.MolsTen.KmeansVarianceDecomposition : ∀ (n d : ℕ) (x : F
         = 2 * (m j - c j) * ∑ i, (x i j - m j) := by
           rw [Finset.mul_sum]
       _ = 0 := by rw [hinner, mul_zero]
-  have hlast : ∑ i, ∑ j, (m j - c j) ^ 2 = n * ∑ j, (m j - c j) ^ 2 := by
+  have hlast : ∑ i : Fin n, ∑ j, (m j - c j) ^ 2 = n * ∑ j, (m j - c j) ^ 2 := by
     rw [Finset.sum_const]
     simp [nsmul_eq_mul]
   calc ∑ i, ∑ j, (x i j - c j) ^ 2
@@ -120,11 +120,12 @@ theorem Conjectures.MolsTen.JohnsonCodeAveragingBound : ∀ (n w : ℕ) (C : Fin
       = ∑ i, (C.filter (fun c => c i = true)).card := by
     calc C.card * w
         = ∑ c ∈ C, w := by
-          rw [Finset.sum_const, nsmul_eq_mul]
+          rw [Finset.sum_const, smul_eq_mul]
       _ = ∑ c ∈ C, ∑ i, (if c i = true then 1 else 0) := by
           apply Finset.sum_congr rfl
           intro c hc
-          rw [Finset.sum_boole, hweight c hc]
+          rw [← hweight c hc]
+          exact (Finset.sum_boole _ _).symm
       _ = ∑ i, ∑ c ∈ C, (if c i = true then 1 else 0) := Finset.sum_comm
       _ = ∑ i, (C.filter (fun c => c i = true)).card := by
           apply Finset.sum_congr rfl
@@ -139,7 +140,6 @@ theorem Conjectures.MolsTen.JohnsonCodeAveragingBound : ∀ (n w : ℕ) (C : Fin
     Finset.sum_lt_sum_of_nonempty hnonempty (fun i _ => hcon i)
   rw [← Finset.mul_sum, ← hdouble] at hlt
   have hsumconst : ∑ i : Fin n, C.card * w = n * (C.card * w) := by
-    rw [Finset.sum_const]
-    simp [nsmul_eq_mul]
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
   rw [hsumconst] at hlt
   exact lt_irrefl _ hlt

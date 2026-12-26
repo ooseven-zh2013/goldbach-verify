@@ -28,7 +28,10 @@ theorem Conjectures.MolsTen.MedianAbsoluteDeviationOptimality : ∀ (n : ℕ) (p
           ring
         rw [heq]
         nlinarith [hp i, hqq]
-    have hsum_point := Finset.sum_le_sum (fun i _ => hpoint i)
+    have hsum_point : ∑ i, (p i * |d i - q| + (q' - q) * p i
+        - 2 * (if q < d i then p i * (q' - q) else 0))
+        ≤ ∑ i, p i * |d i - q'| :=
+      Finset.sum_le_sum (fun i _ => hpoint i)
     have hite : ∑ i, (if q < d i then p i * (q' - q) else 0)
         = (∑ i ∈ Finset.univ.filter (fun i => q < d i), p i) * (q' - q) := by
       rw [← Finset.sum_filter, Finset.sum_mul]
@@ -60,7 +63,10 @@ theorem Conjectures.MolsTen.MedianAbsoluteDeviationOptimality : ∀ (n : ℕ) (p
           ring
         rw [heq]
         nlinarith [hp i, hqq]
-    have hsum_point := Finset.sum_le_sum (fun i _ => hpoint i)
+    have hsum_point : ∑ i, (p i * |d i - q| + (q - q') * p i
+        - 2 * (if d i < q then p i * (q - q') else 0))
+        ≤ ∑ i, p i * |d i - q'| :=
+      Finset.sum_le_sum (fun i _ => hpoint i)
     have hite : ∑ i, (if d i < q then p i * (q - q') else 0)
         = (∑ i ∈ Finset.univ.filter (fun i => d i < q), p i) * (q - q') := by
       rw [← Finset.sum_filter, Finset.sum_mul]

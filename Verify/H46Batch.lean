@@ -141,11 +141,14 @@ theorem Conjectures.MolsTen.BondarevaShapleyCoreCertificate : ∀ (n : ℕ) (v :
     have hterm : ∀ S : Finset (Fin n), lam S * (∑ i ∈ S, x i)
         = ∑ i, (if i ∈ S then lam S * x i else 0) := by
       intro S
-      rw [Finset.mul_sum]
       have hfilter : Finset.univ.filter (fun i => i ∈ S) = S := by
         ext i
         simp
-      rw [← hfilter, Finset.sum_filter]
+      calc lam S * (∑ i ∈ S, x i)
+          = ∑ i ∈ S, lam S * x i := Finset.mul_sum _ _ _
+        _ = ∑ i ∈ Finset.univ.filter (fun i => i ∈ S), lam S * x i := by
+            rw [hfilter]
+        _ = ∑ i, (if i ∈ S then lam S * x i else 0) := Finset.sum_filter _ _
     calc ∑ S, lam S * (∑ i ∈ S, x i)
         = ∑ S, ∑ i, (if i ∈ S then lam S * x i else 0) := by
           apply Finset.sum_congr rfl
@@ -173,6 +176,8 @@ theorem Conjectures.MolsTen.SchurTestOperatorBound : ∀ (m n : ℕ) (K : Fin m 
     have h1 : (0:ℝ) ≤ K i j * q j / p i :=
       div_nonneg (mul_nonneg (hK i j) (hq j).le) (hp i).le
     have hab : (K i j * q j / p i) * (K i j * p i / q j) = (K i j) ^ 2 := by
+      have hpne : p i ≠ 0 := (hp i).ne'
+      have hqne : q j ≠ 0 := (hq j).ne'
       field_simp
       ring
     calc U i j * V i j
@@ -220,6 +225,7 @@ theorem Conjectures.MolsTen.SchurTestOperatorBound : ∀ (m n : ℕ) (K : Fin m 
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro i _
+          have hpne : p i ≠ 0 := (hp i).ne'
           field_simp
           ring
   have hVbound : ∑ i, ∑ j, (V i j) ^ 2 ≤ B * ∑ j, (y j) ^ 2 := by
@@ -249,6 +255,7 @@ theorem Conjectures.MolsTen.SchurTestOperatorBound : ∀ (m n : ℕ) (K : Fin m 
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro j _
+          have hqne : q j ≠ 0 := (hq j).ne'
           field_simp
           ring
   have hUnonneg : (0:ℝ) ≤ ∑ i, ∑ j, (U i j) ^ 2 := by
