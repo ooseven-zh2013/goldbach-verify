@@ -35,15 +35,12 @@ theorem Conjectures.MolsTen.CouplingTotalVariationBound : ∀ (n : ℕ) (π : Fi
       ≤ ∑ x, ∑ y, ((if x = y then 0 else π x y) + (if y = x then 0 else π y x)) :=
         Finset.sum_le_sum fun x _ => hpoint x
     _ = 2 * ∑ x, ∑ y, (if x = y then 0 else π x y) := by
-        rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-          (f := fun x y => (if x = y then 0 else π x y) + (if y = x then 0 else π y x))]
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro y _
-        rw [Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro x _
-        by_cases hxy : y = x <;> simp [hxy, eq_comm] <;> ring
+        simp only [Finset.sum_add_distrib]
+        have hswap : ∑ x, ∑ y, (if y = x then 0 else π y x)
+            = ∑ x, ∑ y, (if x = y then 0 else π x y) := Finset.sum_comm
+        rw [hswap]
+        ring
+
 
 
 theorem Conjectures.MolsTen.ContinuedFractionDeterminantIdentity : ∀ (a : ℕ → ℤ) (p q : ℕ → ℤ), p 1 * q 0 - p 0 * q 1 = 1 → (∀ n, p (n + 2) = a (n + 2) * p (n + 1) + p n) → (∀ n, q (n + 2) = a (n + 2) * q (n + 1) + q n) → ∀ n, p (n + 1) * q n - p n * q (n + 1) = (-1) ^ n := by
