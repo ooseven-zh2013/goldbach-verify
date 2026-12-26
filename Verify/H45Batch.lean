@@ -31,7 +31,7 @@ theorem Conjectures.MolsTen.EffectiveResistanceEnergyIdentity : ∀ (n : ℕ) (w
   rw [hL]
   linarith [hswap, hsum]
 
-theorem Conjectures.MolsTen.WaterFillingKktOptimality : ∀ (n : ℕ) (a x y : Fin n → ℝ) (λ : ℝ), (∀ i, 0 ≤ x i) → (∀ i, 0 ≤ y i) → ∑ i, x i = ∑ i, y i → (∀ i, x i = 0 → a i ≤ λ) → (∀ i, 0 < x i → a i - x i = λ) → ∑ i, (a i * y i - y i ^ 2 / 2) ≤ ∑ i, (a i * x i - x i ^ 2 / 2) := by
+theorem Conjectures.MolsTen.WaterFillingKktOptimality : ∀ (n : ℕ) (a x y : Fin n → ℝ) (lam : ℝ), (∀ i, 0 ≤ x i) → (∀ i, 0 ≤ y i) → ∑ i, x i = ∑ i, y i → (∀ i, x i = 0 → a i ≤ lam) → (∀ i, 0 < x i → a i - x i = lam) → ∑ i, (a i * y i - y i ^ 2 / 2) ≤ ∑ i, (a i * x i - x i ^ 2 / 2) := by
   intro n a x y lam hx hy hsum hzero hpos
   have hpoint : ∀ i, (a i * y i - y i ^ 2 / 2) - (a i * x i - x i ^ 2 / 2)
       ≤ lam * (y i - x i) := by
@@ -58,9 +58,6 @@ theorem Conjectures.MolsTen.AzumaMartingaleVarianceIdentity : ∀ (n m : ℕ) (p
     apply Finset.sum_congr rfl
     intro i _
     rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    ring
   calc ∑ x, p x * (∑ i, d i x) ^ 2
       = ∑ i, ∑ j, ∑ x, p x * (d i x * d j x) := by
         rw [Finset.sum_congr rfl (fun x _ => hexp x), Finset.sum_comm]
@@ -110,7 +107,6 @@ theorem Conjectures.MolsTen.HilbertDoubleSumBound : ∀ (m n : ℕ) (a : Fin m �
     have e2 : (1 / 4) * (|a i| * |b j| / X + |a i| * |b j| / Y)
         = |a i| * |b j| * ((1 / 4) * (1 / X + 1 / Y)) := by
       field_simp
-      ring
     rw [e1, e2]
     exact hmul
   calc ∑ i, ∑ j, |a i| * |b j| / ((i : ℝ) + (j : ℝ) + 2)
@@ -120,13 +116,12 @@ theorem Conjectures.MolsTen.HilbertDoubleSumBound : ∀ (m n : ℕ) (a : Fin m �
     _ = (1 / 4) * ((∑ i, |a i| / ((i : ℝ) + 1)) * (∑ j, |b j|)
           + (∑ i, |a i|) * (∑ j, |b j| / ((j : ℝ) + 1))) := by
         rw [Finset.sum_mul_sum, Finset.sum_mul_sum, mul_add, Finset.mul_sum,
-          Finset.mul_sum]
+          Finset.mul_sum, ← Finset.sum_add_distrib]
         apply Finset.sum_congr rfl
         intro i _
-        rw [← Finset.sum_add_distrib]
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
         apply Finset.sum_congr rfl
         intro j _
-        field_simp
         ring
 
 theorem Conjectures.MolsTen.SetCoverFractionalPackingDual : ∀ (m n : ℕ) (A : Fin m → Fin n → ℝ) (x : Fin m → ℝ) (y : Fin n → ℝ), (∀ i, 0 ≤ x i) → (∀ j, 0 ≤ y j) → (∀ j, 1 ≤ ∑ i, A i j * x i) → (∀ i, ∑ j, A i j * y j ≤ 1) → ∑ j, y j ≤ ∑ i, x i := by
@@ -186,6 +181,7 @@ theorem Conjectures.MolsTen.DilworthAntichainChainBound : ∀ (α : Type) [Parti
 
 theorem Conjectures.MolsTen.SiegelKernelPigeonhole : ∀ (p m n : ℕ), 2 ≤ p → m < n → ∀ A : Fin m → Fin n → ZMod p, ∃ x : Fin n → ZMod p, x ≠ 0 ∧ ∀ i, ∑ j, A i j * x j = 0 := by
   intro p m n hp hmn A
+  haveI : NeZero p := ⟨by omega⟩
   have hcard : Fintype.card (Fin m → ZMod p) < Fintype.card (Fin n → ZMod p) := by
     simp only [Fintype.card_fun, Fintype.card_fin, ZMod.card p]
     exact Nat.pow_lt_pow_right (by omega) hmn
