@@ -51,7 +51,8 @@ theorem Conjectures.MolsTen.PeierlsContourGeometricSumBound : ∀ (n : ℕ) (r :
     field_simp
     ring
   refine ⟨heq, ?_⟩
-  rw [heq, div_le_div_right (by linarith : (0 : ℝ) < 1 - r)]
+  rw [heq, div_le_iff₀ (by linarith : (0 : ℝ) < 1 - r),
+    div_mul_cancel₀ 1 (sub_ne_zero.mpr (ne_of_gt hr1))]
   have h := pow_nonneg hr0 n
   linarith
 
