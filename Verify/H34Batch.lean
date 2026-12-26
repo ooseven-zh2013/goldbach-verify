@@ -200,10 +200,10 @@ theorem Conjectures.MolsTen.MooreGraphGirthFiveBound : ∀ (v d : ℕ) (adj : Fi
       rw [Finset.card_erase_of_mem hx0mem, hdeg y]
     rw [Finset.sum_congr rfl hpiece, Finset.sum_const, hNcard, smul_eq_mul]
   have htotal : (insert x0 (N ∪ T)).card = 1 + d + d * (d - 1) := by
-    rw [Finset.card_insert_of_notMem, Finset.card_union_of_disjoint hdisjNT,
-      hNcard, hTcard]
-    simp only [Finset.mem_union, not_or]
-    exact ⟨hx0N, hx0T⟩
+    have hx0not : x0 ∉ N ∪ T := by simp [hx0N, hx0T]
+    rw [Finset.card_insert_of_notMem hx0not,
+      Finset.card_union_of_disjoint hdisjNT, hNcard, hTcard]
+    omega
   have hle : (insert x0 (N ∪ T)).card ≤ v := by
     have h := Finset.card_le_card (Finset.subset_univ (insert x0 (N ∪ T)))
     rwa [Finset.card_univ, Fintype.card_fin] at h
@@ -229,7 +229,7 @@ theorem Conjectures.MolsTen.RaoBinaryOrthogonalArrayBound : ∀ (k N : ℕ) (row
       intro j
       rw [hc]
       simp only []
-      cases h : row j i <;> simp [h]
+      cases h : row j i <;> norm_num [h]
     rw [Finset.sum_congr rfl (fun j _ => hterm j), Finset.sum_sub_distrib,
       ← Finset.mul_sum, Finset.sum_boole]
     have hconst : ∑ _j : Fin N, (1 : ℝ) = N := by
@@ -247,7 +247,7 @@ theorem Conjectures.MolsTen.RaoBinaryOrthogonalArrayBound : ∀ (k N : ℕ) (row
       intro j
       rw [hc]
       simp only []
-      cases h1 : row j i <;> cases h2 : row j i' <;> simp [h1, h2]
+      cases h1 : row j i <;> cases h2 : row j i' <;> norm_num [h1, h2]
     rw [Finset.sum_congr rfl (fun j _ => hterm j), Finset.sum_sub_distrib,
       ← Finset.mul_sum, Finset.sum_boole]
     have hconst : ∑ _j : Fin N, (1 : ℝ) = N := by
@@ -263,7 +263,7 @@ theorem Conjectures.MolsTen.RaoBinaryOrthogonalArrayBound : ∀ (k N : ℕ) (row
             (fun j => row j i = false ∧ row j i' = false)) := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-      cases h1 : row j i <;> cases h2 : row j i' <;> simp [h1, h2]
+      cases h1 : row j i <;> cases h2 : row j i' <;> norm_num [h1, h2]
     have hdisj : Disjoint
         (Finset.univ.filter (fun j => row j i = true ∧ row j i' = true))
         (Finset.univ.filter (fun j => row j i = false ∧ row j i' = false)) := by
@@ -287,14 +287,14 @@ theorem Conjectures.MolsTen.RaoBinaryOrthogonalArrayBound : ∀ (k N : ℕ) (row
       rcases Fin.eq_zero_or_eq_succ b with rfl | ⟨i', rfl⟩
     · simp [hv, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul]
-    · have hne : (0 : Fin (k + 1)) ≠ Fin.succ i' := by
-        simp
+    · have hne : (0 : Fin (k + 1)) ≠ Fin.succ i' :=
+        Ne.symm (Fin.succ_ne_zero i')
       rw [if_neg hne]
       simp only [hv, Fin.cons_zero, Fin.cons_succ]
       simp only [one_mul]
       exact hbal_sum i'
-    · have hne : Fin.succ i ≠ (0 : Fin (k + 1)) := by
-        simp
+    · have hne : Fin.succ i ≠ (0 : Fin (k + 1)) :=
+        Fin.succ_ne_zero i
       rw [if_neg hne]
       simp only [hv, Fin.cons_zero, Fin.cons_succ]
       simp only [mul_one]
@@ -474,7 +474,7 @@ theorem Conjectures.MolsTen.StronglyRegularComplementParameters : ∀ (v k lam m
     rw [hSeq]
     have h := Finset.card_sdiff_add_card (s := (Finset.univ : Finset (Fin v)))
       (t := U)
-    rwa [Finset.card_univ, Fintype.card_fin] at h
+    rwa [Finset.univ_union, Finset.card_univ, Fintype.card_fin] at h
   by_cases hadj : adj x y = true
   · rw [if_pos hadj]
     have hcommon : (A ∩ B).card = lam := by
