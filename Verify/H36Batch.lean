@@ -202,7 +202,7 @@ theorem Conjectures.MolsTen.RegularBipartitePerfectMatching : ∀ (α β : Type)
               _ = d := hright b
         _ = (s.biUnion t).card * d := by
             simp [Finset.sum_const]
-    rw [hedge] at hbound
+    rw [← hedge] at hbound
     exact Nat.le_of_mul_le_mul_right hbound hd
   obtain ⟨f, hf_inj, hf_mem⟩ :=
     (Finset.all_card_le_biUnion_card_iff_existsInjective' t).mp hhall
@@ -466,14 +466,14 @@ theorem Conjectures.MolsTen.VanDerWaerdenTwoThreeExact : (∀ c : Fin 9 → Bool
       fin_cases i <;> simp
     rw [hrep]
     cases h0 : c 0 <;> cases h1 : c 1 <;> cases h2 : c 2
-    · exact key_false_false_false _
-    · exact key_false_false_true _
-    · exact key_false_true_false _
-    · exact key_false_true_true _
-    · exact key_true_false_false _
-    · exact key_true_false_true _
-    · exact key_true_true_false _
-    · exact key_true_true_true _
+    · exact key_false_false_false (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
+    · exact key_false_false_true (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
+    · exact key_false_true_false (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
+    · exact key_false_true_true (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
+    · exact key_true_false_false (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
+    · exact key_true_false_true (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
+    · exact key_true_true_false (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
+    · exact key_true_true_true (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩)
   · exact ⟨fun i => decide (2 ≤ i.val % 4), by decide⟩
 
 theorem Conjectures.MolsTen.SchurNumberTwoExact : (∀ c : Fin 5 → Bool, ∃ x y : Fin 5, (x.val + 1) + (y.val + 1) ≤ 5 ∧ c x = c y ∧ c x = c ⟨(x.val + y.val + 1) % 5, Nat.mod_lt _ (by norm_num)⟩) ∧ (∃ c : Fin 4 → Bool, ∀ x y : Fin 4, (x.val + 1) + (y.val + 1) ≤ 4 → ¬ (c x = c y ∧ c x = c ⟨(x.val + y.val + 1) % 4, Nat.mod_lt _ (by norm_num)⟩)) := by
