@@ -11,15 +11,20 @@ theorem Conjectures.MolsTen.BTreeOccupancyCountingBound : ∀ (k : ℕ) (a : Fin
       _ = k * (2 * m) := by
           simp [Finset.sum_const, smul_eq_mul]
 
-theorem Conjectures.MolsTen.KalmanGainPosteriorVarianceIdentity : ∀ (p r : ℝ), 0 < p → 0 < r → 0 ≤ p / (p + r) ∧ p / (p + r) ≤ 1 ∧ (1 - p / (p + r)) * p = p * r / (p + r) ∧ p * r / (p + r) ≤ p ∧ 0 ≤ p * r / (p + r) := by
-  intro p r hp hr
-  have hsum : (0 : ℝ) < p + r := by linarith
-  refine ⟨div_nonneg (le_of_lt hp) (le_of_lt hsum),
-    (div_le_iff₀ hsum).mpr (by linarith),
-    by field_simp; ring,
-    (div_le_iff₀ hsum).mpr (by nlinarith [mul_pos hp hp]),
-    div_nonneg (mul_nonneg (le_of_lt hp) (le_of_lt hr))
-      (le_of_lt hsum)⟩
+theorem Conjectures.MolsTen.BordaScoreCountingIdentity : ∀ (n : ℕ) (a : Fin n → ℝ), (∀ i, 0 ≤ a i) → (∀ i, a i ≤ (n : ℝ) - 1) → ∑ i, a i + ∑ i, ((n : ℝ) - 1 - a i) = (n : ℝ) * ((n : ℝ) - 1) ∧ 0 ≤ ∑ i, a i ∧ ∑ i, a i ≤ (n : ℝ) * ((n : ℝ) - 1) := by
+  intro n a ha0 ha1
+  have hcomp : ∑ i, ((n : ℝ) - 1 - a i)
+      = (n : ℝ) * ((n : ℝ) - 1) - ∑ i, a i := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul]
+  have hnn : 0 ≤ ∑ i, a i := Finset.sum_nonneg fun i _ => ha0 i
+  have hle : ∑ i, a i ≤ (n : ℝ) * ((n : ℝ) - 1) := by
+    calc ∑ i, a i ≤ ∑ _i : Fin n, ((n : ℝ) - 1) :=
+          Finset.sum_le_sum fun i _ => ha1 i
+      _ = (n : ℝ) * ((n : ℝ) - 1) := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+            nsmul_eq_mul]
+  exact ⟨by linarith [hcomp], hnn, hle⟩
 
 theorem Conjectures.MolsTen.OkapiSaturationMonotonicityBound : ∀ (k t1 t2 : ℝ), 0 < k → 0 ≤ t1 → t1 ≤ t2 → t1 * (k + 1) / (t1 + k) ≤ t2 * (k + 1) / (t2 + k) ∧ t2 * (k + 1) / (t2 + k) ≤ k + 1 ∧ 0 ≤ t1 * (k + 1) / (t1 + k) := by
   intro k t1 t2 hk ht1 ht12
