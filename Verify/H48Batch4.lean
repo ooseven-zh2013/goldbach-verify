@@ -46,7 +46,7 @@ theorem Conjectures.MolsTen.SteinhausDifferenceCoveringBound : ∀ (G : Type) [F
       have h2 := congrArg (fun t => x - t) hb
       simpa using h2
     have hle := Finset.card_le_univ (A ∪ A.image (fun b => x - b))
-    rw [Finset.card_univ, hcard] at hle
+    rw [hcard] at hle
     omega
 
 
