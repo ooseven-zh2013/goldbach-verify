@@ -254,7 +254,6 @@ theorem Conjectures.MolsTen.SymmetricDesignBlockIntersection : ∀ (v k lam b : 
           intro y _
           ring
         rw [heq, hsum_ind j]
-        ring
       rw [Finset.sum_congr rfl (fun x _ => h1 x)]
       have heq2 : ∑ x : Fin v, lam * ind j x * k
           = (lam * k) * ∑ x : Fin v, ind j x := by
@@ -263,7 +262,6 @@ theorem Conjectures.MolsTen.SymmetricDesignBlockIntersection : ∀ (v k lam b : 
         intro x _
         ring
       rw [heq2, hsum_ind j]
-      ring
     have hpart2 : ∑ x : Fin v, ((k : ℤ) - lam) * ind j x
         = (k - lam) * k := by
       rw [← Finset.mul_sum, hsum_ind j]
@@ -400,7 +398,6 @@ theorem Conjectures.MolsTen.StronglyRegularParameterEquation : ∀ (v k lam mu :
         = (v - 1 : ℤ) * mu := by
       rw [Finset.sum_const, hcard_erase, nsmul_eq_mul,
         Nat.cast_sub hv, Nat.cast_one]
-      ring
     have hsum_ite : ∑ z ∈ Finset.univ.erase x0,
           (if adj x0 z = true then ((lam : ℤ) - mu) else 0)
         = (lam - mu) * k := by
@@ -416,7 +413,7 @@ theorem Conjectures.MolsTen.StronglyRegularParameterEquation : ∀ (v k lam mu :
           refine ⟨?_, h⟩
           intro hzx
           subst hzx
-          rw [hirr x0] at h
+          rw [hirr z] at h
           exact Bool.false_ne_true h
       rw [hfilter, Finset.sum_const, hdeg x0, nsmul_eq_mul]
       ring
