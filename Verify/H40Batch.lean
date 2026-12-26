@@ -1,5 +1,4 @@
 import Mathlib
-#check @Polynomial.degree_eq_natDegree
 
 
 theorem Conjectures.MolsTen.CaroWeiIndependentSetBound : ∀ (n : ℕ) (adj : Fin n → Fin n → Bool), (∀ i, adj i i = false) → (∀ i j, adj i j = adj j i) → ∃ S : Finset (Fin n), (∀ u ∈ S, ∀ v ∈ S, adj u v = false) ∧ ∑ v, 1 / (((Finset.univ.filter (fun w => adj v w = true)).card : ℝ) + 1) ≤ (S.card : ℝ) := by
@@ -320,7 +319,7 @@ theorem Conjectures.MolsTen.KraftPrefixCodeInequality : ∀ (ι : Type) (s : Fin
       obtain ⟨t₁, -, rfl⟩ := hwi
       obtain ⟨t₂, -, hEq⟩ := hwj
       have hpre_i : c i <+: c i ++ t₁ := ⟨t₁, rfl⟩
-      have hpre_j : c j <+: c i ++ t₁ := ⟨t₂, hEq.symm⟩
+      have hpre_j : c j <+: c i ++ t₁ := ⟨t₂, hEq⟩
       rcases le_total (c i).length (c j).length with hle | hle
       · exact hprefix i hi j hj hij (hcomparable hpre_i hpre_j hle)
       · exact hprefix j hj i hi (Ne.symm hij) (hcomparable hpre_j hpre_i hle)
@@ -524,10 +523,7 @@ theorem Conjectures.MolsTen.HarmonicNumberNoninteger : ∀ n : ℕ, 2 ≤ n → 
         push_neg at hneg
         have : (D : ℤ) < 0 := by rw [hInt]; omega
         omega
-      have h := congrArg Int.toNat hInt
-      rw [Int.toNat_natCast, Int.toNat_mul] at h
-      norm_num at h
-      exact h
+      omega
     exact ⟨(z - ∑ k ∈ (Finset.Icc 1 n).erase (2 ^ t), f k).toNat, by omega⟩
   exact Nat.not_even_iff_odd.mpr hDodd hDeven
 
@@ -544,7 +540,6 @@ theorem Conjectures.MolsTen.FareyMediantDenominatorBound : ∀ (a c p : ℤ) (b 
         field_simp
       have e2 : ((p : ℚ) / q) * ((b : ℚ) * q) = (p : ℚ) * b := by
         field_simp
-        ring
       rwa [e1, e2] at hmul
     have h' : a * (q : ℤ) < (b : ℤ) * p := by
       have hcast : ((a * (q : ℤ) : ℤ) : ℚ) < (((b : ℤ) * p : ℤ) : ℚ) := by
@@ -559,7 +554,6 @@ theorem Conjectures.MolsTen.FareyMediantDenominatorBound : ∀ (a c p : ℤ) (b 
         field_simp
       have e2 : ((c : ℚ) / d) * ((q : ℚ) * d) = (c : ℚ) * q := by
         field_simp
-        ring
       rwa [e1, e2] at hmul
     have h' : (d : ℤ) * p < (q : ℤ) * c := by
       have hcast : (((d : ℤ) * p : ℤ) : ℚ) < (((q : ℤ) * c : ℤ) : ℚ) := by
