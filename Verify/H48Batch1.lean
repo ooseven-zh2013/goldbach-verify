@@ -78,7 +78,8 @@ theorem Conjectures.MolsTen.IncidencePointLineCountingBound : ∀ (p l : ℕ) (a
       ≤ ∑ j, ((∑ i, a i j) + ((l - 1 : ℕ) : ℝ)) :=
     Finset.sum_le_sum fun j _ => hterm j
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, Finset.sum_comm] at hsumterm
+    nsmul_eq_mul] at hsumterm
+  have hIeq : (∑ j, ∑ i, a i j) = I := Finset.sum_comm
   have hcast : (l : ℝ) * ((l - 1 : ℕ) : ℝ) ≤ (l : ℝ) ^ 2 - (l : ℝ) := by
     rcases Nat.eq_zero_or_pos l with h | h
     · subst h
@@ -90,7 +91,7 @@ theorem Conjectures.MolsTen.IncidencePointLineCountingBound : ∀ (p l : ℕ) (a
       have h2 : (l : ℝ) * ((l : ℝ) - 1) = (l : ℝ) ^ 2 - (l : ℝ) := by ring
       rw [h2]
   have hbound : ∑ j, ∑ k, ∑ i, a i j * a i k
-      ≤ I + ((l : ℝ) ^ 2 - (l : ℝ)) := by linarith
+      ≤ I + ((l : ℝ) ^ 2 - (l : ℝ)) := by linarith [hIeq]
   have hcauchy : I ^ 2 ≤ (p : ℝ) * ∑ i, (∑ j, a i j) ^ 2 := by
     have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
       (fun _ : Fin p => (1 : ℝ)) (fun i => ∑ j, a i j)
