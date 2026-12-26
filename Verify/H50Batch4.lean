@@ -44,6 +44,7 @@ theorem Conjectures.MolsTen.MinHashJaccardCollisionIdentity : ∀ (a b : ℝ), 0
   refine ⟨div_nonneg ha (le_of_lt hb),
     (div_le_iff₀ hb).mpr (by simpa using hab), ?_⟩
   field_simp
+  ring
 
 
 theorem Conjectures.MolsTen.SpeculativeDecodingAcceptanceIdentity : ∀ (n : ℕ) (p q : Fin n → ℝ), (∀ i, 0 < q i) → ∑ i, q i * min 1 (p i / q i) = ∑ i, min (q i) (p i) ∧ ∀ i, min (q i) (p i) ≤ q i := by
