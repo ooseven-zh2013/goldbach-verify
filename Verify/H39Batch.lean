@@ -14,10 +14,8 @@ theorem Conjectures.MolsTen.WeierstrassProductInequality : ∀ (ι : Type) (s : 
     have hih := ih hs0 hs1
     have hprod_nonneg : 0 ≤ ∏ i ∈ s, (1 - a i) :=
       Finset.prod_nonneg fun i hi => by linarith [hs1 i hi]
-    have hprod_le : ∏ i ∈ s, (1 - a i) ≤ 1 := by
-      calc ∏ i ∈ s, (1 - a i) ≤ ∏ _i ∈ s, (1 : ℝ) :=
-            Finset.prod_le_prod (fun i hi => by linarith [hs1 i hi]) (fun i hi => by linarith [hs0 i hi])
-        _ = 1 := Finset.prod_const_one
+    have hprod_le : ∏ i ∈ s, (1 - a i) ≤ 1 :=
+      Finset.prod_le_one₀ (fun i hi => by linarith [hs1 i hi]) (fun i hi => by linarith [hs0 i hi])
     rw [Finset.sum_insert hx, Finset.prod_insert hx]
     have hmul : a x * (∏ i ∈ s, (1 - a i)) ≤ a x := by
       have h := mul_le_mul_of_nonneg_left hprod_le hax0
@@ -74,19 +72,18 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
     have heq : (a : ZMod p) * (x.2 : ZMod p) = (a : ZMod p) * (y.2 : ZMod p) := by
       have h1 : (x.1 : ZMod p) = (y.1 : ZMod p) := by rw [hx1y1]
       have h2 := hcoll
-      simp only at h2
       rw [h1] at h2
       exact add_left_cancel h2
     have ha0 : (a : ZMod p) ≠ 0 := by
-      rw [Ne, ZMod.natCast_eq_zero_iff_dvd]
+      rw [Ne, ZMod.natCast_eq_zero_iff]
       exact ha
     have hx2y2 : (x.2 : ZMod p) = (y.2 : ZMod p) := mul_left_cancel₀ ha0 heq
-    have hdvd : p ∣ (x.2 : ℤ) - (y.2 : ℤ) := by
-      have h : ((x.2 : ℤ) - (y.2 : ℤ) : ZMod p) = 0 := by
-        push_cast
+    have hdvd : (p : ℤ) ∣ (x.2 : ℤ) - (y.2 : ℤ) := by
+      have h : (((x.2 : ℤ) - (y.2 : ℤ)) : ZMod p) = 0 := by
+        simp only [Int.cast_sub, Int.cast_natCast]
         rw [hx2y2, sub_self]
       have h2 := (ZMod.intCast_zmod_eq_zero_iff_dvd ((x.2 : ℤ) - (y.2 : ℤ)) p).mp h
-      exact_mod_cast h2
+      exact h2
     have hbound : |(x.2 : ℤ) - (y.2 : ℤ)| < (p : ℤ) := by
       have h1 : (x.2 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hx2
       have h2 : (y.2 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hy2
@@ -117,15 +114,14 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
     have heq : (x.1 : ZMod p) = (y.1 : ZMod p) := by
       have h1 : (y.2 : ZMod p) = (x.2 : ZMod p) := by rw [hy2x2]
       have h2 := hcoll
-      simp only at h2
       rw [← h1] at h2
       exact add_right_cancel h2
-    have hdvd : p ∣ (x.1 : ℤ) - (y.1 : ℤ) := by
-      have h : ((x.1 : ℤ) - (y.1 : ℤ) : ZMod p) = 0 := by
-        push_cast
+    have hdvd : (p : ℤ) ∣ (x.1 : ℤ) - (y.1 : ℤ) := by
+      have h : (((x.1 : ℤ) - (y.1 : ℤ)) : ZMod p) = 0 := by
+        simp only [Int.cast_sub, Int.cast_natCast]
         rw [heq, sub_self]
       have h2 := (ZMod.intCast_zmod_eq_zero_iff_dvd ((x.1 : ℤ) - (y.1 : ℤ)) p).mp h
-      exact_mod_cast h2
+      exact h2
     have hbound : |(x.1 : ℤ) - (y.1 : ℤ)| < (p : ℤ) := by
       have h1 : (x.1 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hx1
       have h2 : (y.1 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hy1
@@ -169,13 +165,16 @@ theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n 
   intro n hn P hPnn hPsum
   classical
   set M : Matrix (Fin n) (Fin n) ℝ := Matrix.of P with hM
-  have hones : (M - 1) *ᵥ (fun _ => (1 : ℝ)) = 0 := by
+  have hMones : M *ᵥ (fun _ => (1 : ℝ)) = (fun _ => (1 : ℝ)) := by
     funext i
-    simp [Matrix.sub_mulVec, Matrix.mulVec, dotProduct, hM, hPsum i]
+    simp [Matrix.mulVec, dotProduct, hM, hPsum i]
+  have hones : (M - 1) *ᵥ (fun _ => (1 : ℝ)) = 0 := by
+    rw [Matrix.sub_mulVec, hMones, Matrix.one_mulVec, sub_self]
   have hones_ne : (fun _ : Fin n => (1 : ℝ)) ≠ 0 := by
     intro h
     have h0 := congrFun h ⟨0, hn⟩
-    simp at h0
+    change (1 : ℝ) = 0 at h0
+    exact one_ne_zero h0
   have hdet : (M - 1).det = 0 := by
     by_contra hne
     exact hones_ne (Matrix.eq_zero_of_mulVec_eq_zero hne hones)
@@ -192,7 +191,7 @@ theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n 
   have hxeq : ∀ j, x j = ∑ i, x i * P i j := by
     intro j
     have h := congrFun hTx j
-    simp only [Matrix.mulVec, Matrix.transpose_apply, Matrix.of_apply, dotProduct] at h
+    simp only [Matrix.mulVec, Matrix.transpose_apply, hM, Matrix.of_apply, dotProduct] at h
     rw [← h]
     apply Finset.sum_congr rfl
     intro i _
@@ -220,7 +219,7 @@ theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n 
     intro j
     exact h j (Finset.mem_univ j)
   have hysum_pos : 0 < ∑ i, y i := by
-    apply Finset.sum_pos (fun i _ => abs_nonneg (x i))
+    apply Finset.sum_pos' (fun i _ => abs_nonneg (x i))
     obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
       by_contra h
       push_neg at h
@@ -229,6 +228,7 @@ theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n 
   refine ⟨fun i => y i / ∑ k, y k, fun i => div_nonneg (abs_nonneg (x i)) hysum_pos.le, ?_, ?_⟩
   · rw [← Finset.sum_div, div_self hysum_pos.ne']
   · intro j
+    show y j / (∑ k, y k) = ∑ i, (y i / (∑ k, y k)) * P i j
     rw [hyeq j, Finset.sum_div]
     apply Finset.sum_congr rfl
     intro i _
@@ -236,7 +236,7 @@ theorem Conjectures.MolsTen.MarkovStationaryDistribution : ∀ (n : ℕ), 0 < n 
 
 
 theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fintype ι] [DecidableEq ι] [DecidableEq α] (A : ι → Finset α), 2 * (∑ i, (A i).card : ℤ) - ∑ i, ∑ j ∈ Finset.univ.erase i, ((A i ∩ A j).card : ℤ) ≤ 2 * ((Finset.univ.biUnion A).card : ℤ) := by
-  intro ι α _ _ A
+  intro ι α _ _ _ A
   classical
   set U : Finset α := Finset.univ.biUnion A with hU
   set ind : α → ι → ℤ := fun x i => if x ∈ A i then 1 else 0 with hind
@@ -481,8 +481,7 @@ theorem Conjectures.MolsTen.DirichletApproximation : ∀ (α : ℝ) (N : ℕ), 0
       (by
         intro k _
         show ⌊(N : ℝ) * Int.fract ((k : ℝ) * α)⌋₊ ∈ Finset.range N
-        rw [Finset.mem_range]
-        apply Nat.floor_lt (by positivity)
+        rw [Finset.mem_range, Nat.floor_lt (by positivity)]
         have h1 : Int.fract ((k : ℝ) * α) < 1 := Int.fract_lt_one _
         have h2 : (0 : ℝ) ≤ (N : ℝ) := hNreal.le
         calc (N : ℝ) * Int.fract ((k : ℝ) * α) < (N : ℝ) * 1 :=
