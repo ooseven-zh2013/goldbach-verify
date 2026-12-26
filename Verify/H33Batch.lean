@@ -53,20 +53,21 @@ theorem Conjectures.MolsTen.FranklModPTownBound : ∀ (p n m : ℕ) (A : Fin m �
         simp [hi, hj, Finset.mem_inter]
     rw [Finset.sum_congr rfl (fun t _ => hcong t)]
     rw [Finset.sum_boole]
-    congr 1
-    ext t
-    simp [Finset.mem_inter]
+    have hfilter : Finset.univ.filter (fun t => t ∈ A i ∩ A j) = A i ∩ A j := by
+      ext t
+      simp
+    rw [hfilter]
   have hcast_ne : ∀ i : Fin m, ((A i).card : ZMod p) ≠ 0 := by
     intro i h0
     apply hdiag i
     have hdvd : p ∣ (A i).card := by
-      have h := (ZMod.natCast_zmod_eq_zero_iff_dvd (A i).card p).mp h0
+      have h := (CharP.cast_eq_zero_iff (ZMod p) p (A i).card).mp h0
       exact h
     exact Nat.mod_eq_zero_of_dvd hdvd
   have hcast_off : ∀ i j : Fin m, i ≠ j →
       ((A i ∩ A j).card : ZMod p) = 0 := by
     intro i j hij
-    rw [ZMod.natCast_zmod_eq_zero_iff_dvd]
+    rw [CharP.cast_eq_zero_iff (ZMod p) p]
     exact Nat.dvd_of_mod_eq_zero (hoff i j hij)
   have hli : LinearIndependent (ZMod p) x := by
     rw [linearIndependent_iff']
@@ -98,7 +99,7 @@ theorem Conjectures.MolsTen.FranklModPTownBound : ∀ (p n m : ℕ) (A : Fin m �
       intro i _
       by_cases hij : i = j
       · subst hij
-        rw [hdot j j]
+        rw [hdot i i]
         simp [Finset.inter_self]
       · rw [hdot j i, hcast_off j i (Ne.symm hij)]
         simp [hij]
@@ -140,9 +141,10 @@ theorem Conjectures.MolsTen.SymmetricDesignBlockIntersection : ∀ (v k lam b : 
       by_cases h1 : x ∈ B i <;> by_cases h2 : x ∈ B j <;>
         simp [h1, h2, Finset.mem_inter]
     rw [Finset.sum_congr rfl (fun x _ => hcong x), Finset.sum_boole]
-    congr 1
-    ext x
-    simp
+    have hfilter : Finset.univ.filter (fun x => x ∈ B i ∩ B j) = B i ∩ B j := by
+      ext x
+      simp
+    rw [hfilter]
   have hcount : ∀ x y : Fin v,
       ∑ i : Fin b, ind i x * ind i y = if x = y then (k : ℤ) else lam := by
     intro x y
@@ -176,7 +178,6 @@ theorem Conjectures.MolsTen.SymmetricDesignBlockIntersection : ∀ (v k lam b : 
         by_cases h1 : x ∈ B i <;> simp [h1]
       rw [Finset.sum_congr rfl (fun i _ => hsq i)] at h
       rw [h]
-      ring
     rw [Finset.sum_congr rfl (fun x _ => hinner x), ← Finset.mul_sum,
       hsum_ind j]
   have hsecond : ∑ i : Fin b, (X i) ^ 2 = lam * k * (k - 1) + k ^ 2 := by
@@ -246,14 +247,22 @@ theorem Conjectures.MolsTen.SymmetricDesignBlockIntersection : ∀ (v k lam b : 
       have h1 : ∀ x : Fin v, ∑ y : Fin v, lam * (ind j x * ind j y)
           = lam * ind j x * k := by
         intro x
-        rw [← Finset.mul_sum]
-        have hcong : ∀ y : Fin v, lam * (ind j x * ind j y)
-            = (lam * ind j x) * ind j y := by
-          intro y; ring
-        rw [Finset.sum_congr rfl (fun y _ => hcong y), ← Finset.mul_sum,
-          hsum_ind j]
-      rw [Finset.sum_congr rfl (fun x _ => h1 x), ← Finset.sum_mul,
-        hsum_ind j]
+        have heq : ∑ y : Fin v, lam * (ind j x * ind j y)
+            = (lam * ind j x) * ∑ y : Fin v, ind j y := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro y _
+          ring
+        rw [heq, hsum_ind j]
+        ring
+      rw [Finset.sum_congr rfl (fun x _ => h1 x)]
+      have heq2 : ∑ x : Fin v, lam * ind j x * k
+          = (lam * k) * ∑ x : Fin v, ind j x := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro x _
+        ring
+      rw [heq2, hsum_ind j]
       ring
     have hpart2 : ∑ x : Fin v, ((k : ℤ) - lam) * ind j x
         = (k - lam) * k := by
@@ -271,25 +280,20 @@ theorem Conjectures.MolsTen.SymmetricDesignBlockIntersection : ∀ (v k lam b : 
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     rw [hconst, hb]
     have hparam' : (lam : ℤ) * (v - 1) = k * (k - 1) := by
-      have h := hparam
       by_cases hv : v = 0
       · subst hv
-        simp at h ⊢
-        -- b = 0 contradicts existence of i, but algebra: lam * (-1) = k*(k-1)
-        -- use hb and i to get contradiction
         rw [hb] at i
         exact absurd i.2 (by simp)
       · have hv1 : 1 ≤ v := Nat.one_le_iff_ne_zero.mpr hv
         have hcast : ((lam * (v - 1) : ℕ) : ℤ) = ((k * (k - 1) : ℕ) : ℤ) := by
-          rw [h]
-        push_cast [Nat.cast_sub hv1] at hcast
-        by_cases hk : k = 0
-        · subst hk
-          simp at hcast ⊢
-          linarith
-        · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.mpr hk
-          push_cast [Nat.cast_sub hk1] at hcast
-          linarith
+          rw [hparam]
+        rw [Nat.cast_mul, Nat.cast_sub hv1, Nat.cast_one] at hcast
+        have hkcast : ((k * (k - 1) : ℕ) : ℤ) = (k : ℤ) * ((k : ℤ) - 1) := by
+          rcases Nat.eq_zero_or_pos k with rfl | hk
+          · simp
+          · rw [Nat.cast_mul, Nat.cast_sub hk, Nat.cast_one]
+        rw [hkcast] at hcast
+        exact hcast
     nlinarith [hparam']
   have hXj : X j = k := by
     rw [hXdef]
@@ -394,9 +398,8 @@ theorem Conjectures.MolsTen.StronglyRegularParameterEquation : ∀ (v k lam mu :
         Fintype.card_fin]
     have hsum_const : ∑ _z ∈ Finset.univ.erase x0, (mu : ℤ)
         = (v - 1 : ℤ) * mu := by
-      rw [Finset.sum_const, hcard_erase, nsmul_eq_mul]
-      have hv1 : (1 : ℤ) ≤ v := by exact_mod_cast hv
-      push_cast
+      rw [Finset.sum_const, hcard_erase, nsmul_eq_mul,
+        Nat.cast_sub hv, Nat.cast_one]
       ring
     have hsum_ite : ∑ z ∈ Finset.univ.erase x0,
           (if adj x0 z = true then ((lam : ℤ) - mu) else 0)
@@ -406,7 +409,7 @@ theorem Conjectures.MolsTen.StronglyRegularParameterEquation : ∀ (v k lam mu :
           = Finset.univ.filter (fun z => adj x0 z = true) := by
         ext z
         simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ,
-          true_and]
+          true_and, and_true]
         constructor
         · rintro ⟨_, h⟩; exact h
         · intro h
@@ -510,8 +513,8 @@ theorem Conjectures.MolsTen.ConferenceMatrixEvenOrder : ∀ (n : ℕ) (C : Fin n
   have hprod : ∀ t ∈ S, C i t * C j t = 1 ∨ C i t * C j t = -1 := by
     intro t ht
     rw [hS, Finset.mem_erase, Finset.mem_erase] at ht
-    have h1 := hoff i t (Ne.symm ht.1)
-    have h2 := hoff j t (Ne.symm ht.2.1)
+    have h1 := hoff i t (Ne.symm ht.2.1)
+    have h2 := hoff j t (Ne.symm ht.1)
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rw [h1, h2] <;> norm_num
   have hsumS : ∑ t ∈ S, C i t * C j t = 0 := by
     have h := horth i j hij
@@ -521,14 +524,14 @@ theorem Conjectures.MolsTen.ConferenceMatrixEvenOrder : ∀ (n : ℕ) (C : Fin n
       rw [hS] at ht
       exact Finset.mem_univ t
     · intro t _ htS
-      rw [hS, Finset.mem_erase, Finset.mem_erase] at htS
-      push_neg at htS
       by_cases hti : t = i
-      · subst hti; rw [hdiag i]; ring
-      · have htj : t = j := by
-          by_contra hj
-          exact htS hj (Finset.mem_erase.mpr ⟨hti, Finset.mem_univ t⟩)
-        subst htj; rw [hdiag j]; ring
+      · rw [hti, hdiag i]; ring
+      · by_cases htj : t = j
+        · rw [htj, hdiag j]; ring
+        · exfalso
+          apply htS
+          rw [hS, Finset.mem_erase, Finset.mem_erase]
+          exact ⟨htj, hti, Finset.mem_univ t⟩
   set P := S.filter (fun t => C i t * C j t = 1) with hP
   have hsplit := Finset.sum_filter_add_sum_filter_not S
     (fun t => C i t * C j t = 1) (fun t => C i t * C j t)
@@ -566,7 +569,7 @@ theorem Conjectures.MolsTen.ConferenceMatrixEvenOrder : ∀ (n : ℕ) (C : Fin n
       omega
     · exact Finset.mem_univ i
     · rw [Finset.mem_erase]
-      exact ⟨hij, Finset.mem_univ j⟩
+      exact ⟨Ne.symm hij, Finset.mem_univ j⟩
   have hPQsum : P.card + (S.filter (fun t => ¬ C i t * C j t = 1)).card = S.card := by
     rw [hP, Finset.card_filter_add_card_filter_not]
   exact ⟨P.card + 1, by omega⟩
@@ -593,7 +596,7 @@ theorem Conjectures.MolsTen.SteinerLambdaSFormula : ∀ (v k t s lam lams b : �
         · intro x hx
           rw [Finset.mem_sdiff] at hx ⊢
           exact ⟨hTU hx.1, hx.2⟩
-        · rw [Finset.card_sdiff hST, hTcard, hScard]
+        · rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hST, hTcard, hScard]
       · intro T₁ hT₁ T₂ hT₂ hEq
         rw [Finset.mem_filter] at hT₁ hT₂
         have h1 : S ∪ (T₁ \ S) = T₁ := Finset.union_sdiff_of_subset hT₁.2.2.1
@@ -623,8 +626,18 @@ theorem Conjectures.MolsTen.SteinerLambdaSFormula : ∀ (v k t s lam lams b : �
             have hx := hW.1 hxW
             rw [Finset.mem_sdiff] at hx
             exact hx.2 hxS
-          rw [Finset.union_sdiff_cancel hdisj]
-    rw [hbij, Finset.card_powersetCard, Finset.card_sdiff hSU, hScard]
+          ext x
+          simp only [Finset.mem_sdiff, Finset.mem_union]
+          constructor
+          · rintro ⟨h | h, hS⟩
+            · exact absurd h hS
+            · exact h
+          · intro hxW
+            refine ⟨Or.inr hxW, ?_⟩
+            intro hxS
+            exact Finset.disjoint_left.mp hdisj hxS hxW
+    rw [hbij, Finset.card_powersetCard, Finset.card_sdiff,
+      Finset.inter_eq_left.mpr hSU, hScard]
   -- Double count pairs (i, T) with S ⊆ T ⊆ B i, |T| = t, via indicators
   set F := Finset.univ.filter (fun T : Finset (Fin v) => T.card = t ∧ S ⊆ T) with hF
   have hFcard : F.card = Nat.choose (v - s) (t - s) := by
@@ -650,6 +663,7 @@ theorem Conjectures.MolsTen.SteinerLambdaSFormula : ∀ (v k t s lam lams b : �
           ext T
           simp [hF, and_assoc]
         rw [heq, hbetween (B i) hSi, hcard i]
+        exact Nat.cast_id _
       · rw [if_neg hSi]
         have hempty : F.filter (fun T => T ⊆ B i) = ∅ := by
           apply Finset.eq_empty_of_forall_notMem
@@ -658,6 +672,7 @@ theorem Conjectures.MolsTen.SteinerLambdaSFormula : ∀ (v k t s lam lams b : �
           rw [hF, Finset.mem_filter] at hT
           exact hSi (Finset.Subset.trans hT.1.2.2 hT.2)
         rw [hempty, Finset.card_empty]
+        simp
     rw [Finset.sum_congr rfl (fun i _ => hinner i)]
     have hcong : ∀ i : Fin b,
         (if S ⊆ B i then Nat.choose (k - s) (t - s) else 0)
@@ -665,7 +680,7 @@ theorem Conjectures.MolsTen.SteinerLambdaSFormula : ∀ (v k t s lam lams b : �
       intro i
       by_cases h : S ⊆ B i <;> simp [h]
     rw [Finset.sum_congr rfl (fun i _ => hcong i), ← Finset.mul_sum,
-      Finset.sum_boole, hlams]
+      Finset.sum_boole, hlams, Nat.cast_id]
     ring
   have hRHS : ∑ i : Fin b, ∑ T ∈ F, (if T ⊆ B i then 1 else 0)
       = lam * Nat.choose (v - s) (t - s) := by
@@ -674,6 +689,7 @@ theorem Conjectures.MolsTen.SteinerLambdaSFormula : ∀ (v k t s lam lams b : �
       intro T hT
       rw [hF, Finset.mem_filter] at hT
       rw [Finset.sum_boole, hlam T hT.2.1]
+      exact Nat.cast_id _
     rw [Finset.sum_congr rfl hinner, Finset.sum_const, hFcard, smul_eq_mul]
     ring
   rw [hLHS] at hRHS
