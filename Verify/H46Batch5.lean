@@ -57,7 +57,7 @@ theorem Conjectures.MolsTen.LittleLawOccupancyCounting : ∀ (m T : ℕ) (a d : 
       = ∑ t ∈ Finset.range T, ∑ i, (if a i ≤ t ∧ t < d i then 1 else 0) := by
         apply Finset.sum_congr rfl
         intro t _
-        exact (Finset.sum_boole _ _).symm
+        exact (Finset.sum_boole (fun i => a i ≤ t ∧ t < d i) Finset.univ).symm
     _ = ∑ i, ∑ t ∈ Finset.range T, (if a i ≤ t ∧ t < d i then 1 else 0) :=
         Finset.sum_comm
     _ = ∑ i, (Finset.range T |>.filter (fun t => a i ≤ t ∧ t < d i)).card := by

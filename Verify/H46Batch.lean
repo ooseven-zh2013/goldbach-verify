@@ -179,7 +179,6 @@ theorem Conjectures.MolsTen.SchurTestOperatorBound : ∀ (m n : ℕ) (K : Fin m 
       have hpne : p i ≠ 0 := (hp i).ne'
       have hqne : q j ≠ 0 := (hq j).ne'
       field_simp
-      ring
     calc U i j * V i j
         = (Real.sqrt (K i j * q j / p i) * Real.sqrt (K i j * p i / q j))
           * (|x i| * |y j|) := by ring
@@ -227,7 +226,6 @@ theorem Conjectures.MolsTen.SchurTestOperatorBound : ∀ (m n : ℕ) (K : Fin m 
           intro i _
           have hpne : p i ≠ 0 := (hp i).ne'
           field_simp
-          ring
   have hVbound : ∑ i, ∑ j, (V i j) ^ 2 ≤ B * ∑ j, (y j) ^ 2 := by
     have hterm : ∀ j, ∑ i, (V i j) ^ 2
         = (y j) ^ 2 / q j * ∑ i, K i j * p i := by
@@ -257,7 +255,6 @@ theorem Conjectures.MolsTen.SchurTestOperatorBound : ∀ (m n : ℕ) (K : Fin m 
           intro j _
           have hqne : q j ≠ 0 := (hq j).ne'
           field_simp
-          ring
   have hUnonneg : (0:ℝ) ≤ ∑ i, ∑ j, (U i j) ^ 2 := by
     apply Finset.sum_nonneg
     intro i _

@@ -82,6 +82,7 @@ theorem Conjectures.MolsTen.KmeansVarianceDecomposition : ∀ (n d : ℕ) (x : F
         + (∑ i, ∑ j, 2 * (m j - c j) * (x i j - m j))
         + ∑ i, ∑ j, (m j - c j) ^ 2 := by
         simp only [Finset.sum_add_distrib]
+        ring
     _ = (∑ i, ∑ j, (x i j - m j) ^ 2) + n * ∑ j, (m j - c j) ^ 2 := by
         rw [hmid, hlast, add_zero]
 
@@ -125,7 +126,7 @@ theorem Conjectures.MolsTen.JohnsonCodeAveragingBound : ∀ (n w : ℕ) (C : Fin
           apply Finset.sum_congr rfl
           intro c hc
           rw [← hweight c hc]
-          exact (Finset.sum_boole _ _).symm
+          exact (Finset.sum_boole (fun i => c i = true) Finset.univ).symm
       _ = ∑ i, ∑ c ∈ C, (if c i = true then 1 else 0) := Finset.sum_comm
       _ = ∑ i, (C.filter (fun c => c i = true)).card := by
           apply Finset.sum_congr rfl
