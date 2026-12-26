@@ -27,7 +27,6 @@ theorem Conjectures.MolsTen.InfluenceSpreadSubmodularity : ∀ (n m : ℕ) (w : 
             rintro ⟨i, hi, hiA⟩
             exact hT ⟨i, (Finset.mem_inter.mp hi).2, hiA⟩
           rw [if_pos hS, if_neg hT, if_pos hunion, if_neg hinter]
-          norm_num
       · by_cases hT : ∃ i, i ∈ T ∧ i ∈ A ω
         · have hunion : ∃ i, i ∈ S ∪ T ∧ i ∈ A ω := by
             obtain ⟨i, hiT, hiA⟩ := hT
@@ -36,7 +35,6 @@ theorem Conjectures.MolsTen.InfluenceSpreadSubmodularity : ∀ (n m : ℕ) (w : 
             rintro ⟨i, hi, hiA⟩
             exact hS ⟨i, (Finset.mem_inter.mp hi).1, hiA⟩
           rw [if_neg hS, if_pos hT, if_pos hunion, if_neg hinter]
-          norm_num
         · have hunion : ¬ ∃ i, i ∈ S ∪ T ∧ i ∈ A ω := by
             rintro ⟨i, hi, hiA⟩
             rcases Finset.mem_union.mp hi with hiS | hiT
@@ -58,7 +56,11 @@ theorem Conjectures.MolsTen.InfluenceSpreadSubmodularity : ∀ (n m : ℕ) (w : 
           + w ω * (if ∃ i, i ∈ T ∧ i ∈ A ω then (1 : ℝ) else 0) := by ring
     rw [hexpand, hexpand2] at h
     exact h
-  have hsum := Finset.sum_le_sum (fun ω _ => hterm ω)
+  have hsum : (∑ ω, (w ω * (if ∃ i, i ∈ S ∪ T ∧ i ∈ A ω then (1 : ℝ) else 0)
+        + w ω * (if ∃ i, i ∈ S ∩ T ∧ i ∈ A ω then (1 : ℝ) else 0)))
+      ≤ ∑ ω, (w ω * (if ∃ i, i ∈ S ∧ i ∈ A ω then (1 : ℝ) else 0)
+        + w ω * (if ∃ i, i ∈ T ∧ i ∈ A ω then (1 : ℝ) else 0)) :=
+    Finset.sum_le_sum fun ω _ => hterm ω
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hsum
   linarith [hsum]
 
@@ -94,7 +96,6 @@ theorem Conjectures.MolsTen.MirrorDescentRegretCertificate : ∀ (T : ℕ) (x g 
     have heq2 : eta * ((eta / 2) * (g t) ^ 2 + (1 / eta) * D (x (t + 1)) (x t))
         = (eta ^ 2 / 2) * (g t) ^ 2 + D (x (t + 1)) (x t) := by
       field_simp [(ne_of_gt heta)]
-      ring
     rw [heq2] at h2
     rw [heq1]
     linarith
@@ -104,27 +105,25 @@ theorem Conjectures.MolsTen.MirrorDescentRegretCertificate : ∀ (T : ℕ) (x g 
   have htele : ∑ t ∈ Finset.range T, (D u (x t) - D u (x (t + 1)))
       = D u (x 0) - D u (x T) := by
     have h := Finset.sum_range_sub (fun t => D u (x t)) T
-    rw [← Finset.sum_neg_distrib] at h
     have heq : ∑ t ∈ Finset.range T, (D u (x t) - D u (x (t + 1)))
         = ∑ t ∈ Finset.range T, -(D u (x (t + 1)) - D u (x t)) := by
       apply Finset.sum_congr rfl
       intro t _
       ring
-    rw [heq, h]
+    rw [heq, Finset.sum_neg_distrib, h]
     ring
   rw [← Finset.mul_sum, Finset.sum_add_distrib, htele, ← Finset.mul_sum] at hsum
   have hDT : 0 ≤ D u (x T) := hD T
   have hdiv : eta * (∑ t ∈ Finset.range T, g t * (x t - u))
       ≤ D u (x 0) + (eta ^ 2 / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2 := by
     linarith [hsum, hDT]
-  have hfinal := (div_le_iff₀ heta).mpr (by
-    have heq : (D u (x 0) / eta + (eta / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2) * eta
-        = D u (x 0) + (eta ^ 2 / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2 := by
-      field_simp [(ne_of_gt heta)]
-      ring
-    rw [heq]
-    linarith [hdiv])
-  exact hfinal
+  apply (mul_le_mul_right heta).mp
+  calc (∑ t ∈ Finset.range T, g t * (x t - u)) * eta
+      = eta * (∑ t ∈ Finset.range T, g t * (x t - u)) := by ring
+    _ ≤ D u (x 0) + (eta ^ 2 / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2 := hdiv
+    _ = (D u (x 0) / eta + (eta / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2) * eta := by
+        field_simp [(ne_of_gt heta)]
+        ring
 
 
 theorem Conjectures.MolsTen.RandomizedKaczmarzContraction : ∀ (m n : ℕ) (A : Fin m → Fin n → ℝ) (e : Fin n → ℝ) (lam : ℝ), (∀ i, ∑ j, (A i j) ^ 2 = 1) → lam * ∑ j, (e j) ^ 2 ≤ ∑ i, (∑ j, A i j * e j) ^ 2 → ∑ i, ∑ j, (e j - (∑ k, A i k * e k) * A i j) ^ 2 ≤ ((m : ℝ) - lam) * ∑ j, (e j) ^ 2 := by
@@ -193,7 +192,7 @@ theorem Conjectures.MolsTen.BatsonSpielmanSrivastavaAveraging : ∀ (n m : ℕ) 
           apply Finset.sum_congr rfl
           intro k _
           rw [← Finset.mul_sum, hframe j k]
-      _ = ∑ j, B j j := by
+      _ = ∑ j, B j j * (if j = j then (1 : ℝ) else 0) := by
           apply Finset.sum_congr rfl
           intro j _
           apply Finset.sum_eq_single j
@@ -201,6 +200,10 @@ theorem Conjectures.MolsTen.BatsonSpielmanSrivastavaAveraging : ∀ (n m : ℕ) 
             rw [if_neg (Ne.symm hk), mul_zero]
           · intro hj
             exact absurd (Finset.mem_univ j) hj
+      _ = ∑ j, B j j := by
+          apply Finset.sum_congr rfl
+          intro j _
+          simp
   by_contra hcon
   push_neg at hcon
   have hlt : ∑ i, w i * ((∑ j, B j j) / (∑ i, w i))

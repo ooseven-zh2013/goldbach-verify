@@ -189,8 +189,9 @@ theorem Conjectures.MolsTen.QuasirandomCycleCountingBound : ∀ (n : ℕ) (A : F
       rw [Finset.mul_sum]
       exact Finset.sum_le_sum fun i _ => hrow i
     have hn_nonneg : (0 : ℝ) ≤ n := by positivity
-    nlinarith [houter, hsum_row, hn_nonneg,
-      Finset.sum_nonneg (fun i _ => Finset.sum_nonneg (fun k _ => sq_nonneg (B i k)))]
+    have hB2_nonneg : 0 ≤ ∑ i, ∑ k, (B i k) ^ 2 :=
+      Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun k _ => sq_nonneg _
+    nlinarith [houter, hsum_row, hn_nonneg, hB2_nonneg]
   have hC4 : ∑ i, ∑ k, (B i k) ^ 2
       = ∑ i, ∑ j, ∑ k, ∑ l, A i j * A j k * A k l * A l i := by
     calc ∑ i, ∑ k, (B i k) ^ 2

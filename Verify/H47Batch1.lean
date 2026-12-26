@@ -194,7 +194,6 @@ theorem Conjectures.MolsTen.GanDiscriminatorOptimalityCertificate : ∀ (n : ℕ
       have hfield : p i * (d i * (p i + q i) / p i - 1)
           = d i * (p i + q i) - p i := by
         field_simp [(hp i).ne']
-        ring
       rw [heq, hfield] at hmul
       have hexpand : p i * (Real.log (d i) - Real.log (p i / (p i + q i)))
           = p i * Real.log (d i) - p i * Real.log (p i / (p i + q i)) := by ring
@@ -216,7 +215,6 @@ theorem Conjectures.MolsTen.GanDiscriminatorOptimalityCertificate : ∀ (n : ℕ
       have hfield : q i * ((1 - d i) * (p i + q i) / q i - 1)
           = (1 - d i) * (p i + q i) - q i := by
         field_simp [(hq i).ne']
-        ring
       rw [heq, hfield] at hmul
       have hexpand : q i * (Real.log (1 - d i) - Real.log (q i / (p i + q i)))
           = q i * Real.log (1 - d i) - q i * Real.log (q i / (p i + q i)) := by ring
