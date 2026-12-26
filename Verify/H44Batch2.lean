@@ -29,7 +29,7 @@ theorem Conjectures.MolsTen.CouplingTotalVariationBound : ∀ (n : ℕ) (π : Fi
     · subst hxy; simp
     · have hyx : ¬ y = x := fun h => hxy h.symm
       rw [if_neg hxy, if_neg hyx]
-      exact abs_sub_le_iff.mpr ⟨by linarith [hπ x y, hπ y x],
+      exact abs_le.mpr ⟨by linarith [hπ x y, hπ y x],
         by linarith [hπ x y, hπ y x]⟩
   calc ∑ x, |p x - q x|
       ≤ ∑ x, ∑ y, ((if x = y then 0 else π x y) + (if y = x then 0 else π y x)) :=
