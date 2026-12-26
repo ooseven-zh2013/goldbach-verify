@@ -363,9 +363,7 @@ theorem Conjectures.MolsTen.BonferroniSecondInequality : ∀ (ι α : Type) [Fin
   nlinarith [hnonneg]
 
 
-open scoped Pointwise
-
-theorem Conjectures.MolsTen.SumsetIntegerLowerBound : ∀ A B : Finset ℤ, A.Nonempty → B.Nonempty → A.card + B.card - 1 ≤ (A + B).card := by
+theorem Conjectures.MolsTen.SumsetIntegerLowerBound : ∀ A B : Finset ℤ, A.Nonempty → B.Nonempty → A.card + B.card - 1 ≤ ((A ×ˢ B).image (fun p : ℤ × ℤ => p.1 + p.2)).card := by
   intro A B hA hB
   obtain ⟨amax, hamax_mem, hamax⟩ := Finset.exists_max_image A id hA
   obtain ⟨bmin, hbmin_mem, hbmin⟩ := Finset.exists_min_image B id hB
@@ -382,17 +380,17 @@ theorem Conjectures.MolsTen.SumsetIntegerLowerBound : ∀ A B : Finset ℤ, A.No
     intro b b' h
     simp only at h
     linarith [h]
-  have hunion_sub : S1 ∪ S2 ⊆ A + B := by
+  have hunion_sub : S1 ∪ S2 ⊆ (A ×ˢ B).image (fun p : ℤ × ℤ => p.1 + p.2) := by
     intro x hx
     rw [Finset.mem_union] at hx
-    rw [Finset.mem_add]
+    rw [Finset.mem_image]
     rcases hx with hx | hx
     · rw [hS1, Finset.mem_image] at hx
       obtain ⟨a, ha, rfl⟩ := hx
-      exact ⟨a, ha, bmin, hbmin_mem, rfl⟩
+      exact ⟨(a, bmin), Finset.mem_product.mpr ⟨ha, hbmin_mem⟩, rfl⟩
     · rw [hS2, Finset.mem_image] at hx
       obtain ⟨b, hb, rfl⟩ := hx
-      exact ⟨amax, hamax_mem, b, hb, rfl⟩
+      exact ⟨(amax, b), Finset.mem_product.mpr ⟨hamax_mem, hb⟩, rfl⟩
   have hinter : S1 ∩ S2 = {amax + bmin} := by
     ext x
     simp only [Finset.mem_inter, Finset.mem_singleton]
@@ -419,7 +417,7 @@ theorem Conjectures.MolsTen.SumsetIntegerLowerBound : ∀ A B : Finset ℤ, A.No
     have h := Finset.card_union_add_card_inter S1 S2
     rw [hinter, Finset.card_singleton, hS1card, hS2card] at h
     omega
-  have hle : (S1 ∪ S2).card ≤ (A + B).card := Finset.card_le_card hunion_sub
+  have hle : (S1 ∪ S2).card ≤ ((A ×ˢ B).image (fun p : ℤ × ℤ => p.1 + p.2)).card := Finset.card_le_card hunion_sub
   omega
 
 
