@@ -309,7 +309,7 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
           intro h
           have hd : r p.1 p.2 = false := by
             rw [← h.symm]
-            exact hdiag p.2
+            exact hdiag p.1
           rw [hd] at hp
           exact Bool.false_ne_true hp.2
         have h := hanti p.2 p.1 hne
@@ -317,8 +317,9 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
         simpa using h
       · intro h
         have hdiag' : r p.1 p.2 = false := by
-          rw [← h.symm]
-          exact hdiag p.2
+          have h' : p.2 = p.1 := h
+          rw [← h'.symm]
+          exact hdiag p.1
         rw [hdiag'] at hp
         exact Bool.false_ne_true hp.2
     · intro p _ q _ hpq
@@ -358,7 +359,7 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
           intro h
           have hd : r p.1 p.2 = false := by
             rw [← h]
-            exact hdiag p.2
+            exact hdiag p.1
           rw [hd] at h1
           exact Bool.false_ne_true h1
         simp [h1, hne]
@@ -373,7 +374,7 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
       ← Finset.card_filter, ← Finset.card_filter, ← Finset.card_filter,
       ← hswap, ← hIcard, hdiagcard] at hsum
     have hcardP : ∑ p ∈ S ×ˢ S, (1 : ℕ) = m * m := by
-      rw [Finset.sum_const, Finset.card_product, smul_eq_mul, hm]
+      simp [Finset.sum_const, Finset.card_product, hm]
     omega
   have hchoose : 2 * Nat.choose m 2 = 2 * I := by
     rw [Nat.choose_two_right]
@@ -383,10 +384,13 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
       · obtain ⟨k, hk⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
         rw [hk]
         have h := Nat.even_mul_succ_self k
-        have heq : (k + 1) * (k + 1 - 1) = k * (k + 1) := by ring
+        have heq : (k + 1) * (k + 1 - 1) = k * (k + 1) := by
+          rw [Nat.add_sub_cancel]; ring
         rw [heq]
         exact h
     obtain ⟨t, ht⟩ := heven
+    have hmul : m * (m - 1) = m * m - m := by
+      rw [Nat.mul_sub, mul_one]
     omega
   have hIeq : Nat.choose m 2 = I := by omega
   constructor
