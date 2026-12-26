@@ -68,7 +68,7 @@ theorem Conjectures.MolsTen.DifferenceSetComplement : ∀ (G : Type) [AddCommGro
     have h2 : (C : ℤ) + E = (Fintype.card G : ℤ) - D.card := by
       have : ((Fintype.card G - D.card : ℕ) : ℤ)
           = (Fintype.card G : ℤ) - D.card := by
-        rw [Nat.cast_sub hDle]; simp
+        rw [Nat.cast_sub hDle]
       rw [← this]; exact_mod_cast hpart2
     have h3 : (A : ℤ) + C = D.card := by exact_mod_cast hpart3
     have h4 : (A : ℤ) = lam := by exact_mod_cast hAlam
@@ -223,9 +223,9 @@ theorem Conjectures.MolsTen.TournamentScoreSum : ∀ (α : Type) [Fintype α] [D
       constructor
       · rintro (h | h)
         · refine ⟨fun hyx => hirr x ?_, trivial⟩
-          rw [← hyx]; exact h
+          rw [hyx] at h; exact h
         · refine ⟨fun hyx => hirr x ?_, trivial⟩
-          rw [← hyx]; exact h
+          rw [hyx] at h; exact h
       · rintro ⟨hyx, -⟩
         rcases hpair x y (Ne.symm hyx) with ⟨h, -⟩ | ⟨h, -⟩
         · exact Or.inl h
@@ -236,7 +236,7 @@ theorem Conjectures.MolsTen.TournamentScoreSum : ∀ (α : Type) [Fintype α] [D
       intro y hy1 hy2
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy1 hy2
       by_cases hyx : y = x
-      · subst hyx; exact hirr x hy1
+      · subst hyx; exact hirr _ hy1
       · rcases hpair x y (Ne.symm hyx) with ⟨-, h⟩ | ⟨-, h⟩
         · exact h hy2
         · exact h hy1
