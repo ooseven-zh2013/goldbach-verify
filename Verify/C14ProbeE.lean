@@ -1,6 +1,0 @@
-import Mathlib
-import Conjectures.Bsd.ClosureExportRadcomC06Ext6
-import Conjectures.Bsd.ClosureExportRadcomC06StageSig
-import Conjectures.Bsd.ClosureExportRadcomMegaC04C06
-import Conjectures.Bsd.ClosureLowerWaveEV1
-#print Conjectures.Bsd.LowerWaveEV1.TransferStepData
