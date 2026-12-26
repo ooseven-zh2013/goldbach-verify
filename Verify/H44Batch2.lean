@@ -40,10 +40,10 @@ theorem Conjectures.MolsTen.CouplingTotalVariationBound : ∀ (n : ℕ) (π : Fi
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro y _
-        rw [Finset.sum_add_distrib, Finset.mul_sum]
+        rw [Finset.sum_add_distrib, ← Finset.sum_add_distrib]
         apply Finset.sum_congr rfl
         intro x _
-        by_cases hxy : x = y <;> simp [hxy, eq_comm] <;> ring
+        by_cases hxy : y = x <;> simp [hxy, eq_comm] <;> ring
 
 
 theorem Conjectures.MolsTen.ContinuedFractionDeterminantIdentity : ∀ (a : ℕ → ℤ) (p q : ℕ → ℤ), p 1 * q 0 - p 0 * q 1 = 1 → (∀ n, p (n + 2) = a (n + 2) * p (n + 1) + p n) → (∀ n, q (n + 2) = a (n + 2) * q (n + 1) + q n) → ∀ n, p (n + 1) * q n - p n * q (n + 1) = (-1) ^ n := by
@@ -66,7 +66,7 @@ theorem Conjectures.MolsTen.GibbsInequality : ∀ (n : ℕ) (p q : Fin n → ℝ
     have hlog : Real.log (q i / p i) ≤ q i / p i - 1 :=
       Real.log_le_sub_one_of_pos (div_pos (hq i) (hp i))
     have h := mul_le_mul_of_nonneg_left hlog (hp i).le
-    have heq : p i * (q i / p i - 1) = q i - p i := by field_simp
+    have heq : p i * (q i / p i - 1) = q i - p i := by rw [mul_sub, mul_div_cancel₀ _ (hp i).ne', mul_one]
     rwa [heq] at h
   have hsum : ∑ i, p i * Real.log (q i / p i) ≤ 0 := by
     calc ∑ i, p i * Real.log (q i / p i) ≤ ∑ i, (q i - p i) :=
@@ -74,7 +74,7 @@ theorem Conjectures.MolsTen.GibbsInequality : ∀ (n : ℕ) (p q : Fin n → ℝ
       _ = 0 := by rw [Finset.sum_sub_distrib, hpsum, hqsum]; norm_num
   have heq : ∑ i, p i * Real.log (p i / q i)
       = -∑ i, p i * Real.log (q i / p i) := by
-    rw [Finset.sum_neg_distrib]
+    rw [← Finset.sum_neg_distrib]
     apply Finset.sum_congr rfl
     intro i _
     rw [Real.log_div (hp i).ne' (hq i).ne', Real.log_div (hq i).ne' (hp i).ne']
@@ -83,40 +83,23 @@ theorem Conjectures.MolsTen.GibbsInequality : ∀ (n : ℕ) (p q : Fin n → ℝ
   linarith
 
 
-theorem Conjectures.MolsTen.ShortestPathCertificate : ∀ (n k l : ℕ) (w : Fin n → Fin n → ℝ) (d : Fin n → ℝ) (s t : Fin n) (x : Fin (k + 1) → Fin n) (y : Fin (l + 1) → Fin n), d s = 0 → (∀ i j, d j ≤ d i + w i j) → x 0 = s → x ⟨k, by omega⟩ = t → (∀ i : Fin k, d (x ⟨i.val + 1, by omega⟩) = d (x ⟨i.val, by omega⟩) + w (x ⟨i.val, by omega⟩) (x ⟨i.val + 1, by omega⟩)) → y 0 = s → y ⟨l, by omega⟩ = t → d t = ∑ i ∈ Finset.range k, w (x ⟨i, by omega⟩) (x ⟨i + 1, by omega⟩) ∧ d t ≤ ∑ i ∈ Finset.range l, w (y ⟨i, by omega⟩) (y ⟨i + 1, by omega⟩) := by
+theorem Conjectures.MolsTen.ShortestPathCertificate : ∀ (n k l : ℕ) (w : Fin n → Fin n → ℝ) (d : Fin n → ℝ) (s t : Fin n) (x y : ℕ → Fin n), d s = 0 → (∀ i j, d j ≤ d i + w i j) → x 0 = s → x k = t → (∀ i < k, d (x (i + 1)) = d (x i) + w (x i) (x (i + 1))) → y 0 = s → y l = t → d t = ∑ i ∈ Finset.range k, w (x i) (x (i + 1)) ∧ d t ≤ ∑ i ∈ Finset.range l, w (y i) (y (i + 1)) := by
   intro n k l w d s t x y hds hfeas hx0 hxk htight hy0 hyl
-  have htele : ∀ (m : ℕ) (z : Fin (m + 1) → Fin n),
-      ∑ i ∈ Finset.range m, (d (z ⟨i + 1, by omega⟩) - d (z ⟨i, by omega⟩))
-      = d (z ⟨m, by omega⟩) - d (z 0) := by
-    intro m z
-    have h := Finset.sum_range_sub' (fun i => d (z ⟨i, by omega⟩)) m
-    convert h using 2
-    · apply Finset.sum_congr rfl
-      intro i hi
-      simp only [Finset.mem_range] at hi
-      congr 2 <;> simp
-    · congr 2 <;> simp
   constructor
-  · have hsum : ∑ i ∈ Finset.range k, w (x ⟨i, by omega⟩) (x ⟨i + 1, by omega⟩)
-        = d t := by
-      have hterm : ∀ i ∈ Finset.range k,
-          w (x ⟨i, by omega⟩) (x ⟨i + 1, by omega⟩)
-          = d (x ⟨i + 1, by omega⟩) - d (x ⟨i, by omega⟩) := by
-        intro i hi
-        rw [Finset.mem_range] at hi
-        have h := htight ⟨i, hi⟩
-        simp only [] at h
-        linarith [h]
-      rw [Finset.sum_congr rfl hterm, htele k x, hxk, hx0, hds, sub_zero]
-    rw [hsum]
-  · have hle : ∑ i ∈ Finset.range l,
-        (d (y ⟨i + 1, by omega⟩) - d (y ⟨i, by omega⟩))
-        ≤ ∑ i ∈ Finset.range l, w (y ⟨i, by omega⟩) (y ⟨i + 1, by omega⟩) := by
+  · have hterm : ∀ i ∈ Finset.range k, w (x i) (x (i + 1))
+        = d (x (i + 1)) - d (x i) := by
+      intro i hi
+      rw [Finset.mem_range] at hi
+      linarith [htight i hi]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_range_sub' (fun i => d (x i)) k,
+      hxk, hx0, hds, sub_zero]
+  · have hle : ∑ i ∈ Finset.range l, (d (y (i + 1)) - d (y i))
+        ≤ ∑ i ∈ Finset.range l, w (y i) (y (i + 1)) := by
       apply Finset.sum_le_sum
       intro i _
-      have h := hfeas (y ⟨i, by omega⟩) (y ⟨i + 1, by omega⟩)
+      have h := hfeas (y i) (y (i + 1))
       linarith
-    rw [htele l y, hyl, hy0, hds, sub_zero] at hle
+    rw [Finset.sum_range_sub' (fun i => d (y i)) l, hyl, hy0, hds, sub_zero] at hle
     exact hle
 
 
@@ -158,11 +141,16 @@ theorem Conjectures.MolsTen.CantelliInequality : ∀ (n : ℕ) (x : Fin n → �
     have e2 : S + n * lam ^ 2 = S * (S + n * t ^ 2) / ((n : ℝ) * t ^ 2) := by
       rw [hlamdef]; field_simp; ring
     rw [e1, e2] at hcard
-    have hnt : (0 : ℝ) < (n : ℝ) * t ^ 2 := by positivity
-    rw [div_pow] at hcard
-    have h := (div_le_div_iff_of_pos_left hnt).mp (by
-      convert hcard using 1 <;> field_simp <;> ring)
-    nlinarith [h, hpos, sq_nonneg (S + (n : ℝ) * t ^ 2)]
+    have hn0 : (n : ℝ) ≠ 0 := ne_of_gt hnR
+    have ht0 : t ≠ 0 := ne_of_gt ht
+    have h2 := mul_le_mul_of_nonneg_left hcard
+      (by positivity : (0 : ℝ) ≤ ((n : ℝ) * t) ^ 2)
+    have eL : ((n : ℝ) * t) ^ 2 * ((E.card : ℝ) * ((S + n * t ^ 2) / ((n : ℝ) * t)) ^ 2)
+        = (E.card : ℝ) * (S + n * t ^ 2) ^ 2 := by field_simp [hn0, ht0]; ring
+    have eR : ((n : ℝ) * t) ^ 2 * (S * (S + n * t ^ 2) / ((n : ℝ) * t ^ 2))
+        = n * S * (S + n * t ^ 2) := by field_simp [hn0, ht0]; ring
+    rw [eL, eR] at h2
+    exact h2
   have hfinal : (E.card : ℝ) * (S + n * t ^ 2) ≤ n * S := by
     apply le_of_mul_le_mul_right _ hpos
     calc (E.card : ℝ) * (S + n * t ^ 2) * (S + n * t ^ 2)
