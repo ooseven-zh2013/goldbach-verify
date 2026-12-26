@@ -8,7 +8,7 @@ theorem Conjectures.MolsTen.SkolemSequenceParity : ∀ (n : ℕ) (a b : Fin n �
   have hbij : Function.Bijective (Sum.elim a b) := by
     apply (Fintype.bijective_iff_injective_and_card _).mpr
     refine ⟨hinj, ?_⟩
-    simp
+    simp [two_mul]
   -- count of odd positions among 0, ..., m-1
   have hrange : ∀ m : ℕ, ∑ i ∈ Finset.range m, i % 2 = m / 2 := by
     intro m
@@ -64,7 +64,9 @@ theorem Conjectures.MolsTen.SkolemSequenceParity : ∀ (n : ℕ) (a b : Fin n �
         _ = (((n + 1) / 2 : ℕ) : ZMod 2) := by
             rw [← hoddval]
             push_cast
-            rfl
+            apply Finset.sum_congr rfl
+            intro i _
+            exact (ZMod.natCast_mod _ _).symm
     have := (ZMod.natCast_eq_natCast_iff n ((n + 1) / 2) 2).mp hcast
     exact this
   omega
@@ -156,9 +158,9 @@ theorem Conjectures.MolsTen.PlotkinCodeBound : ∀ (n : ℕ) (C : Finset (Fin n 
                 exfalso
                 apply hne
                 cases hxi : x i with
-                | false => rfl
+                | false => rw [hyi, hxi]
                 | true => exact absurd hxi hx
-              | true => rfl
+              | true => exact hyi
             · rintro ⟨hyC, hytrue⟩
               refine ⟨hyC, ?_⟩
               rw [hytrue]
@@ -239,8 +241,7 @@ theorem Conjectures.MolsTen.PlotkinCodeBound : ∀ (n : ℕ) (C : Finset (Fin n 
   have := le_of_mul_le_mul_left key hMpos
   push_cast
   push_cast at this
-  convert this using 1
-  ring
+  exact this
 
 
 theorem Conjectures.MolsTen.PlotkinConstructionDistance : ∀ (α : Type) [Fintype α] [DecidableEq α] (u u' v v' : α → Bool) (d1 d2 : ℕ), (u ≠ u' → d1 ≤ (Finset.univ.filter (fun i => u i ≠ u' i)).card) → (v ≠ v' → d2 ≤ (Finset.univ.filter (fun i => v i ≠ v' i)).card) → u ≠ u' ∨ v ≠ v' → min (2 * d1) d2 ≤ (Finset.univ.filter (fun i : α ⊕ α => Sum.elim u (fun j => u j != v j) i ≠ Sum.elim u' (fun j => u' j != v' j) i)).card := by
@@ -264,21 +265,11 @@ theorem Conjectures.MolsTen.PlotkinConstructionDistance : ∀ (α : Type) [Finty
       · exact absurd hvv h
     have hsecond : (Finset.univ.filter (fun i => (u i != v i) ≠ (u' i != v' i))).card
         = (Finset.univ.filter (fun i => u i ≠ u' i)).card := by
-      apply Finset.card_congr (fun i _ => i)
-      · intro i hi
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-        subst hvv
-        cases hu : u i <;> cases hu' : u' i <;> cases hv : v i <;>
-          simp_all
-      · intro i _ j _ h
-        exact h
-      · intro i hi
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-        exact ⟨i, by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          subst hvv
-          cases hu : u i <;> cases hu' : u' i <;> cases hv : v i <;>
-            simp_all, rfl⟩
+      subst hvv
+      congr 1
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      cases hu : u i <;> cases hu' : u' i <;> cases hv : v i <;> simp_all
     rw [hsecond]
     have h := hd1 huu
     omega
@@ -308,7 +299,7 @@ theorem Conjectures.MolsTen.ExtendedParityCodeEvenWeight : ∀ (n : ℕ) (x : Fi
          | none => decide (Odd w)
          | some j => x j) = true)).card
       = (if Odd w then 1 else 0) + w := by
-    rw [Finset.card_filter, Finset.card_filter]
+    rw [Finset.card_filter, hw, Finset.card_filter]
     rw [Finset.sum_option]
     congr 1
     · by_cases h : Odd w <;> simp [h]
@@ -393,47 +384,48 @@ theorem Conjectures.MolsTen.GddPairCount : ∀ (α : Type) [Fintype α] [Decidab
   -- pairs contained in a block / in a group
   set A := blocks.biUnion (Finset.powersetCard 2) with hA
   set Gp := groups.biUnion (Finset.powersetCard 2) with hGp
-  have hmem : ∀ (S : Finset (Finset α)) (x y : α), x ≠ y →
-      ({x, y} : Finset α) ∈ S.biUnion (Finset.powersetCard 2) ↔
-      ∃ T ∈ S, x ∈ T ∧ y ∈ T := by
-    intro S x y hxy
-    simp only [Finset.mem_biUnion, Finset.mem_powersetCard]
-    constructor
-    · rintro ⟨T, hT, hsub, -⟩
-      exact ⟨T, hT, hsub (by simp), hsub (by simp)⟩
-    · rintro ⟨T, hT, hx, hy⟩
-      refine ⟨T, hT, ?_, Finset.card_pair hxy⟩
-      intro z hz
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-      rcases hz with rfl | rfl
-      · exact hx
-      · exact hy
   have hunion : A ∪ Gp = Finset.powersetCard 2 (Finset.univ : Finset α) := by
     ext P
     simp only [Finset.mem_union, Finset.mem_powersetCard]
     constructor
     · rintro (h | h)
-      · rw [hA, Finset.mem_biUnion] at h
+      · rw [hA] at h
+        simp only [Finset.mem_biUnion, Finset.mem_powersetCard] at h
         obtain ⟨B, -, -, hcard⟩ := h
         exact ⟨Finset.subset_univ P, hcard⟩
-      · rw [hGp, Finset.mem_biUnion] at h
+      · rw [hGp] at h
+        simp only [Finset.mem_biUnion, Finset.mem_powersetCard] at h
         obtain ⟨G, -, -, hcard⟩ := h
         exact ⟨Finset.subset_univ P, hcard⟩
     · rintro ⟨-, hcard⟩
       obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hcard
       rcases hpair x y hxy with hgroup | hblock
       · right
-        rw [hGp, hmem groups x y hxy]
-        exact hgroup
+        rw [hGp]
+        simp only [Finset.mem_biUnion, Finset.mem_powersetCard]
+        obtain ⟨G, hG, hxG, hyG⟩ := hgroup
+        refine ⟨G, hG, ?_, Finset.card_pair hxy⟩
+        intro z hz
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with rfl | rfl
+        · exact hxG
+        · exact hyG
       · left
         obtain ⟨B, ⟨hB, hxB, hyB⟩, -⟩ := hblock
-        rw [hA, hmem blocks x y hxy]
-        exact ⟨B, hB, hxB, hyB⟩
+        rw [hA]
+        simp only [Finset.mem_biUnion, Finset.mem_powersetCard]
+        refine ⟨B, hB, ?_, Finset.card_pair hxy⟩
+        intro z hz
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with rfl | rfl
+        · exact hxB
+        · exact hyB
   have hdisjAG : Disjoint A Gp := by
     rw [Finset.disjoint_left]
     intro P hPA hPG
-    rw [hA, Finset.mem_biUnion] at hPA
-    rw [hGp, Finset.mem_biUnion] at hPG
+    rw [hA] at hPA
+    rw [hGp] at hPG
+    simp only [Finset.mem_biUnion, Finset.mem_powersetCard] at hPA hPG
     obtain ⟨B, hB, hsubB, hcard⟩ := hPA
     obtain ⟨G, hG, hsubG, -⟩ := hPG
     obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hcard
@@ -478,7 +470,7 @@ theorem Conjectures.MolsTen.GddPairCount : ∀ (α : Type) [Fintype α] [Decidab
   exact h
 
 
-theorem Conjectures.MolsTen.PerfectCodeBallCount : ∀ (n e : ℕ) (C : Finset (Fin n → Bool)), (∀ c ∈ C, ∀ c' ∈ C, c ≠ c' → Disjoint (Finset.univ.filter (fun y => (Finset.univ.filter (fun i => y i ≠ c i)).card ≤ e)) (Finset.univ.filter (fun y => (Finset.univ.filter (fun i => y i ≠ c' i)).card ≤ e))) → (∀ y : Fin n → Bool, ∃ c ∈ C, (Finset.univ.filter (fun i => y i ≠ c i)).card ≤ e) → C.card * (Finset.univ.filter (fun y : Fin n → Bool => (Finset.univ.filter (fun i => y i ≠ false)).card ≤ e)).card = 2 ^ n := by
+theorem Conjectures.MolsTen.PerfectCodeBallCount : ∀ (n e : ℕ) (C : Finset (Fin n → Bool)), (∀ c ∈ C, ∀ c' ∈ C, c ≠ c' → Disjoint (Finset.univ.filter (fun y : Fin n → Bool => (Finset.univ.filter (fun i : Fin n => y i ≠ c i)).card ≤ e)) (Finset.univ.filter (fun y : Fin n → Bool => (Finset.univ.filter (fun i : Fin n => y i ≠ c' i)).card ≤ e))) → (∀ y : Fin n → Bool, ∃ c ∈ C, (Finset.univ.filter (fun i : Fin n => y i ≠ c i)).card ≤ e) → C.card * (Finset.univ.filter (fun y : Fin n → Bool => (Finset.univ.filter (fun i : Fin n => y i ≠ false)).card ≤ e)).card = 2 ^ n := by
   intro n e C hdisj hcover
   classical
   set ball : (Fin n → Bool) → Finset (Fin n → Bool) := fun c =>
