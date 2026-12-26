@@ -8,14 +8,16 @@ theorem Conjectures.MolsTen.OrthogonalArrayBushBound : ∀ (q k : ℕ) (α : Typ
       (Finset.univ.filter (fun r => f r j = f r₀ j)).card = q := by
     intro j
     obtain ⟨j', hj'⟩ : ∃ j' : Fin k, j' ≠ j := by
-      apply exists_ne_of_one_lt_card
-      simp only [Fintype.card_fin]
-      omega
+      by_cases hj0 : j = ⟨0, by omega⟩
+      · refine ⟨⟨1, by omega⟩, fun h => ?_⟩
+        rw [hj0] at h
+        exact absurd (congrArg Fin.val h) (by simp)
+      · exact ⟨⟨0, by omega⟩, Ne.symm hj0⟩
     have hbij := hpair j j' (Ne.symm hj')
     set e := Equiv.ofBijective (fun r => (f r j, f r j')) hbij with he
     have hcard' : (Finset.univ.filter (fun r => f r j = f r₀ j)).card
         = (Finset.univ : Finset α).card := by
-      apply Finset.card_bij' (fun r => f r j') (fun b => e.symm (f r₀ j, b))
+      apply Finset.card_nbij' (fun r => f r j') (fun b => e.symm (f r₀ j, b))
       · intro r _
         exact Finset.mem_univ _
       · intro b _
@@ -43,8 +45,7 @@ theorem Conjectures.MolsTen.OrthogonalArrayBushBound : ∀ (q k : ℕ) (α : Typ
           = (Finset.univ.filter (fun r => f r j = f r₀ j)).erase r₀ := by
         ext r
         simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_erase]
-        tauto
+          Finset.mem_erase, and_comm]
       rw [heq, Finset.card_erase_of_mem (by simp), hfiber j]
   have hagree : ∀ r : Fin (q * q), r ≠ r₀ →
       (Finset.univ.filter (fun j => f r j = f r₀ j)).card ≤ 1 := by
@@ -62,9 +63,14 @@ theorem Conjectures.MolsTen.OrthogonalArrayBushBound : ∀ (q k : ℕ) (α : Typ
         = ∑ r ∈ Finset.univ.erase r₀, (if f r j = f r₀ j then 1 else 0) := by
       intro j
       rw [Finset.card_filter]
-      apply Finset.sum_congr _ (fun r _ => rfl)
-      ext r
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true]
+      refine (Finset.sum_subset (Finset.erase_subset r₀ Finset.univ) ?_).trans ?_
+      · intro r _ hr
+        simp only [Finset.mem_erase, Finset.mem_univ, and_true, not_not] at hr
+        simp [hr]
+      · apply Finset.sum_congr rfl
+        intro r hr
+        simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hr
+        by_cases hP : f r j = f r₀ j <;> simp [hr, hP]
     rw [Finset.sum_congr rfl (fun j _ => h1 j), Finset.sum_comm]
     calc ∑ r ∈ Finset.univ.erase r₀, ∑ j : Fin k,
           (if f r j = f r₀ j then 1 else 0)
@@ -85,7 +91,10 @@ theorem Conjectures.MolsTen.OrthogonalArrayBushBound : ∀ (q k : ℕ) (α : Typ
   have hfactor : q * q - 1 = (q - 1) * (q + 1) := by
     cases q with
     | zero => omega
-    | succ q => simp [Nat.succ_mul, Nat.mul_succ]; omega
+    | succ q =>
+      have h : (q + 1) * (q + 1) = q * (q + 2) + 1 := by ring
+      show (q + 1) * (q + 1) - 1 = q * (q + 2)
+      omega
   rw [hfactor, Nat.mul_comm k (q - 1)] at hupper
   exact Nat.le_of_mul_le_mul_left hupper (by omega)
 
@@ -106,16 +115,13 @@ theorem Conjectures.MolsTen.TournamentKingVertex : ∀ (n : ℕ) (beats : Fin n 
   by_contra hnone
   push_neg at hnone
   have huv' : beats u v = true := by
-    have h := hanti u v huv
-    rw [Bool.eq_iff_iff] at h
+    have h := hanti v u (Ne.symm huv)
     cases hb : beats u v with
     | true => rfl
     | false =>
       rw [hb] at h
-      simp only [Bool.not_false, Bool.false_eq_true, iff_false] at h
-      exact absurd (by cases h' : beats v u with
-        | true => exact absurd h' hvu
-        | false => rfl) h
+      simp only [Bool.not_false] at h
+      exact absurd h hvu
   have hsub : Finset.univ.filter (fun w => beats v w = true)
       ⊆ Finset.univ.filter (fun w => beats u w = true) := by
     intro w hw
@@ -126,7 +132,7 @@ theorem Conjectures.MolsTen.TournamentKingVertex : ∀ (n : ℕ) (beats : Fin n 
       have hwu' : w ≠ u := by
         rintro rfl
         exact hvu hw
-      have h := hanti w u hwu'
+      have h := hanti u w (Ne.symm hwu')
       cases hb : beats w u with
       | true => rfl
       | false =>
@@ -159,10 +165,14 @@ theorem Conjectures.MolsTen.RegularBipartitePerfectMatching : ∀ (α β : Type)
         = ∑ b ∈ s.biUnion t,
           (s.filter (fun a => adj a b = true)).card := by
       have h1 : s.card * d = ∑ a ∈ s, (t a).card := by
-        rw [Finset.sum_congr rfl (g := fun _ : α => d) ?_]
-        · simp [Finset.sum_const, Nat.mul_comm]
-        · intro a _
-          exact (hleft a).symm
+        calc s.card * d = ∑ _a ∈ s, d := by
+              rw [Finset.sum_const, nsmul_eq_mul]
+          _ = ∑ a ∈ s, (t a).card := by
+              apply Finset.sum_congr rfl
+              intro a _
+              show d = (t a).card
+              rw [ht]
+              exact (hleft a).symm
       rw [h1]
       have h2 : ∀ a ∈ s, (t a).card
           = ∑ b ∈ s.biUnion t, (if adj a b = true then 1 else 0) := by
@@ -193,13 +203,13 @@ theorem Conjectures.MolsTen.RegularBipartitePerfectMatching : ∀ (α β : Type)
                   Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ s))
               _ = d := hright b
         _ = (s.biUnion t).card * d := by
-            simp [Finset.sum_const]
+            rw [Finset.sum_const, nsmul_eq_mul]
     rw [hedge] at hbound
     exact Nat.le_of_mul_le_mul_right hbound hd
   obtain ⟨f, hf_inj, hf_mem⟩ :=
     (Finset.all_card_le_biUnion_card_iff_existsInjective' t).mp hhall
   refine ⟨f, ?_, fun a => ?_⟩
-  · exact Fintype.bijective_iff_injective_and_card.mpr ⟨hf_inj, hcard⟩
+  · exact (Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, hcard⟩
   · have h := hf_mem a
     simp only [ht, Finset.mem_filter, Finset.mem_univ, true_and] at h
     exact h
@@ -393,7 +403,6 @@ theorem Conjectures.MolsTen.EquiangularLinesAbsoluteBound : ∀ (n m : ℕ) (x :
         have hsplit := Finset.add_sum_erase s
           (fun i => g i * (if j = i then (1 : ℝ) else α ^ 2)) hj
         simp only [if_pos rfl, mul_one] at hsplit
-        rw [← hsplit]
         have hdiff : ∑ i ∈ s.erase j, g i * (if j = i then (1 : ℝ) else α ^ 2)
             = α ^ 2 * ∑ i ∈ s.erase j, g i := by
           rw [Finset.mul_sum]
@@ -402,12 +411,15 @@ theorem Conjectures.MolsTen.EquiangularLinesAbsoluteBound : ∀ (n m : ℕ) (x :
           simp only [Finset.mem_erase] at hi
           rw [if_neg (Ne.symm hi.1)]
           ring
-        rw [hdiff]
         have hG' : G = g j + ∑ i ∈ s.erase j, g i := by
           rw [hG]
           exact (Finset.add_sum_erase s g hj).symm
-        rw [hG']
-        ring
+        calc (∑ i ∈ s, g i * (if j = i then (1 : ℝ) else α ^ 2))
+            = g j + ∑ i ∈ s.erase j,
+              g i * (if j = i then (1 : ℝ) else α ^ 2) := hsplit.symm
+          _ = g j + α ^ 2 * (G - g j) := by
+              rw [hdiff, hG']
+              ring
       rw [h3] at h2
       linarith [h2]
     have hG0 : G = 0 := by
@@ -439,21 +451,29 @@ theorem Conjectures.MolsTen.EquiangularLinesAbsoluteBound : ∀ (n m : ℕ) (x :
 
 theorem Conjectures.MolsTen.VanDerWaerdenTwoThreeExact : (∀ c : Fin 9 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ c a = c ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ c a = c ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩) ∧ (∃ c : Fin 8 → Bool, ∀ a d : Fin 8, 0 < d.val → a.val + 2 * d.val < 8 → ¬ (c a = c ⟨(a.val + d.val) % 8, Nat.mod_lt _ (by norm_num)⟩ ∧ c a = c ⟨(a.val + 2 * d.val) % 8, Nat.mod_lt _ (by norm_num)⟩)) := by
   constructor
-  have key_false_false : ∀ t : Fin 7 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons false t)) a = (Fin.cons false (Fin.cons false t)) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons false t)) a = (Fin.cons false (Fin.cons false t)) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_false_true : ∀ t : Fin 7 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons true t)) a = (Fin.cons false (Fin.cons true t)) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons true t)) a = (Fin.cons false (Fin.cons true t)) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_true_false : ∀ t : Fin 7 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons false t)) a = (Fin.cons true (Fin.cons false t)) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons false t)) a = (Fin.cons true (Fin.cons false t)) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_true_true : ∀ t : Fin 7 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons true t)) a = (Fin.cons true (Fin.cons true t)) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons true t)) a = (Fin.cons true (Fin.cons true t)) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_false_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons false (Fin.cons false t))) a = (Fin.cons false (Fin.cons false (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons false (Fin.cons false t))) a = (Fin.cons false (Fin.cons false (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_false_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons false (Fin.cons true t))) a = (Fin.cons false (Fin.cons false (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons false (Fin.cons true t))) a = (Fin.cons false (Fin.cons false (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_true_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons true (Fin.cons false t))) a = (Fin.cons false (Fin.cons true (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons true (Fin.cons false t))) a = (Fin.cons false (Fin.cons true (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_true_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons true (Fin.cons true t))) a = (Fin.cons false (Fin.cons true (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons true (Fin.cons true t))) a = (Fin.cons false (Fin.cons true (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_false_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons false (Fin.cons false t))) a = (Fin.cons true (Fin.cons false (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons false (Fin.cons false t))) a = (Fin.cons true (Fin.cons false (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_false_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons false (Fin.cons true t))) a = (Fin.cons true (Fin.cons false (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons false (Fin.cons true t))) a = (Fin.cons true (Fin.cons false (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_true_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons true (Fin.cons false t))) a = (Fin.cons true (Fin.cons true (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons true (Fin.cons false t))) a = (Fin.cons true (Fin.cons true (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_true_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons true (Fin.cons true t))) a = (Fin.cons true (Fin.cons true (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons true (Fin.cons true t))) a = (Fin.cons true (Fin.cons true (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
   · intro c
-    have hrep : c = Fin.cons (c 0) (Fin.cons (c 1)
-        (fun i : Fin 7 => c ⟨i.val + 2, by omega⟩)) := by
+    have hrep : c = Fin.cons (c 0) (Fin.cons (c 1) (Fin.cons (c 2)
+        (fun i : Fin 6 => c ⟨i.val + 3, by omega⟩))) := by
       funext i
       fin_cases i <;> simp [Fin.cons_zero, Fin.cons_succ]
     rw [hrep]
-    cases h0 : c 0 <;> cases h1 : c 1
-    · exact key_false_false _
-    · exact key_false_true _
-    · exact key_true_false _
-    · exact key_true_true _
+    cases h0 : c 0 <;> cases h1 : c 1 <;> cases h2 : c 2
+    · exact key_false_false_false _
+    · exact key_false_false_true _
+    · exact key_false_true_false _
+    · exact key_false_true_true _
+    · exact key_true_false_false _
+    · exact key_true_false_true _
+    · exact key_true_true_false _
+    · exact key_true_true_true _
   · exact ⟨fun i => decide (2 ≤ i.val % 4), by decide⟩
 
 theorem Conjectures.MolsTen.SchurNumberTwoExact : (∀ c : Fin 5 → Bool, ∃ x y : Fin 5, (x.val + 1) + (y.val + 1) ≤ 5 ∧ c x = c y ∧ c x = c ⟨(x.val + y.val + 1) % 5, Nat.mod_lt _ (by norm_num)⟩) ∧ (∃ c : Fin 4 → Bool, ∀ x y : Fin 4, (x.val + 1) + (y.val + 1) ≤ 4 → ¬ (c x = c y ∧ c x = c ⟨(x.val + y.val + 1) % 4, Nat.mod_lt _ (by norm_num)⟩)) := by
