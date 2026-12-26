@@ -170,7 +170,7 @@ theorem Conjectures.MolsTen.RyserPermanentFormula : ∀ (n : ℕ) (A : Fin n →
         rw [Finset.mem_powerset] at ht
         exact ha (ht (Finset.mem_insert_self a u))
       rw [Finset.sum_union hdisj]
-      have hinj : Set.InjOn (insert a) ↑(s.powerset) := by
+      have hinj : Set.InjOn (insert a) ((s.powerset : Finset (Finset (Fin n))) : Set (Finset (Fin n))) := by
         intro u hu v hv h
         rw [Finset.mem_coe, Finset.mem_powerset] at hu hv
         ext x
@@ -243,7 +243,7 @@ theorem Conjectures.MolsTen.RyserPermanentFormula : ∀ (n : ℕ) (A : Fin n →
           (-1 : ℝ) ^ S.card
         = if R = Finset.univ then (-1 : ℝ) ^ n else 0 := by
       rw [himage]
-      have hinj : Set.InjOn (fun T => R ∪ T) ↑(Rᶜ.powerset) := by
+      have hinj : Set.InjOn (fun T => R ∪ T) ((Rᶜ.powerset : Finset (Finset (Fin n))) : Set (Finset (Fin n))) := by
         intro T hT U hU h
         change R ∪ T = R ∪ U at h
         rw [Finset.mem_coe, Finset.mem_powerset] at hT hU
@@ -399,7 +399,7 @@ theorem Conjectures.MolsTen.OnlineGradientDescentRegret : ∀ (d T : ℕ) (w : �
         = ((∑ j, (w t j - u j) ^ 2) + η ^ 2 * ∑ j, (g t j) ^ 2)
           - 2 * η * ∑ j, g t j * (w t j - u j) := by
       rw [Finset.mul_sum, Finset.mul_sum,
-        ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+        ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
       apply Finset.sum_congr rfl
       intro j _
       rw [hstep t ht j]; ring
