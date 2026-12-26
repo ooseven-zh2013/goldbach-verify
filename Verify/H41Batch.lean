@@ -176,14 +176,14 @@ theorem Conjectures.MolsTen.RyserPermanentFormula : ∀ (n : ℕ) (A : Fin n →
         ext x
         by_cases hx : x = a
         · subst hx
-          simp [fun h' => ha (hu h'), fun h' => ha (hv h')]
+          exact ⟨fun h' => absurd (hu h') ha, fun h' => absurd (hv h') ha⟩
         · have h2 : x ∈ insert a u ↔ x ∈ insert a v := by rw [h]
           simp [hx] at h2
           exact h2
       rw [Finset.sum_image (fun u hu v hv h => hinj (Finset.mem_coe.mpr hu) (Finset.mem_coe.mpr hv) h)]
       have hneg : ∑ t ∈ s.powerset, (-1 : ℝ) ^ (insert a t).card
           = -∑ t ∈ s.powerset, (-1 : ℝ) ^ t.card := by
-        rw [Finset.sum_neg_distrib]
+        rw [← Finset.sum_neg_distrib]
         apply Finset.sum_congr rfl
         intro t ht
         rw [Finset.mem_powerset] at ht
