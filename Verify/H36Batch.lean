@@ -24,16 +24,16 @@ theorem Conjectures.MolsTen.OrthogonalArrayBushBound : ∀ (q k : ℕ) (α : Typ
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         have h := e.apply_symm_apply (f r₀ j, b)
         simp only [he, Equiv.ofBijective_apply] at h
-        exact congrArg Prod.fst h
+        simpa using congrArg Prod.fst h
       · intro r hr
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+        have hr : f r j = f r₀ j := by simpa using hr
         apply e.injective
         simp only [he, Equiv.ofBijective_apply, Equiv.apply_symm_apply]
         exact Prod.ext hr.symm rfl
       · intro b _
         have h := e.apply_symm_apply (f r₀ j, b)
         simp only [he, Equiv.ofBijective_apply] at h
-        exact congrArg Prod.snd h
+        simpa using congrArg Prod.snd h
     rw [hcard', Finset.card_univ, hcard]
   have hsum : ∑ j : Fin k,
       (Finset.univ.filter (fun r => r ≠ r₀ ∧ f r j = f r₀ j)).card
@@ -62,15 +62,13 @@ theorem Conjectures.MolsTen.OrthogonalArrayBushBound : ∀ (q k : ℕ) (α : Typ
         (Finset.univ.filter (fun r => r ≠ r₀ ∧ f r j = f r₀ j)).card
         = ∑ r ∈ Finset.univ.erase r₀, (if f r j = f r₀ j then 1 else 0) := by
       intro j
-      rw [Finset.card_filter]
-      refine (Finset.sum_subset (Finset.erase_subset r₀ Finset.univ) ?_).trans ?_
-      · intro r _ hr
-        simp only [Finset.mem_erase, Finset.mem_univ, and_true, not_not] at hr
-        simp [hr]
-      · apply Finset.sum_congr rfl
-        intro r hr
-        simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hr
-        by_cases hP : f r j = f r₀ j <;> simp [hr, hP]
+      have hset : Finset.univ.filter (fun r => r ≠ r₀ ∧ f r j = f r₀ j)
+          = (Finset.univ.erase r₀).filter (fun r => f r j = f r₀ j) := by
+        ext r
+        simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ,
+          and_true]
+        tauto
+      rw [hset, Finset.card_filter]
     rw [Finset.sum_congr rfl (fun j _ => h1 j), Finset.sum_comm]
     calc ∑ r ∈ Finset.univ.erase r₀, ∑ j : Fin k,
           (if f r j = f r₀ j then 1 else 0)
@@ -166,7 +164,7 @@ theorem Conjectures.MolsTen.RegularBipartitePerfectMatching : ∀ (α β : Type)
           (s.filter (fun a => adj a b = true)).card := by
       have h1 : s.card * d = ∑ a ∈ s, (t a).card := by
         calc s.card * d = ∑ _a ∈ s, d := by
-              rw [Finset.sum_const, nsmul_eq_mul]
+              simp [Finset.sum_const, Nat.mul_comm]
           _ = ∑ a ∈ s, (t a).card := by
               apply Finset.sum_congr rfl
               intro a _
@@ -203,7 +201,7 @@ theorem Conjectures.MolsTen.RegularBipartitePerfectMatching : ∀ (α β : Type)
                   Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ s))
               _ = d := hright b
         _ = (s.biUnion t).card * d := by
-            rw [Finset.sum_const, nsmul_eq_mul]
+            simp [Finset.sum_const]
     rw [hedge] at hbound
     exact Nat.le_of_mul_le_mul_right hbound hd
   obtain ⟨f, hf_inj, hf_mem⟩ :=
@@ -400,9 +398,12 @@ theorem Conjectures.MolsTen.EquiangularLinesAbsoluteBound : ∀ (n m : ℕ) (x :
         rw [hinner_sq j i]
       have h3 : (∑ i ∈ s, g i * (if j = i then 1 else α ^ 2))
           = g j + α ^ 2 * (G - g j) := by
-        have hsplit := Finset.add_sum_erase s
-          (fun i => g i * (if j = i then (1 : ℝ) else α ^ 2)) hj
-        simp only [if_pos rfl, mul_one] at hsplit
+        have hsplit : g j + ∑ i ∈ s.erase j,
+              g i * (if j = i then (1 : ℝ) else α ^ 2)
+            = ∑ i ∈ s, g i * (if j = i then (1 : ℝ) else α ^ 2) := by
+          have h := Finset.add_sum_erase s
+            (fun i => g i * (if j = i then (1 : ℝ) else α ^ 2)) hj
+          simpa using h
         have hdiff : ∑ i ∈ s.erase j, g i * (if j = i then (1 : ℝ) else α ^ 2)
             = α ^ 2 * ∑ i ∈ s.erase j, g i := by
           rw [Finset.mul_sum]
@@ -451,19 +452,18 @@ theorem Conjectures.MolsTen.EquiangularLinesAbsoluteBound : ∀ (n m : ℕ) (x :
 
 theorem Conjectures.MolsTen.VanDerWaerdenTwoThreeExact : (∀ c : Fin 9 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ c a = c ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ c a = c ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩) ∧ (∃ c : Fin 8 → Bool, ∀ a d : Fin 8, 0 < d.val → a.val + 2 * d.val < 8 → ¬ (c a = c ⟨(a.val + d.val) % 8, Nat.mod_lt _ (by norm_num)⟩ ∧ c a = c ⟨(a.val + 2 * d.val) % 8, Nat.mod_lt _ (by norm_num)⟩)) := by
   constructor
-  have key_false_false_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons false (Fin.cons false t))) a = (Fin.cons false (Fin.cons false (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons false (Fin.cons false t))) a = (Fin.cons false (Fin.cons false (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_false_false_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons false (Fin.cons true t))) a = (Fin.cons false (Fin.cons false (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons false (Fin.cons true t))) a = (Fin.cons false (Fin.cons false (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_false_true_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons true (Fin.cons false t))) a = (Fin.cons false (Fin.cons true (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons true (Fin.cons false t))) a = (Fin.cons false (Fin.cons true (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_false_true_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons false (Fin.cons true (Fin.cons true t))) a = (Fin.cons false (Fin.cons true (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons false (Fin.cons true (Fin.cons true t))) a = (Fin.cons false (Fin.cons true (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_true_false_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons false (Fin.cons false t))) a = (Fin.cons true (Fin.cons false (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons false (Fin.cons false t))) a = (Fin.cons true (Fin.cons false (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_true_false_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons false (Fin.cons true t))) a = (Fin.cons true (Fin.cons false (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons false (Fin.cons true t))) a = (Fin.cons true (Fin.cons false (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_true_true_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons true (Fin.cons false t))) a = (Fin.cons true (Fin.cons true (Fin.cons false t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons true (Fin.cons false t))) a = (Fin.cons true (Fin.cons true (Fin.cons false t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
-  have key_true_true_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (Fin.cons true (Fin.cons true (Fin.cons true t))) a = (Fin.cons true (Fin.cons true (Fin.cons true t))) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (Fin.cons true (Fin.cons true (Fin.cons true t))) a = (Fin.cons true (Fin.cons true (Fin.cons true t))) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_false_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_false_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_true_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_false_true_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then false else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_false_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_false_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then false else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_true_false : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then false else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
+  have key_true_true_true : ∀ t : Fin 6 → Bool, ∃ a d : Fin 9, 0 < d.val ∧ a.val + 2 * d.val < 9 ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ ∧ (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) a = (fun i : Fin 9 => if i.val = 0 then true else if i.val = 1 then true else if i.val = 2 then true else t ⟨i.val - 3, by omega⟩) ⟨(a.val + 2 * d.val) % 9, Nat.mod_lt _ (by norm_num)⟩ := by decide
   · intro c
-    have hrep : c = Fin.cons (c 0) (Fin.cons (c 1) (Fin.cons (c 2)
-        (fun i : Fin 6 => c ⟨i.val + 3, by omega⟩))) := by
+    have hrep : c = fun i : Fin 9 => if i.val = 0 then c 0 else if i.val = 1 then c 1 else if i.val = 2 then c 2 else (fun j : Fin 6 => c ⟨j.val + 3, by omega⟩) ⟨i.val - 3, by omega⟩ := by
       funext i
-      fin_cases i <;> simp [Fin.cons_zero, Fin.cons_succ]
+      fin_cases i <;> simp
     rw [hrep]
     cases h0 : c 0 <;> cases h1 : c 1 <;> cases h2 : c 2
     · exact key_false_false_false _
