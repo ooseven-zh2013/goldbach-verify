@@ -36,7 +36,7 @@ theorem Conjectures.MolsTen.LovaszThetaCertificateBound : ∀ (n d : ℕ) (u : F
       _ = ∑ i ∈ S, (1 : ℝ) := by
           apply Finset.sum_congr rfl
           intro i hi
-          rw [Finset.sum_ite_eq' S i (fun _ => (1 : ℝ))]
+          rw [Finset.sum_ite_eq S i (fun _ => (1 : ℝ))]
           simp [hi]
       _ = (S.card : ℝ) := by
           rw [Finset.sum_const, nsmul_eq_mul, mul_one]
@@ -166,7 +166,8 @@ theorem Conjectures.MolsTen.BlahutArimotoRateDistortionCertificate : ∀ (m n : 
           intro j _
           rw [← Finset.sum_mul]
   have hge : (0:ℝ) ≤ ∑ j, r j * Real.log (r j / q j) := by
-    have h := Finset.sum_le_sum (fun j _ => hgibbs j)
+    have h : ∑ j, (r j - q j) ≤ ∑ j, r j * Real.log (r j / q j) :=
+      Finset.sum_le_sum fun j _ => hgibbs j
     rw [Finset.sum_sub_distrib, hr_sum, hqsum] at h
     linarith
   linarith [hdiff, hge]
@@ -192,7 +193,7 @@ theorem Conjectures.MolsTen.GanDiscriminatorOptimalityCertificate : ∀ (n : ℕ
       have hmul := mul_le_mul_of_nonneg_left hlog (hp i).le
       have hfield : p i * (d i * (p i + q i) / p i - 1)
           = d i * (p i + q i) - p i := by
-        field_simp
+        field_simp [(hp i).ne']
         ring
       rw [heq, hfield] at hmul
       have hexpand : p i * (Real.log (d i) - Real.log (p i / (p i + q i)))
@@ -214,7 +215,7 @@ theorem Conjectures.MolsTen.GanDiscriminatorOptimalityCertificate : ∀ (n : ℕ
       have hmul := mul_le_mul_of_nonneg_left hlog (hq i).le
       have hfield : q i * ((1 - d i) * (p i + q i) / q i - 1)
           = (1 - d i) * (p i + q i) - q i := by
-        field_simp
+        field_simp [(hq i).ne']
         ring
       rw [heq, hfield] at hmul
       have hexpand : q i * (Real.log (1 - d i) - Real.log (q i / (p i + q i)))

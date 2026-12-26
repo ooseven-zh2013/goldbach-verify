@@ -22,7 +22,8 @@ theorem Conjectures.MolsTen.SelbergSieveWeightCertificate : ∀ (A D : Finset �
             · rw [if_pos he, if_pos ⟨hd, he⟩]
             · rw [if_neg he, if_neg (fun h => he h.2)]
           · rw [if_neg hd]
-            apply Finset.sum_congr rfl
+            symm
+            apply Finset.sum_eq_zero
             intro e _
             rw [if_neg (fun h => hd h.1)]
   have hswap : ∑ a ∈ A, (∑ d ∈ D.filter (fun d => d ∣ a), lam d) ^ 2
@@ -73,14 +74,14 @@ theorem Conjectures.MolsTen.ChungErdosUnionBound : ∀ (m n : ℕ) (w : Fin m �
       = ∑ ω, w ω * S ω := by
     apply Finset.sum_subset (Finset.filter_subset _ _)
     intro ω _ hω
-    rw [Finset.mem_filter] at hω
-    push_neg at hω
+    have hnot : ¬ ∃ i, e i ω = 1 := fun hex =>
+      hω (Finset.mem_filter.mpr ⟨Finset.mem_univ ω, hex⟩)
     have hzero : S ω = 0 := by
       apply Finset.sum_eq_zero
       intro i _
       rcases he i ω with h | h
       · exact h
-      · exact absurd h (hω.2 i)
+      · exact absurd h (fun hh => hnot ⟨i, hh⟩)
     rw [hzero, mul_zero]
   have hCS : (∑ ω, w ω * S ω) ^ 2
       ≤ (∑ ω ∈ Finset.univ.filter (fun ω => ∃ i, e i ω = 1), w ω)
@@ -122,9 +123,6 @@ theorem Conjectures.MolsTen.ChungErdosUnionBound : ∀ (m n : ℕ) (w : Fin m �
             apply Finset.sum_congr rfl
             intro i _
             rw [Finset.mul_sum]
-            apply Finset.sum_congr rfl
-            intro j _
-            ring
         _ = ∑ i, ∑ ω, ∑ j, w ω * (e i ω * e j ω) := Finset.sum_comm
         _ = ∑ i, ∑ j, ∑ ω, w ω * (e i ω * e j ω) := by
             apply Finset.sum_congr rfl
@@ -170,7 +168,8 @@ theorem Conjectures.MolsTen.QuasirandomCycleCountingBound : ∀ (n : ℕ) (A : F
       (fun _ : Fin n => (1 : ℝ)) (fun j => ∑ i, A i j)
     simp only [one_mul, one_pow, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, mul_one] at h
-    rw [hcol, hBsum] at h ⊢
+    rw [hcol] at h
+    rw [hBsum]
     linarith [h]
   have hCS2 : (∑ i, ∑ k, B i k) ^ 2
       ≤ (n : ℝ) ^ 2 * ∑ i, ∑ k, (B i k) ^ 2 := by
@@ -277,7 +276,6 @@ theorem Conjectures.MolsTen.MatroidGreedyLayerCakeCertificate : ∀ (n : ℕ) (w
         = ∑ i ∈ F, ∑ t ∈ Finset.range M, (if t < w i then 1 else 0) := by
           apply Finset.sum_congr rfl
           intro i _
-          rw [← Finset.sum_boole]
           have hfilter : (Finset.range M).filter (fun t => t < w i)
               = Finset.range (w i) := by
             ext t
@@ -287,7 +285,7 @@ theorem Conjectures.MolsTen.MatroidGreedyLayerCakeCertificate : ∀ (n : ℕ) (w
               exact h.2
             · intro h
               exact ⟨lt_of_lt_of_le h (hw_le i), h⟩
-          rw [hfilter, Finset.card_range]
+          simp only [Finset.sum_boole, hfilter, Finset.card_range, Nat.cast_id]
       _ = ∑ t ∈ Finset.range M, ∑ i ∈ F, (if t < w i then 1 else 0) :=
           Finset.sum_comm
       _ = ∑ t ∈ Finset.range M, (F.filter (fun i => t < w i)).card := by

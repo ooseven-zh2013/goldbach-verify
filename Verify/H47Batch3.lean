@@ -93,7 +93,7 @@ theorem Conjectures.MolsTen.MirrorDescentRegretCertificate : ∀ (T : ℕ) (x g 
         = eta * (g t * (x (t + 1) - u)) + eta * (g t * (x t - x (t + 1))) := by ring
     have heq2 : eta * ((eta / 2) * (g t) ^ 2 + (1 / eta) * D (x (t + 1)) (x t))
         = (eta ^ 2 / 2) * (g t) ^ 2 + D (x (t + 1)) (x t) := by
-      field_simp
+      field_simp [(ne_of_gt heta)]
       ring
     rw [heq2] at h2
     rw [heq1]
@@ -120,7 +120,7 @@ theorem Conjectures.MolsTen.MirrorDescentRegretCertificate : ∀ (T : ℕ) (x g 
   have hfinal := (div_le_iff₀ heta).mpr (by
     have heq : (D u (x 0) / eta + (eta / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2) * eta
         = D u (x 0) + (eta ^ 2 / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2 := by
-      field_simp
+      field_simp [(ne_of_gt heta)]
       ring
     rw [heq]
     linarith [hdiv])
@@ -196,8 +196,11 @@ theorem Conjectures.MolsTen.BatsonSpielmanSrivastavaAveraging : ∀ (n m : ℕ) 
       _ = ∑ j, B j j := by
           apply Finset.sum_congr rfl
           intro j _
-          rw [Finset.sum_ite_eq' Finset.univ j (fun k => B j k)]
-          simp
+          apply Finset.sum_eq_single j
+          · intro k _ hk
+            rw [if_neg (Ne.symm hk), mul_zero]
+          · intro hj
+            exact absurd (Finset.mem_univ j) hj
   by_contra hcon
   push_neg at hcon
   have hlt : ∑ i, w i * ((∑ j, B j j) / (∑ i, w i))
