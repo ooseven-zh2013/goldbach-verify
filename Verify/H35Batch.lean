@@ -340,7 +340,7 @@ theorem Conjectures.MolsTen.FrobeniusCoinProblem : ∀ (a b : ℕ), 0 < a → 0 
   exact_mod_cast hcast.symm
 
 
-theorem Conjectures.MolsTen.MaioranaMcFarlandBent : ∀ (m : ℕ) (π : Equiv.Perm (Fin m → Bool)) (g : (Fin m → Bool) → Bool) (a b : Fin m → Bool), |(∑ x : Fin m → Bool, ∑ y : Fin m → Bool, (∏ i : Fin m, (if (π y) i = true ∧ x i = true then (-1 : ℤ) else 1)) * (if g y = true then (-1 : ℤ) else 1) * (∏ i : Fin m, (if a i = true ∧ x i = true then (-1 : ℤ) else 1)) * (∏ i : Fin m, (if b i = true ∧ y i = true then (-1 : ℤ) else 1)))| = 2 ^ m := by
+theorem Conjectures.MolsTen.MaioranaMcfarlandBent : ∀ (m : ℕ) (π : Equiv.Perm (Fin m → Bool)) (g : (Fin m → Bool) → Bool) (a b : Fin m → Bool), |(∑ x : Fin m → Bool, ∑ y : Fin m → Bool, (∏ i : Fin m, (if (π y) i = true ∧ x i = true then (-1 : ℤ) else 1)) * (if g y = true then (-1 : ℤ) else 1) * (∏ i : Fin m, (if a i = true ∧ x i = true then (-1 : ℤ) else 1)) * (∏ i : Fin m, (if b i = true ∧ y i = true then (-1 : ℤ) else 1)))| = 2 ^ m := by
   intro m π g a b
   classical
   set χ : (Fin m → Bool) → (Fin m → Bool) → ℤ :=
@@ -546,8 +546,7 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
         exact hdot_gen A (by exact hA) B (by exact hB)
       | zero => simp
       | add u1 u2 _ _ ih1 ih2 =>
-        simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, ih1, ih2,
-          add_zero]
+        simp [Pi.add_apply, mul_add, Finset.sum_add_distrib, ih1, ih2]
       | smul c u _ ih =>
         have : (∑ t : Fin n, v A t * (c • u) t)
             = c * ∑ t : Fin n, v A t * u t := by
@@ -562,8 +561,8 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
       simp
     | add w1 w2 _ _ ih1 ih2 =>
       intro u hu
-      simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib,
-        ih1 u hu, ih2 u hu, add_zero]
+      simp [Pi.add_apply, add_mul, Finset.sum_add_distrib,
+        ih1 u hu, ih2 u hu]
     | smul c w _ ih =>
       intro u hu
       have : (∑ t : Fin n, (c • w) t * u t)
