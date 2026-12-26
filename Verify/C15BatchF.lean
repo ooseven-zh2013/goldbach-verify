@@ -68,7 +68,7 @@ theorem C15_skyconvex :
       rw [hwx1, hwy0, hwz0]
       simp only [one_mul, zero_mul, add_zero]
       exact le_rfl
-    · have hlt : wx < 1 := by linarith
+    · have hlt : wx < 1 := lt_of_le_of_ne (by linarith) hwx1
       have hpos : (0 : ℝ) < 1 - wx := by linarith
       have harg : wx * x + wy * y + wz * z =
           wx * x + (1 - wx) * ((wy / (1 - wx)) * y +
