@@ -20,7 +20,10 @@ theorem Conjectures.MolsTen.HarrisFkgBooleanCorrelation : ∀ (n : ℕ) (f g : (
                   (Fin (n + 1) → Bool) ≃ Bool × (Fin n → Bool))
               intro x
               show h x = h (Fin.cons (x 0) (fun i => x i.succ))
-              rw [Fin.cons_self_tail]
+              have hcons : Fin.cons (x 0) (fun i => x i.succ) = x := by
+                funext i
+                refine Fin.cases ?_ ?_ i <;> simp
+              rw [hcons]
           _ = ∑ b : Bool, ∑ t, h (Fin.cons b t) := Fintype.sum_prod_type _
           _ = (∑ t, h (Fin.cons false t)) + ∑ t, h (Fin.cons true t) := by
               simp [add_comm]
@@ -56,7 +59,7 @@ theorem Conjectures.MolsTen.HarrisFkgBooleanCorrelation : ∀ (n : ℕ) (f g : (
         · intro i
           simp
       have hcross : 0 ≤ ((∑ t, f (Fin.cons true t)) - ∑ t, f (Fin.cons false t)) *
-          ((∑ t, g (Fin.cons true t)) - ∑ t, g (Fin.cons false t))) :=
+          ((∑ t, g (Fin.cons true t)) - ∑ t, g (Fin.cons false t)) :=
         mul_nonneg (sub_nonneg.mpr hF) (sub_nonneg.mpr hG)
       rw [hsplit f, hsplit g, hsplit (fun x => f x * g x), pow_succ']
       have hd0 := hdiag false
@@ -262,28 +265,16 @@ theorem Conjectures.MolsTen.LoomisWhitneyThreeDimensional : ∀ (α β γ : Type
         simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx hy
         obtain ⟨-, ⟨-, h1⟩, ⟨-, h2⟩⟩ := hx
         obtain ⟨-, ⟨-, h3⟩, ⟨-, h4⟩⟩ := hy
-        simp only [Prod.mk.injEq] at h1 h2 h3 h4 hxy
+        simp only [Prod.mk.injEq] at hxy
         obtain ⟨⟨ha, hc⟩, hb2, hc2⟩ := hxy
-        obtain ⟨h1a, h1b⟩ := h1
-        obtain ⟨h2a, h2b⟩ := h2
-        obtain ⟨h3a, h3b⟩ := h3
-        obtain ⟨h4a, h4b⟩ := h4
-        have hqeq : q = (a, b) := Prod.ext h1a.symm h1b.symm
-        have hq'eq : q' = (a', b') := Prod.ext h3a.symm h3b.symm
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (h2.trans h1.symm)
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (h4.trans h3.symm)
+        subst h1
+        subst h3
         subst ha
         subst hc
         subst hb2
         subst hc2
-        have ea2 : a2 = a := by rw [h2a, ← h1a]
-        have eb2 : b2 = b := by rw [h2b, ← h1b]
-        have ea2' : a2' = a := by rw [h4a, ← h3a]
-        have eb' : b' = b := by rw [h3b, ← h4b, h2b, ← h1b]
-        subst ea2
-        subst eb2
-        subst ea2'
-        subst eb'
-        subst hqeq
-        subst hq'eq
         rfl
     rw [Finset.card_product] at hle
     omega
@@ -347,7 +338,7 @@ theorem Conjectures.MolsTen.AdditiveEnergyLowerBound : ∀ A : Finset ℤ, A.car
       simp only [hE, Finset.mem_coe, Finset.mem_filter, Finset.mem_product] at hq
       obtain ⟨⟨ha, hb, hc, hd⟩, habcd⟩ := hq
       simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter]
-      refine ⟨?_, ⟨⟨ha, hb⟩, rfl⟩, ⟨⟨hc, hd⟩, habcd.symm⟩⟩
+      refine ⟨?_, ⟨⟨ha, hb⟩, trivial⟩, ⟨⟨hc, hd⟩, habcd.symm⟩⟩
       exact Finset.mem_image.mpr ⟨(a, b), Finset.mem_product.mpr ⟨ha, hb⟩, rfl⟩
     · intro x hx
       obtain ⟨s, ⟨⟨a, b⟩, ⟨c, d⟩⟩⟩ := x
