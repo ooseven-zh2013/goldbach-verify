@@ -31,12 +31,13 @@ theorem Conjectures.MolsTen.OkapiSaturationMonotonicityBound : ∀ (k t1 t2 : �
   have hd1 : (0 : ℝ) < t1 + k := by linarith
   have hd2 : (0 : ℝ) < t2 + k :=
     by linarith
-  refine ⟨(div_le_div_iff hd1 hd2).mpr ?_,
+  refine ⟨(div_le_iff₀ hd1).mpr ?_,
     (div_le_iff₀ hd2).mpr (by nlinarith [mul_pos hk hk,
       mul_nonneg (le_of_lt hk) (le_trans ht1 ht12)]),
     div_nonneg (mul_nonneg ht1 (by linarith)) (le_of_lt hd1)⟩
-  nlinarith [mul_nonneg (mul_nonneg (show (0 : ℝ) ≤ k + 1 by linarith)
-    (le_of_lt hk)) (sub_nonneg.mpr ht12)]
+  rw [div_mul_eq_mul_div, le_div_iff₀ hd2]
+  nlinarith [(mul_nonneg (mul_nonneg (show (0 : ℝ) ≤ k + 1 by linarith)
+    (le_of_lt hk)) (sub_nonneg.mpr ht12))]
 
 theorem Conjectures.MolsTen.FlashAttentionOnlineSoftmaxIdentity : ∀ (a b m : ℝ), Real.exp (a - m) + Real.exp (b - m) = Real.exp (-m) * (Real.exp a + Real.exp b) ∧ Real.exp (a - m) / (Real.exp (a - m) + Real.exp (b - m)) = Real.exp a / (Real.exp a + Real.exp b) ∧ 0 < Real.exp (a - m) + Real.exp (b - m) := by
   intro a b m

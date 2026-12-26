@@ -6,15 +6,27 @@ theorem Conjectures.MolsTen.RungeKuttaStabilityPolynomialBound : ∀ z : ℝ, 0 
     nlinarith [sq_nonneg (z - 1)]
   constructor
   · nlinarith [sq_nonneg (z ^ 2 - 2 * z), sq_nonneg (z - 1)]
-  · nlinarith [mul_nonneg hz0
-      (mul_nonneg (sub_nonneg.mpr hz2) hquad)]
+  · nlinarith [(mul_nonneg hz0
+      (mul_nonneg (sub_nonneg.mpr hz2) hquad))]
 
 theorem Conjectures.MolsTen.BetaPosteriorMediantBound : ∀ (a b c d : ℝ), 0 ≤ a → 0 ≤ c → 0 < b → 0 < d → a / b ≤ c / d → a / b ≤ (a + c) / (b + d) ∧ (a + c) / (b + d) ≤ c / d ∧ 0 ≤ (a + c) / (b + d) := by
   intro a b c d ha hc hb hd h
-  have hcross : a * d ≤ c * b := (div_le_div_iff hb hd).mp h
+  have hcross : a * d ≤ c * b := by
+    have h1 := mul_le_mul_of_nonneg_right h (le_of_lt hd)
+    rw [div_mul_cancel₀ _ (ne_of_gt hd)] at h1
+    have h2 := mul_le_mul_of_nonneg_right h1 (le_of_lt hb)
+    have heq : (a / b * d) * b = a * d := by
+      field_simp
+      ring
+    rw [heq] at h2
+    exact h2
   refine ⟨?_, ?_, div_nonneg (by linarith) (by linarith)⟩
-  · exact (div_le_div_iff hb (by linarith)).mpr (by linarith)
-  · exact (div_le_div_iff (by linarith) hd).mpr (by linarith)
+  · refine (div_le_iff₀ hb).mpr ?_
+    rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith : (0 : ℝ) < b + d)]
+    linarith
+  · refine (div_le_iff₀ (by linarith : (0 : ℝ) < b + d)).mpr ?_
+    rw [div_mul_eq_mul_div, le_div_iff₀ hd]
+    linarith
 
 theorem Conjectures.MolsTen.GaussianProcessPosteriorVarianceBound : ∀ (v k s : ℝ), 0 ≤ v → 0 < s → k ^ 2 ≤ v * s → 0 ≤ v - k ^ 2 / s ∧ v - k ^ 2 / s ≤ v ∧ (v - k ^ 2 / s) * s = v * s - k ^ 2 := by
   intro v k s hv hs hk
@@ -28,8 +40,8 @@ theorem Conjectures.MolsTen.HashingAmplificationIdentity : ∀ (p q : ℝ), 0 �
   have hp1 : p ≤ 1 := le_trans hpq hq
   refine ⟨by nlinarith [mul_nonneg hp (sub_nonneg.mpr hp1)],
     by nlinarith [mul_nonneg hp (sub_nonneg.mpr hp1)],
-    by nlinarith [mul_nonneg (sub_nonneg.mpr hpq)
-      (show (0 : ℝ) ≤ 2 - p - q by linarith)],
+    by nlinarith [(mul_nonneg (sub_nonneg.mpr hpq)
+      (show (0 : ℝ) ≤ 2 - p - q by linarith))],
     by ring⟩
 
 theorem Conjectures.MolsTen.AttentionConvexCombinationBound : ∀ (n : ℕ) (w x : Fin n → ℝ) (m M : ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 → (∀ i, m ≤ x i) → (∀ i, x i ≤ M) → m ≤ ∑ i, w i * x i ∧ ∑ i, w i * x i ≤ M ∧ ∑ i, w i * (x i - m) = ∑ i, w i * x i - m ∧ ∑ i, w i * (M - x i) = M - ∑ i, w i * x i := by
@@ -59,8 +71,8 @@ theorem Conjectures.MolsTen.GradientClippingCoordinateBound : ∀ (x c : ℝ), 0
     le_min (le_max_right x (-c)) (by linarith)
   have hy2 : y ≤ c := min_le_right _ _
   refine ⟨abs_le.mpr ⟨hy1, hy2⟩,
-    by nlinarith [mul_nonneg (sub_nonneg.mpr hy2)
-      (show (0 : ℝ) ≤ c + y by linarith)], ?_⟩
+    by nlinarith [(mul_nonneg (sub_nonneg.mpr hy2)
+      (show (0 : ℝ) ≤ c + y by linarith))], ?_⟩
   by_cases h1 : x ≤ -c
   · have hyx : y = -c := by
       rw [hy, max_eq_right h1, min_eq_left (by linarith)]

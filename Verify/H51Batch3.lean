@@ -18,8 +18,8 @@ theorem Conjectures.MolsTen.QuantizationErrorCountingBound : ∀ (n : ℕ) (e : 
     calc ∑ i, (e i) ^ 2 ≤ ∑ _i : Fin n, (Δ / 2) ^ 2 :=
           Finset.sum_le_sum fun i _ => by
             have h := abs_le.mp (he i)
-            nlinarith [mul_nonneg (sub_nonneg.mpr h.2)
-              (show (0 : ℝ) ≤ Δ / 2 + e i by linarith [h.1])]
+            nlinarith [(mul_nonneg (sub_nonneg.mpr h.2)
+              (show (0 : ℝ) ≤ Δ / 2 + e i by linarith [h.1]))]
       _ = (n : ℝ) * (Δ / 2) ^ 2 := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin,
             nsmul_eq_mul]
@@ -43,7 +43,7 @@ theorem Conjectures.MolsTen.EllipsoidVolumeContractionBound : ∀ (V : ℕ → �
       calc q * V k ≤ q * V 0 :=
             mul_le_mul_of_nonneg_left ih.2.2 hq0
         _ ≤ V 0 := by
-            nlinarith [mul_nonneg (sub_nonneg.mpr hq1) hV0]
+            nlinarith [(mul_nonneg (sub_nonneg.mpr hq1) hV0)]
 
 theorem Conjectures.MolsTen.AlphaBetaPruningWindowCertificate : ∀ (n : ℕ) (x : Fin n → ℝ) (α β : ℝ), β ≤ α → (∀ i, β ≤ x i) → (∀ i, x i ≤ α) → (n : ℝ) * β ≤ ∑ i, x i ∧ ∑ i, x i ≤ (n : ℝ) * α := by
   intro n x α β hβα hβ hα
