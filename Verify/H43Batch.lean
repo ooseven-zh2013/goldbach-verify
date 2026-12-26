@@ -72,3 +72,15 @@ theorem PriceEquation : ∀ (n : ℕ) (w z z' : Fin n → ℝ), ∑ i, w i ≠ 0
   field_simp
   ring
 
+theorem ChebyshevInequality : ∀ (n : ℕ) (x : Fin n → ℝ) (t : ℝ), 0 < t → ((Finset.univ.filter fun i => t ≤ |x i|).card : ℝ) * t ^ 2 ≤ ∑ i, x i ^ 2 := by
+  intro n x t ht
+  calc ((Finset.univ.filter fun i => t ≤ |x i|).card : ℝ) * t ^ 2
+      = ∑ _i ∈ Finset.univ.filter (fun i => t ≤ |x i|), t ^ 2 := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ∑ i ∈ Finset.univ.filter (fun i => t ≤ |x i|), x i ^ 2 := by
+        refine Finset.sum_le_sum fun i hi => ?_
+        have h := pow_le_pow_left ht.le (Finset.mem_filter.mp hi).2 2
+        simpa using h
+    _ ≤ ∑ i, x i ^ 2 :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          fun i _ _ => sq_nonneg _
