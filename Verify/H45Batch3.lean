@@ -54,7 +54,7 @@ theorem Conjectures.MolsTen.MacWilliamsCharacterOrthogonality : ∀ (n : ℕ) (a
     · subst hi
       rw [Function.update_self, Function.update_self]
       have h : ∀ z : ZMod 2, z + 1 + 1 = z := by decide
-      exact h (x i0)
+      exact h (x i)
     · rw [Function.update_of_ne hi, Function.update_of_ne hi]
   · intro x _
     exact Finset.mem_univ _
