@@ -1,8 +1,5 @@
 import Mathlib
-#check @Polynomial.degree_lt_iff_natDegree_lt
-#check @Polynomial.card_roots'
-#check @Nat.le_log_iff_pow_le
-#check @List.eq_nil_of_length_eq_zero
+#check @Polynomial.degree_eq_natDegree
 
 
 theorem Conjectures.MolsTen.CaroWeiIndependentSetBound : ∀ (n : ℕ) (adj : Fin n → Fin n → Bool), (∀ i, adj i i = false) → (∀ i j, adj i j = adj j i) → ∃ S : Finset (Fin n), (∀ u ∈ S, ∀ v ∈ S, adj u v = false) ∧ ∑ v, 1 / (((Finset.univ.filter (fun w => adj v w = true)).card : ℝ) + 1) ≤ (S.card : ℝ) := by
@@ -148,6 +145,7 @@ theorem Conjectures.MolsTen.MantelTriangleFreeBound : ∀ (n : ℕ) (adj : Fin n
         intro v _
         rw [hsymm v w]
       rw [hcard]
+      simp [hd, pow_two]
     rw [h1, Finset.sum_comm]
     exact h2
   have hkey : 2 * ∑ v, (d v) ^ 2 ≤ (n : ℝ) * ∑ v, d v := by
@@ -315,6 +313,7 @@ theorem Conjectures.MolsTen.KraftPrefixCodeInequality : ∀ (ι : Type) (s : Fin
       exact ⟨b.drop a.length, by nth_rewrite 1 [htake]; exact List.take_append_drop _ _⟩
     have hdisj : (↑s : Set ι).PairwiseDisjoint E := by
       intro i hi j hj hij
+      show Disjoint (E i) (E j)
       rw [Finset.disjoint_left]
       intro w hwi hwj
       simp only [hE, Finset.mem_image] at hwi hwj
@@ -526,8 +525,8 @@ theorem Conjectures.MolsTen.HarmonicNumberNoninteger : ∀ n : ℕ, 2 ≤ n → 
         have : (D : ℤ) < 0 := by rw [hInt]; omega
         omega
       have h := congrArg Int.toNat hInt
-      simp only [Int.toNat_mul, Int.toNat_ofNat] at h
-      rw [Int.toNat_natCast] at h
+      rw [Int.toNat_natCast, Int.toNat_mul] at h
+      norm_num at h
       exact h
     exact ⟨(z - ∑ k ∈ (Finset.Icc 1 n).erase (2 ^ t), f k).toNat, by omega⟩
   exact Nat.not_even_iff_odd.mpr hDodd hDeven
@@ -540,7 +539,7 @@ theorem Conjectures.MolsTen.FareyMediantDenominatorBound : ∀ (a c p : ℤ) (b 
   have hqq : (0 : ℚ) < q := by exact_mod_cast hq
   have hnum1 : 1 ≤ (b : ℤ) * p - a * (q : ℤ) := by
     have h : (a : ℚ) * q < (p : ℚ) * b := by
-      have hmul := (mul_lt_mul_right (mul_pos hbq hqq)).mpr h1
+      have hmul := mul_lt_mul_of_pos_right h1 (mul_pos hbq hqq)
       have e1 : ((a : ℚ) / b) * ((b : ℚ) * q) = (a : ℚ) * q := by
         field_simp
       have e2 : ((p : ℚ) / q) * ((b : ℚ) * q) = (p : ℚ) * b := by
@@ -555,7 +554,7 @@ theorem Conjectures.MolsTen.FareyMediantDenominatorBound : ∀ (a c p : ℤ) (b 
     omega
   have hnum2 : 1 ≤ (q : ℤ) * c - (d : ℤ) * p := by
     have h : (p : ℚ) * d < (c : ℚ) * q := by
-      have hmul := (mul_lt_mul_right (mul_pos hqq hdq)).mpr h2
+      have hmul := mul_lt_mul_of_pos_right h2 (mul_pos hqq hdq)
       have e1 : ((p : ℚ) / q) * ((q : ℚ) * d) = (p : ℚ) * d := by
         field_simp
       have e2 : ((c : ℚ) / d) * ((q : ℚ) * d) = (c : ℚ) * q := by
@@ -666,9 +665,10 @@ theorem Conjectures.MolsTen.ShamirPolynomialInterpolation : ∀ (F : Type) [Fiel
       simp [hn]
     · have hdeg := Lagrange.degree_interpolate_lt (s := Finset.univ) (v := x) (r := y) hinj
       simp only [Finset.card_univ, Fintype.card_fin] at hdeg
-      exact (Polynomial.degree_lt_iff_natDegree_lt hzero).mp hdeg
+      rw [Polynomial.degree_eq_natDegree hzero] at hdeg
+      exact_mod_cast hdeg
   · intro i
-    exact Lagrange.eval_interpolate_at_node hinj (Finset.mem_univ i)
+    exact Lagrange.eval_interpolate_at_node y hinj (Finset.mem_univ i)
   · intro p hp
     obtain ⟨hpdeg, hpeval⟩ := hp
     by_contra hne
@@ -685,7 +685,7 @@ theorem Conjectures.MolsTen.ShamirPolynomialInterpolation : ∀ (F : Type) [Fiel
       simp only [Multiset.mem_toFinset]
       rw [Polynomial.mem_roots hsub_ne]
       simp only [Polynomial.IsRoot, Polynomial.eval_sub]
-      rw [hpeval i, Lagrange.eval_interpolate_at_node hinj (Finset.mem_univ i),
+      rw [hpeval i, Lagrange.eval_interpolate_at_node y hinj (Finset.mem_univ i),
         sub_self]
     have himage_card : (Finset.univ.image x).card = n := by
       rw [Finset.card_image_of_injective _ hx]
@@ -705,7 +705,8 @@ theorem Conjectures.MolsTen.ShamirPolynomialInterpolation : ∀ (F : Type) [Fiel
             · have hdeg := Lagrange.degree_interpolate_lt (s := Finset.univ) (v := x)
                 (r := y) hinj
               simp only [Finset.card_univ, Fintype.card_fin] at hdeg
-              exact (Polynomial.degree_lt_iff_natDegree_lt hzero).mp hdeg
+              rw [Polynomial.degree_eq_natDegree hzero] at hdeg
+              exact_mod_cast hdeg
     omega
 
 
