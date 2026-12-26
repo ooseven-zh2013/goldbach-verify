@@ -290,7 +290,7 @@ theorem Conjectures.MolsTen.FrobeniusCoinProblem : ∀ (a b : ℕ), 0 < a → 0 
         simpa [hf] using this
       exact hval
     have hcancel : y1.val ≡ y2.val [MOD a] :=
-      Nat.ModEq.cancel_left_of_coprime (by rw [Nat.gcd_comm]; exact hcop.gcd_eq_one) hmod
+      Nat.ModEq.cancel_left_of_coprime hcop.symm.gcd_eq_one hmod
     apply Fin.ext
     have h1 : y1.val % a = y1.val := Nat.mod_eq_of_lt y1.isLt
     have h2 : y2.val % a = y2.val := Nat.mod_eq_of_lt y2.isLt
