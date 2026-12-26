@@ -146,3 +146,13 @@ theorem GradientDescentLemma : ∀ (f g : ℝ → ℝ) (L : ℝ), 0 < L → (∀
     field_simp
     ring
   linarith
+
+theorem ContractionFixedPoint : ∀ (f : ℝ → ℝ) (k a b : ℝ), 0 ≤ k → k < 1 → (∀ x y, |f x - f y| ≤ k * |x - y|) → f a = a → f b = b → a = b := by
+  intro f k a b hk0 hk1 hcontr ha hb
+  have h := hcontr a b
+  rw [ha, hb] at h
+  have habs : |a - b| = 0 := by
+    nlinarith [abs_nonneg (a - b), h, hk1,
+      mul_nonneg (sub_nonneg.mpr hk1.le) (abs_nonneg (a - b))]
+  have : a - b = 0 := abs_eq_zero.mp habs
+  linarith
