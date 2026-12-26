@@ -35,6 +35,7 @@ theorem Conjectures.MolsTen.InfluenceSpreadSubmodularity : ∀ (n m : ℕ) (w : 
             rintro ⟨i, hi, hiA⟩
             exact hS ⟨i, (Finset.mem_inter.mp hi).1, hiA⟩
           rw [if_neg hS, if_pos hT, if_pos hunion, if_neg hinter]
+          norm_num
         · have hunion : ¬ ∃ i, i ∈ S ∪ T ∧ i ∈ A ω := by
             rintro ⟨i, hi, hiA⟩
             rcases Finset.mem_union.mp hi with hiS | hiT
@@ -44,7 +45,6 @@ theorem Conjectures.MolsTen.InfluenceSpreadSubmodularity : ∀ (n m : ℕ) (w : 
             rintro ⟨i, hi, hiA⟩
             exact hS ⟨i, (Finset.mem_inter.mp hi).1, hiA⟩
           rw [if_neg hS, if_neg hT, if_neg hunion, if_neg hinter]
-          norm_num
     have h := mul_le_mul_of_nonneg_left hind (hw ω)
     have hexpand : w ω * ((if ∃ i, i ∈ S ∪ T ∧ i ∈ A ω then (1 : ℝ) else 0)
           + (if ∃ i, i ∈ S ∩ T ∧ i ∈ A ω then (1 : ℝ) else 0))
@@ -117,7 +117,7 @@ theorem Conjectures.MolsTen.MirrorDescentRegretCertificate : ∀ (T : ℕ) (x g 
   have hdiv : eta * (∑ t ∈ Finset.range T, g t * (x t - u))
       ≤ D u (x 0) + (eta ^ 2 / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2 := by
     linarith [hsum, hDT]
-  apply (mul_le_mul_right heta).mp
+  refine le_of_mul_le_mul_right ?_ heta
   calc (∑ t ∈ Finset.range T, g t * (x t - u)) * eta
       = eta * (∑ t ∈ Finset.range T, g t * (x t - u)) := by ring
     _ ≤ D u (x 0) + (eta ^ 2 / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2 := hdiv
