@@ -16,8 +16,7 @@ theorem Conjectures.MolsTen.BetaPosteriorMediantBound : ∀ (a b c d : ℝ), 0 �
     rw [div_mul_cancel₀ _ (ne_of_gt hd)] at h1
     have h2 := mul_le_mul_of_nonneg_right h1 (le_of_lt hb)
     have heq : (a / b * d) * b = a * d := by
-      field_simp
-      ring
+      field_simp <;> ring
     rw [heq] at h2
     exact h2
   refine ⟨?_, ?_, div_nonneg (by linarith) (by linarith)⟩
