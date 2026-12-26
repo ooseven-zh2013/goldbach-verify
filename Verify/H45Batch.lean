@@ -47,7 +47,7 @@ theorem Conjectures.MolsTen.WaterFillingKktOptimality : ∀ (n : ℕ) (a x y : F
     Finset.sum_le_sum fun i _ => hpoint i
   have eL : ∑ i, ((a i * y i - y i ^ 2 / 2) - (a i * x i - x i ^ 2 / 2))
       = (∑ i, (a i * y i - y i ^ 2 / 2)) - ∑ i, (a i * x i - x i ^ 2 / 2) :=
-    Finset.sum_sub_distrib
+    Finset.sum_sub_distrib _ _
   have eR : ∑ i, lam * (y i - x i) = 0 := by
     rw [← Finset.mul_sum, Finset.sum_sub_distrib, ← hsum, sub_self, mul_zero]
   rw [eL, eR] at htot
