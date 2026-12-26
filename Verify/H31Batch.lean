@@ -58,9 +58,19 @@ theorem Conjectures.MolsTen.LangfordSequenceParity : ∀ (n : ℕ) (a b : Fin n 
     exact (ZMod.natCast_eq_natCast_iff n (n / 2) 2).mp hcast
   have e1 : n = 2 * (n / 2) + n % 2 := by omega
   have e2 : n / 2 = 2 * ((n / 2) / 2) + (n / 2) % 2 := by omega
-  have b1 : n % 2 < 2 := Nat.mod_lt n (by norm_num)
-  have b2 : (n / 2) % 2 < 2 := Nat.mod_lt (n / 2) (by norm_num)
-  omega
+  have hc1 : n % 2 = 0 ∨ n % 2 = 1 := by omega
+  have hc2 : (n / 2) % 2 = 0 ∨ (n / 2) % 2 = 1 := by omega
+  rcases hc1 with h1 | h1 <;> rcases hc2 with h2 | h2
+  · left
+    have hn : n = 4 * ((n / 2) / 2) := by omega
+    omega
+  · rw [h1, h2] at hmod
+    norm_num at hmod
+  · rw [h1, h2] at hmod
+    norm_num at hmod
+  · right
+    have hn : n = 4 * ((n / 2) / 2) + 3 := by omega
+    omega
 
 
 theorem Conjectures.MolsTen.JohnsonConstantWeightCount : ∀ (n : ℕ) (C : Finset (Fin n → Bool)) (w B : ℕ), (∀ x ∈ C, (Finset.univ.filter (fun i : Fin n => x i = true)).card = w) → (∀ i : Fin n, (C.filter (fun x : Fin n → Bool => x i = true)).card ≤ B) → C.card * w ≤ n * B := by
