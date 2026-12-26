@@ -71,7 +71,7 @@ theorem Conjectures.MolsTen.FourCycleFreePairCount : ∀ (n : ℕ) (adj : Fin n 
           rw [hN]
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ y, hy⟩
         rw [Finset.filter_mem_eq_inter, Finset.univ_inter,
-          Finset.card_erase_of_mem hyN]
+          Finset.card_erase_of_mem hyN, Nat.cast_id]
       · rw [if_neg hy]
         apply Finset.sum_eq_zero
         intro z _
@@ -124,9 +124,12 @@ theorem Conjectures.MolsTen.FourCycleFreePairCount : ∀ (n : ℕ) (adj : Fin n 
         Finset.filter_mem_eq_inter, Finset.univ_inter]
       exact hcommon y z hyz
     · rw [if_neg hyz]
-      apply Finset.sum_eq_zero
-      intro x _
-      simp [hyz]
+      have hzero : (∑ x : Fin n,
+          (if y ≠ z ∧ adj x y = true ∧ adj x z = true then 1 else 0)) = 0 := by
+        apply Finset.sum_eq_zero
+        intro x _
+        simp [hyz]
+      omega
   calc (∑ y : Fin n, ∑ z : Fin n, ∑ x : Fin n,
           (if y ≠ z ∧ adj x y = true ∧ adj x z = true then 1 else 0))
       ≤ ∑ y : Fin n, ∑ z : Fin n, (if y ≠ z then 1 else 0) :=
@@ -142,7 +145,7 @@ theorem Conjectures.MolsTen.FourCycleFreePairCount : ∀ (n : ℕ) (adj : Fin n 
             ext z
             simp [Finset.mem_erase, ne_comm]
           rw [hset, Finset.card_erase_of_mem (Finset.mem_univ y),
-            Finset.card_univ, Fintype.card_fin]
+            Finset.card_univ, Fintype.card_fin, Nat.cast_id]
         rw [Finset.sum_congr rfl (fun y _ => hrow y), Finset.sum_const,
           Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
@@ -193,7 +196,7 @@ theorem Conjectures.MolsTen.ErdosGallaiSubsetInequality : ∀ (n : ℕ) (adj : F
       · intro hj
         by_cases hjS : j ∈ S
         · exact Or.inl ⟨hjS, hj⟩
-        · exact Or.inr ⟨⟨trivial, hjS⟩, hj⟩
+        · exact Or.inr ⟨hjS, hj⟩
       · rintro (⟨-, hj⟩ | ⟨-, hj⟩) <;> exact hj
     have hdisj : Disjoint (S.filter (fun j => adj i j = true))
         ((Finset.univ \ S).filter (fun j => adj i j = true)) := by
@@ -213,7 +216,7 @@ theorem Conjectures.MolsTen.ErdosGallaiSubsetInequality : ∀ (n : ℕ) (adj : F
       refine ⟨?_, hj.1⟩
       intro hji
       subst hji
-      rw [hirr i] at hj
+      rw [hirr j] at hj
       exact absurd hj.2 (by simp)
     calc (S.filter (fun j => adj i j = true)).card
         ≤ (S.erase i).card := Finset.card_le_card hsub
@@ -287,14 +290,14 @@ theorem Conjectures.MolsTen.FrobeniusCoinProblem : ∀ (a b : ℕ), 0 < a → 0 
         simpa [hf] using this
       exact hval
     have hcancel : y1.val ≡ y2.val [MOD a] :=
-      Nat.ModEq.cancel_left_of_coprime hcop.symm hmod
+      Nat.ModEq.cancel_left_of_coprime (by rw [Nat.gcd_comm]; exact hcop) hmod
     apply Fin.ext
     have h1 : y1.val % a = y1.val := Nat.mod_eq_of_lt y1.isLt
     have h2 : y2.val % a = y2.val := Nat.mod_eq_of_lt y2.isLt
     rw [← h1, ← h2]
     exact hcancel
   have hfsurj : Function.Surjective f :=
-    Fintype.injective_iff_surjective.mp hfinj
+    Finite.injective_iff_surjective.mp hfinj
   obtain ⟨y, hy⟩ := hfsurj ⟨m % a, Nat.mod_lt _ ha⟩
   have hmod : b * y.val ≡ m [MOD a] := by
     have hval : (b * y.val) % a = m % a := by
@@ -305,35 +308,30 @@ theorem Conjectures.MolsTen.FrobeniusCoinProblem : ∀ (a b : ℕ), 0 < a → 0 
     have h2 : ((b * y.val : ℕ) : ℤ) ≡ (m : ℤ) [ZMOD a] := by
       exact_mod_cast hmod
     rw [Nat.cast_mul] at h2
-    exact Int.modEq_iff_dvd.mp h2.symm
+    exact Int.modEq_iff_dvd.mp h2
   obtain ⟨x, hx⟩ := hdvd
-  have hbound : (0 : ℤ) ≤ (m : ℤ) - b * y.val := by
-    have hm' : (a : ℤ) * b - a - b + 1 ≤ m := by
-      have hnat : a * b - a - b + 1 ≤ m := hm
-      have hcast : ((a * b - a - b + 1 : ℕ) : ℤ) ≤ m := by
-        exact_mod_cast hnat
-      have hsub : ((a * b - a - b + 1 : ℕ) : ℤ)
-          = (a : ℤ) * b - a - b + 1 := by
-        rw [Nat.cast_add, Nat.cast_one,
-          Nat.cast_sub (by omega : b ≤ a * b - a),
-          Nat.cast_sub (by nlinarith [hle] : a ≤ a * b)]
-        push_cast
-        ring
-      omega
-    have hby : (b : ℤ) * y.val ≤ b * (a - 1) := by
-      apply mul_le_mul_of_nonneg_left _ (by omega : (0 : ℤ) ≤ b)
-      have : y.val ≤ a - 1 := by omega
-      omega
-    nlinarith
+  have hm' : (a : ℤ) * b - a - b + 1 ≤ m := by
+    have hnat : a * b - a - b + 1 ≤ m := hm
+    have hcast : ((a * b - a - b + 1 : ℕ) : ℤ) ≤ m := by
+      exact_mod_cast hnat
+    have hsub : ((a * b - a - b + 1 : ℕ) : ℤ)
+        = (a : ℤ) * b - a - b + 1 := by
+      rw [Nat.cast_add, Nat.cast_one,
+        Nat.cast_sub (by omega : b ≤ a * b - a),
+        Nat.cast_sub (by nlinarith [hle] : a ≤ a * b)]
+      push_cast
+      ring
+    omega
+  have hby : (b : ℤ) * y.val ≤ b * (a - 1) := by
+    apply mul_le_mul_of_nonneg_left _ (by omega : (0 : ℤ) ≤ b)
+    have : y.val ≤ a - 1 := by omega
+    omega
   have hxnonneg : 0 ≤ x := by
     by_contra hneg
     push_neg at hneg
-    have hlt : (m : ℤ) - b * y.val < 0 := by
-      rw [hx]
-      have hle2 : (a : ℤ) * x ≤ a * (-1) :=
-        mul_le_mul_of_nonneg_left (by omega : x ≤ -1) (by omega)
-      omega
-    omega
+    have hle2 : (a : ℤ) * x ≤ a * (-1) :=
+      mul_le_mul_of_nonneg_left (by omega : x ≤ -1) (by omega)
+    nlinarith
   refine ⟨x.toNat, y.val, ?_⟩
   have hcast : ((a * x.toNat + b * y.val : ℕ) : ℤ) = m := by
     rw [Nat.cast_add, Nat.cast_mul, Nat.cast_mul,
@@ -369,9 +367,9 @@ theorem Conjectures.MolsTen.MaioranaMcFarlandBent : ∀ (m : ℕ) (π : Equiv.Pe
     by_cases hua : u = a
     · subst hua
       rw [if_pos rfl]
-      have hterm : ∀ x : Fin m → Bool, χ a x * χ a x = 1 := by
+      have hterm : ∀ x : Fin m → Bool, χ u x * χ u x = 1 := by
         intro x
-        rcases hχsq a x with h | h <;> rw [h] <;> norm_num
+        rcases hχsq u x with h | h <;> rw [h] <;> norm_num
       rw [Finset.sum_congr rfl (fun x _ => hterm x)]
       simp [Finset.sum_const, Finset.card_univ, Fintype.card_fun,
         Fintype.card_bool, Fintype.card_fin, smul_eq_mul]
@@ -425,8 +423,10 @@ theorem Conjectures.MolsTen.MaioranaMcFarlandBent : ∀ (m : ℕ) (π : Equiv.Pe
         cases hui : u i <;> cases hai : a i <;> cases hxi : x i <;>
           simp_all <;> ring
       have hsum_flip : (∑ x : Fin m → Bool, χ u (flip x) * χ a (flip x))
-          = ∑ x : Fin m → Bool, χ u x * χ a x :=
-        Equiv.sum_comp (hflip_invol.toPerm) _
+          = ∑ x : Fin m → Bool, χ u x * χ a x := by
+        have hcomp := Equiv.sum_comp (hflip_invol.toPerm)
+          (fun x => χ u x * χ a x)
+        simpa [Function.Involutive.toPerm] using hcomp
       rw [Finset.sum_congr rfl (fun x _ => hneg x),
         Finset.sum_neg_distrib] at hsum_flip
       omega
@@ -533,7 +533,7 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
     rw [hfilter]
     obtain ⟨k, hk⟩ := hInter A hA B hB
     rw [hk]
-    simp [Nat.cast_add, Nat.cast_mul]
+    simp [Nat.cast_add, ← two_mul]
   have hdot : ∀ w ∈ W, ∀ u ∈ W, (∑ t : Fin n, w t * u t) = 0 := by
     intro w hw
     induction hw using Submodule.span_induction with
@@ -590,24 +590,26 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
             ring }
       map_add' := by
         intro x1 x2
-        ext y
-        simp only [LinearMap.add_apply, Pi.add_apply, add_mul,
-          Finset.sum_add_distrib]
+        refine LinearMap.ext fun y => ?_
+        show (∑ t : Fin n, (x1 + x2) t * y t)
+          = (∑ t : Fin n, x1 t * y t) + ∑ t : Fin n, x2 t * y t
+        simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
       map_smul' := by
         intro c x
-        ext y
-        simp only [LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul,
-          RingHom.id_apply]
+        refine LinearMap.ext fun y => ?_
+        show (∑ t : Fin n, (c • x) t * y t)
+          = c * ∑ t : Fin n, x t * y t
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
         intro t _
+        simp [Pi.smul_apply, smul_eq_mul]
         ring } with hΦ
   have hΦinj : Function.Injective Φ := by
     intro x1 x2 h
     funext i
-    have hi := LinearMap.congr_fun h (Pi.single i 1)
+    have hi := LinearMap.congr_fun h ((Pi.single i (1 : ZMod 2) : Fin n → ZMod 2))
     have hcoord : ∀ x : Fin n → ZMod 2,
-        (∑ t : Fin n, x t * Pi.single i (1 : ZMod 2) t) = x i := by
+        (∑ t : Fin n, x t * (Pi.single i (1 : ZMod 2) : Fin n → ZMod 2) t) = x i := by
       intro x
       rw [Finset.sum_eq_single i]
       · simp [Pi.single_eq_same]
@@ -616,8 +618,8 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
       · intro hmem
         exact absurd (Finset.mem_univ i) hmem
     have : x1 i = x2 i := by
-      have h1 : Φ x1 (Pi.single i 1) = x1 i := hcoord x1
-      have h2 : Φ x2 (Pi.single i 1) = x2 i := hcoord x2
+      have h1 : Φ x1 ((Pi.single i (1 : ZMod 2) : Fin n → ZMod 2)) = x1 i := hcoord x1
+      have h2 : Φ x2 ((Pi.single i (1 : ZMod 2) : Fin n → ZMod 2)) = x2 i := hcoord x2
       rw [h1, h2] at hi
       exact hi
     exact this
@@ -627,8 +629,8 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
       intro w
       rw [Submodule.mem_dualAnnihilator]
       intro u hu
-      have : Φ w.val u = ∑ t : Fin n, w.val t * u t := rfl
-      rw [this]
+      simp only [LinearMap.comp_apply, Submodule.subtype_apply]
+      show (∑ t : Fin n, w.val t * u t) = 0
       exact hdot w.val w.property u hu) with hψ
   have hψinj : Function.Injective ψ := by
     intro w1 w2 h
@@ -638,7 +640,7 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
     exact hval
   have hfinrank_le : Module.finrank (ZMod 2) W
       ≤ Module.finrank (ZMod 2) W.dualAnnihilator :=
-    LinearMap.finrank_le_finrank_of_injective ψ hψinj
+    LinearMap.finrank_le_finrank_of_injective hψinj
   have hfinrank_sum : Module.finrank (ZMod 2) W
       + Module.finrank (ZMod 2) W.dualAnnihilator = n := by
     have h := Subspace.finrank_add_finrank_dualAnnihilator_eq W
@@ -654,6 +656,7 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
       ext t
       have hval := congrArg Subtype.val h
       have ht := congrFun hval t
+      change v A.val t = v B.val t at ht
       by_cases htA : t ∈ A.val <;> by_cases htB : t ∈ B.val
       · simp [htA, htB]
       · exfalso
