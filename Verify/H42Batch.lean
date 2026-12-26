@@ -1,49 +1,49 @@
 import Mathlib
 
-theorem Conjectures.MolsTen.RedeiTournamentHamiltonianPath : ∀ (α : Type) (beats : α → α → Prop), (∀ a b, a ≠ b → beats a b ∨ beats b a) → (∀ a b, beats a b → ¬ beats b a) → ∀ l : List α, l.Nodup → ∃ l' : List α, List.Perm l' l ∧ List.Chain' beats l' := by
+theorem Conjectures.MolsTen.RedeiTournamentHamiltonianPath : ∀ (α : Type) (beats : α → α → Prop), (∀ a b, a ≠ b → beats a b ∨ beats b a) → (∀ a b, beats a b → ¬ beats b a) → ∀ l : List α, l.Nodup → ∃ l' : List α, List.Perm l' l ∧ List.IsChain beats l' := by
   intro α beats htot hanti
   classical
-  have hinsert : ∀ (x : α) (l : List α), List.Chain' beats l → x ∉ l →
-      ∃ l' : List α, List.Perm l' (x :: l) ∧ List.Chain' beats l' ∧
-        ∀ c : α, beats c x → (∀ b ∈ l.head?, beats c b) → List.Chain' beats (c :: l') := by
+  have hinsert : ∀ (x : α) (l : List α), List.IsChain beats l → x ∉ l →
+      ∃ l' : List α, List.Perm l' (x :: l) ∧ List.IsChain beats l' ∧
+        ∀ c : α, beats c x → (∀ b ∈ l.head?, beats c b) → List.IsChain beats (c :: l') := by
     intro x l
     induction l with
     | nil =>
       intro _ _
-      refine ⟨[x], List.Perm.refl _, List.Chain'.singleton x, ?_⟩
+      refine ⟨[x], List.Perm.refl _, List.IsChain.singleton x, ?_⟩
       intro c hc _
-      rw [List.chain'_cons]
-      exact ⟨by simpa using hc, List.Chain'.singleton x⟩
+      rw [List.isChain_cons]
+      exact ⟨by simpa using hc, List.IsChain.singleton x⟩
     | cons a l ih =>
       intro hchain hx
       rw [List.mem_cons, not_or] at hx
       obtain ⟨hxane, hxnot⟩ := hx
-      rw [List.chain'_cons] at hchain
+      rw [List.isChain_cons] at hchain
       obtain ⟨hhead, hchainl⟩ := hchain
       by_cases hxa : beats x a
-      · have hchainx : List.Chain' beats (x :: a :: l) :=
-          List.chain'_cons.mpr ⟨by simpa using hxa, List.chain'_cons.mpr ⟨hhead, hchainl⟩⟩
+      · have hchainx : List.IsChain beats (x :: a :: l) :=
+          List.isChain_cons.mpr ⟨by simpa using hxa, List.isChain_cons.mpr ⟨hhead, hchainl⟩⟩
         refine ⟨x :: a :: l, List.Perm.refl _, hchainx, ?_⟩
         intro c hc _
-        rw [List.chain'_cons]
+        rw [List.isChain_cons]
         exact ⟨by simpa using hc, hchainx⟩
       · have hax : beats a x := by
           rcases htot a x (Ne.symm hxane) with h | h
           · exact h
           · exact absurd h hxa
         obtain ⟨l', hperm, hchain', hprop⟩ := ih hchainl hxnot
-        have hchaina : List.Chain' beats (a :: l') := hprop a hax hhead
+        have hchaina : List.IsChain beats (a :: l') := hprop a hax hhead
         refine ⟨a :: l', List.Perm.trans (List.Perm.cons a hperm) (List.Perm.swap x a l),
           hchaina, ?_⟩
         intro c hc hchead
         have hca : beats c a := hchead a (by simp)
-        rw [List.chain'_cons]
+        rw [List.isChain_cons]
         exact ⟨by simpa using hca, hchaina⟩
   intro l
   induction l with
   | nil =>
     intro _
-    exact ⟨[], List.Perm.refl _, List.Chain'.nil⟩
+    exact ⟨[], List.Perm.refl _, List.IsChain.nil⟩
   | cons x l ih =>
     intro hnd
     rw [List.nodup_cons] at hnd
@@ -69,10 +69,8 @@ theorem Conjectures.MolsTen.SylvesterRankInequality : ∀ (𝕜 V W U : Type) [F
       ((Submodule.subtype (LinearMap.range g)).comp (Submodule.subtype (LinearMap.ker h)))
       (by
         intro y
-        have hy : f y.1.1 = 0 := by
-          have h2 := y.2
-          simpa [h, LinearMap.mem_ker] using h2
-        simpa [LinearMap.mem_ker] using hy)
+        have hy : f y.1.1 = 0 := y.2
+        exact hy)
   have hφinj : Function.Injective φ := by
     intro a b hab
     apply Subtype.ext
@@ -81,7 +79,7 @@ theorem Conjectures.MolsTen.SylvesterRankInequality : ∀ (𝕜 V W U : Type) [F
     simpa [φ] using hval
   have h1 := LinearMap.finrank_range_add_finrank_ker f
   have h2 := LinearMap.finrank_range_add_finrank_ker h
-  have h3 := finrank_le_finrank_of_injective φ hφinj
+  have h3 := LinearMap.finrank_le_finrank_of_injective φ hφinj
   rw [hrange] at h2
   omega
 
@@ -99,14 +97,10 @@ theorem Conjectures.MolsTen.ShermanMorrisonUpdate : ∀ (𝕜 V : Type) [Field �
       LinearMap.smul_apply, LinearMap.smulRight_apply, LinearMap.id_apply,
       map_add, map_sub, map_smul, smul_eq_mul]
     rw [hTS' x, hTS' u]
-    have hcoef : -(1 + φ (S u))⁻¹ * φ (S x) +
-        (φ (S x) - (1 + φ (S u))⁻¹ * (φ (S x) * φ (S u))) = 0 := by
+    have hcoef : φ (S x) - (1 + φ (S u))⁻¹ * φ (S x) * (1 + φ (S u)) = 0 := by
       field_simp
-      ring
-    calc x - (1 + φ (S u))⁻¹ • (φ (S x) • u) +
-          (φ (S x) - (1 + φ (S u))⁻¹ * (φ (S x) * φ (S u))) • u
-        = x + (-(1 + φ (S u))⁻¹ * φ (S x) +
-            (φ (S x) - (1 + φ (S u))⁻¹ * (φ (S x) * φ (S u)))) • u := by
+    calc x + φ (S x) • u - (1 + φ (S u))⁻¹ • φ (S x) • (u + φ (S u) • u)
+        = x + (φ (S x) - (1 + φ (S u))⁻¹ * φ (S x) * (1 + φ (S u))) • u := by
           module
       _ = x := by rw [hcoef, zero_smul, add_zero]
   · ext x
@@ -114,11 +108,10 @@ theorem Conjectures.MolsTen.ShermanMorrisonUpdate : ∀ (𝕜 V : Type) [Field �
       LinearMap.smul_apply, LinearMap.smulRight_apply, LinearMap.id_apply,
       map_add, map_sub, map_smul, smul_eq_mul]
     rw [hST' x]
-    have hcoef : φ x - (1 + φ (S u))⁻¹ * (φ x + φ x * φ (S u)) = 0 := by
+    have hcoef : φ x - (1 + φ (S u))⁻¹ * φ x * (1 + φ (S u)) = 0 := by
       field_simp
-      ring
-    calc x + φ x • S u - (1 + φ (S u))⁻¹ • ((φ x + φ x * φ (S u)) • S u)
-        = x + (φ x - (1 + φ (S u))⁻¹ * (φ x + φ x * φ (S u))) • S u := by
+    calc x - (1 + φ (S u))⁻¹ • φ x • S u + φ x • (S u - (1 + φ (S u))⁻¹ • φ (S u) • S u)
+        = x + (φ x - (1 + φ (S u))⁻¹ * φ x * (1 + φ (S u))) • S u := by
           module
       _ = x := by rw [hcoef, zero_smul, add_zero]
 
@@ -134,14 +127,12 @@ theorem Conjectures.MolsTen.MetropolisDetailedBalance : ∀ (ι : Type) (π : ι
       min_eq_left (by rw [le_div_iff₀ (hπ j)]; simpa using h)
     rw [h1, h2]
     field_simp
-    ring
   · have h1 : min 1 (π j / π i) = 1 :=
       min_eq_left (by rw [le_div_iff₀ (hπ i)]; simpa using h)
     have h2 : min 1 (π i / π j) = π i / π j :=
       min_eq_right ((div_le_one (hπ j)).mpr h)
     rw [h1, h2]
     field_simp
-    ring
 
 theorem Conjectures.MolsTen.LmsrBoundedLoss : ∀ (n : ℕ) (b : ℝ) (q : Fin n → ℝ) (i : Fin n), 0 < b → q i - (b * Real.log (∑ j, Real.exp (q j / b)) - b * Real.log n) ≤ b * Real.log n := by
   intro n b q i hb
@@ -223,7 +214,7 @@ theorem Conjectures.MolsTen.HopfieldEnergyDescent : ∀ (n : ℕ) (w : Fin n →
       (Finset.mem_univ i), hi, hrest]
     ring
   have hs_tot := htot s (fun j _ => rfl)
-  have ht_tot := htot (Function.update s i (-s i)) (fun j hj => Function.update_noteq hj _ _)
+  have ht_tot := htot (Function.update s i (-s i)) (fun j hj => Function.update_of_ne hj _ _)
   have hti : Function.update s i (-s i) i = -s i := Function.update_self i _ _
   rw [hti] at ht_tot
   rw [hfieldB] at hfield
@@ -269,7 +260,6 @@ theorem Conjectures.MolsTen.MultiplicativeWeightsRegret : ∀ (n T : ℕ) (ε : 
     rw [hsum, hF]
     have hΦne : Φ t ≠ 0 := ne_of_gt (hΦpos t)
     field_simp
-    ring
   have hlogstep : ∀ t, Real.log (Φ (t + 1)) ≤ Real.log (Φ t) - ε * F t := by
     intro t
     obtain ⟨hF0, hF1⟩ := hFbounds t
