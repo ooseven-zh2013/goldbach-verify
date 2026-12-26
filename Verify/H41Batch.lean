@@ -170,7 +170,7 @@ theorem Conjectures.MolsTen.RyserPermanentFormula : ∀ (n : ℕ) (A : Fin n →
         rw [Finset.mem_powerset] at ht
         exact ha (ht (Finset.mem_insert_self a u))
       rw [Finset.sum_union hdisj]
-      have hinj : Set.InjOn (insert a) ↑s.powerset := by
+      have hinj : Set.InjOn (insert a) ↑(s.powerset) := by
         intro u hu v hv h
         rw [Finset.mem_coe, Finset.mem_powerset] at hu hv
         ext x
@@ -243,7 +243,7 @@ theorem Conjectures.MolsTen.RyserPermanentFormula : ∀ (n : ℕ) (A : Fin n →
           (-1 : ℝ) ^ S.card
         = if R = Finset.univ then (-1 : ℝ) ^ n else 0 := by
       rw [himage]
-      have hinj : Set.InjOn (fun T => R ∪ T) ↑Rᶜ.powerset := by
+      have hinj : Set.InjOn (fun T => R ∪ T) ↑(Rᶜ.powerset) := by
         intro T hT U hU h
         change R ∪ T = R ∪ U at h
         rw [Finset.mem_coe, Finset.mem_powerset] at hT hU
@@ -396,10 +396,10 @@ theorem Conjectures.MolsTen.OnlineGradientDescentRegret : ∀ (d T : ℕ) (w : �
           + η / 2 * ∑ j, (g t j) ^ 2 := by
     intro t ht
     have hid : ∑ j, (w (t + 1) j - u j) ^ 2
-        = (∑ j, (w t j - u j) ^ 2) - 2 * η * ∑ j, g t j * (w t j - u j)
-          + η ^ 2 * ∑ j, (g t j) ^ 2 := by
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
-        ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+        = ((∑ j, (w t j - u j) ^ 2) + η ^ 2 * ∑ j, (g t j) ^ 2)
+          - 2 * η * ∑ j, g t j * (w t j - u j) := by
+      rw [Finset.mul_sum, Finset.mul_sum,
+        ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro j _
       rw [hstep t ht j]; ring
@@ -445,14 +445,13 @@ theorem Conjectures.MolsTen.NoCloningTheorem : ∀ T : (ℂ × ℂ) → (ℂ × 
   have hs2 : s * s = 1 / 2 := by
     rw [hs]
     push_cast
-    rw [← mul_inv, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    rw [← mul_inv, ← Complex.ofReal_mul,
+      Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
   have hnorm : Complex.normSq s + Complex.normSq s = 1 := by
     have h : Complex.normSq s = 1 / 2 := by
       rw [hs]
       simp [Complex.normSq_ofReal]
-      rw [← mul_inv, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      norm_num
     rw [h]; norm_num
   have h3 := hclone s s hnorm
   have hdecomp : (s, s) = s • (1, 0) + s • (0, 1) := by
@@ -460,5 +459,7 @@ theorem Conjectures.MolsTen.NoCloningTheorem : ∀ T : (ℂ × ℂ) → (ℂ × 
   rw [hdecomp, hadd, hsmul, hsmul, h1, h2] at h3
   have hcoord := congrArg (fun p : ℂ × ℂ × ℂ × ℂ => p.2.1) h3
   simp at hcoord
-  rw [hs2] at hcoord
-  norm_num at hcoord
+  have hsne : s ≠ 0 := by
+    rw [hs]
+    simp
+  exact hsne hcoord
