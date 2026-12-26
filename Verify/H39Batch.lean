@@ -148,6 +148,7 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
     rw [abs_sub_le_iff]
     constructor <;> linarith [Int.natCast_nonneg x.2, Int.natCast_nonneg y.2]
   · have h2 := hcoll
+    simp only [Int.cast_sub, Int.cast_natCast]
     linear_combination h2
 
 
