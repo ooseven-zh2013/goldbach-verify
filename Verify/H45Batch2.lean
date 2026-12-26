@@ -74,6 +74,8 @@ theorem Conjectures.MolsTen.SchwartzZippelBivariateGrid : ∀ (F : Type) [Field 
         rw [Finset.mem_filter] at hx
         rw [if_neg hx.2]), Finset.sum_const, smul_eq_mul]
       congr 1
+      have hBeq : B.card = (S.filter (fun x =>
+          Polynomial.map (Polynomial.evalRingHom x) P = 0)).card := rfl
       omega
     rw [e1, e2]
   calc ((S ×ˢ T).filter (fun xy => Polynomial.eval xy.2
@@ -414,7 +416,6 @@ theorem Conjectures.MolsTen.BonferroniThirdInequality : ∀ (n m : ℕ) (w : Fin
       have hc2 : Nat.choose (t + 1) 2 = t + Nat.choose t 2 := by
         rw [Nat.choose_succ_succ t 1]
         simp [Nat.choose_one_right]
-        omega
       have hc3 : Nat.choose (t + 1) 3 = Nat.choose t 2 + Nat.choose t 3 :=
         Nat.choose_succ_succ t 2
       rw [hc2, hc3]
