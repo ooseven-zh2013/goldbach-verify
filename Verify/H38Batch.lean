@@ -11,19 +11,19 @@ theorem Conjectures.MolsTen.HarrisFkgBooleanCorrelation : ∀ (n : ℕ) (f g : (
       have hsplit : ∀ h : (Fin (n + 1) → Bool) → ℝ,
           ∑ x, h x = (∑ t, h (Fin.cons false t)) + ∑ t, h (Fin.cons true t) := by
         intro h
-        have e : (Fin (n + 1) → Bool) ≃ Bool × (Fin n → Bool) :=
-          ⟨fun x => (x 0, fun i => x i.succ), fun p => Fin.cons p.1 p.2,
-            fun x => Fin.cons_self_tail x, fun p => by
-              obtain ⟨b, t⟩ := p
-              simp [Fin.cons_zero, Fin.cons_succ]⟩
         calc ∑ x, h x = ∑ p : Bool × (Fin n → Bool), h (Fin.cons p.1 p.2) := by
-              apply Fintype.sum_equiv e
+              apply Fintype.sum_equiv
+                (⟨fun x => (x 0, fun i => x i.succ), fun p => Fin.cons p.1 p.2,
+                  fun x => Fin.cons_self_tail x, fun p => by
+                    obtain ⟨b, t⟩ := p
+                    simp [Fin.cons_zero, Fin.cons_succ]⟩ :
+                  (Fin (n + 1) → Bool) ≃ Bool × (Fin n → Bool))
               intro x
               show h x = h (Fin.cons (x 0) (fun i => x i.succ))
               rw [Fin.cons_self_tail]
           _ = ∑ b : Bool, ∑ t, h (Fin.cons b t) := Fintype.sum_prod_type _
           _ = (∑ t, h (Fin.cons false t)) + ∑ t, h (Fin.cons true t) := by
-              simp [Fintype.sum_bool]
+              simp [add_comm]
       have hmono : ∀ (h : (Fin (n + 1) → Bool) → ℝ), Monotone h → ∀ b : Bool,
           Monotone (fun t => h (Fin.cons b t)) := by
         intro h hh b s t hst
@@ -55,7 +55,7 @@ theorem Conjectures.MolsTen.HarrisFkgBooleanCorrelation : ∀ (n : ℕ) (f g : (
         · simp
         · intro i
           simp
-      have hcross : 0 ≤ ((∑ t, f (Fin.cons true t)) - ∑ t, f (Fin.cons false t))) *
+      have hcross : 0 ≤ ((∑ t, f (Fin.cons true t)) - ∑ t, f (Fin.cons false t)) *
           ((∑ t, g (Fin.cons true t)) - ∑ t, g (Fin.cons false t))) :=
         mul_nonneg (sub_nonneg.mpr hF) (sub_nonneg.mpr hG)
       rw [hsplit f, hsplit g, hsplit (fun x => f x * g x), pow_succ']
@@ -264,22 +264,26 @@ theorem Conjectures.MolsTen.LoomisWhitneyThreeDimensional : ∀ (α β γ : Type
         obtain ⟨-, ⟨-, h3⟩, ⟨-, h4⟩⟩ := hy
         simp only [Prod.mk.injEq] at h1 h2 h3 h4 hxy
         obtain ⟨⟨ha, hc⟩, hb2, hc2⟩ := hxy
+        obtain ⟨h1a, h1b⟩ := h1
+        obtain ⟨h2a, h2b⟩ := h2
+        obtain ⟨h3a, h3b⟩ := h3
+        obtain ⟨h4a, h4b⟩ := h4
+        have hqeq : q = (a, b) := Prod.ext h1a.symm h1b.symm
+        have hq'eq : q' = (a', b') := Prod.ext h3a.symm h3b.symm
         subst ha
         subst hc
         subst hb2
         subst hc2
-        have e1 : a2 = a ∧ b2 = b := by
-          have h : (a2, b2) = (a, b) := by
-            rw [← h1, ← h2]
-          exact Prod.mk.inj h
-        have e2 : a2' = a' ∧ b2' = b' := by
-          have h : (a2', b2') = (a', b') := by
-            rw [← h3, ← h4]
-          exact Prod.mk.inj h
-        obtain ⟨rfl, rfl⟩ := e1
-        obtain ⟨rfl, rfl⟩ := e2
-        have hqq : q = q' := by rw [← h1, ← h3]
-        subst hqq
+        have ea2 : a2 = a := by rw [h2a, ← h1a]
+        have eb2 : b2 = b := by rw [h2b, ← h1b]
+        have ea2' : a2' = a := by rw [h4a, ← h3a]
+        have eb' : b' = b := by rw [h3b, ← h4b, h2b, ← h1b]
+        subst ea2
+        subst eb2
+        subst ea2'
+        subst eb'
+        subst hqeq
+        subst hq'eq
         rfl
     rw [Finset.card_product] at hle
     omega
@@ -328,8 +332,10 @@ theorem Conjectures.MolsTen.AdditiveEnergyLowerBound : ∀ A : Finset ℤ, A.car
       rw [Finset.card_product, ← pow_two]
     rw [← hsigma]
     apply Finset.card_nbij'
-      (fun x : ℤ × (ℤ × ℤ) × (ℤ × ℤ) => (x.2.1.1, x.2.1.2, x.2.2.1, x.2.2.2))
-      (fun q : ℤ × ℤ × ℤ × ℤ => (q.1 + q.2.1, (q.1, q.2.1), (q.2.2.1, q.2.2.2)))
+      (fun x : Σ _s : ℤ, (ℤ × ℤ) × (ℤ × ℤ) => (x.2.1.1, x.2.1.2, x.2.2.1, x.2.2.2))
+      (fun q : ℤ × ℤ × ℤ × ℤ =>
+        (⟨q.1 + q.2.1, (q.1, q.2.1), (q.2.2.1, q.2.2.2)⟩ :
+          Σ _s : ℤ, (ℤ × ℤ) × (ℤ × ℤ)))
     · intro x hx
       obtain ⟨s, ⟨⟨a, b⟩, ⟨c, d⟩⟩⟩ := x
       simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx
@@ -409,7 +415,7 @@ theorem Conjectures.MolsTen.GreedyColoringDegreePlusOne : ∀ (n Δ : ℕ) (adj 
             simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
             exact hj
           · intro a _ b _ h
-              exact Fin.castSucc_inj.mp h
+            exact Fin.castSucc_inj.mp h
         exact le_trans hle (hdeg (Fin.last n))
       have himg : ((Finset.univ.filter
             (fun j : Fin n => adj (Fin.last n) j.castSucc = true)).image c).card < Δ + 1 :=
