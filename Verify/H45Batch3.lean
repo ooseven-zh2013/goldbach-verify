@@ -49,8 +49,6 @@ theorem Conjectures.MolsTen.MacWilliamsCharacterOrthogonality : ∀ (n : ℕ) (a
     have h : ∀ z : ZMod 2, z + 1 ≠ z := by decide
     exact h (x i0) hi
   · intro x _
-    exact Finset.mem_univ _
-  · intro x _
     funext i
     by_cases hi : i = i0
     · subst hi
@@ -58,6 +56,8 @@ theorem Conjectures.MolsTen.MacWilliamsCharacterOrthogonality : ∀ (n : ℕ) (a
       have h : ∀ z : ZMod 2, z + 1 + 1 = z := by decide
       exact h (x i0)
     · rw [Function.update_of_ne hi, Function.update_of_ne hi]
+  · intro x _
+    exact Finset.mem_univ _
 
 theorem Conjectures.MolsTen.FarkasCertificateInequality : ∀ (m n : ℕ) (A : Fin m → Fin n → ℝ) (b : Fin m → ℝ) (x : Fin n → ℝ) (y : Fin m → ℝ), (∀ j, 0 ≤ x j) → (∀ i, ∑ j, A i j * x j = b i) → (∀ j, 0 ≤ ∑ i, y i * A i j) → 0 ≤ ∑ i, y i * b i := by
   intro m n A b x y hx hAx hyA
@@ -115,8 +115,13 @@ theorem Conjectures.MolsTen.SortingNetworkZeroOnePrinciple : ∀ (n : ℕ) (net 
     | nil => intro v t; rfl
     | cons c net ih =>
       intro v t
-      simp only [List.foldl_cons]
-      rw [ih (step v c) t, hthresh_step v c t]
+      calc (fun i => if t < List.foldl step v (c :: net) i then (1 : ℝ) else 0)
+          = (fun i => if t < List.foldl step (step v c) net i then (1 : ℝ) else 0) := rfl
+        _ = List.foldl step (fun i => if t < step v c i then (1 : ℝ) else 0) net :=
+            ih (step v c) t
+        _ = List.foldl step (step (fun i => if t < v i then (1 : ℝ) else 0) c) net := by
+            rw [hthresh_step v c t]
+        _ = List.foldl step (fun i => if t < v i then (1 : ℝ) else 0) (c :: net) := rfl
   by_contra hcon
   push_neg at hcon
   set out := List.foldl step x net with hout
@@ -125,10 +130,14 @@ theorem Conjectures.MolsTen.SortingNetworkZeroOnePrinciple : ∀ (n : ℕ) (net 
   have hcomm := hthresh net x (out j)
   have hi1 : List.foldl step (fun i => if out j < x i then (1 : ℝ) else 0) net i = 1 := by
     rw [← hcomm]
-    simp [hout, hcon]
+    show (if out j < List.foldl step x net i then (1 : ℝ) else 0) = 1
+    rw [← hout]
+    simp [hcon]
   have hj0 : List.foldl step (fun i => if out j < x i then (1 : ℝ) else 0) net j = 0 := by
     rw [← hcomm]
-    simp [hout]
+    show (if out j < List.foldl step x net j then (1 : ℝ) else 0) = 0
+    rw [← hout]
+    simp
   rw [hi1, hj0] at hsorted
   norm_num at hsorted
 
