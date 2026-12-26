@@ -79,8 +79,9 @@ theorem ChebyshevInequality : ∀ (n : ℕ) (x : Fin n → ℝ) (t : ℝ), 0 < t
         rw [Finset.sum_const, nsmul_eq_mul]
     _ ≤ ∑ i ∈ Finset.univ.filter (fun i => t ≤ |x i|), x i ^ 2 := by
         refine Finset.sum_le_sum fun i hi => ?_
-        have h := pow_le_pow_left ht.le (Finset.mem_filter.mp hi).2 2
-        simpa using h
+        have hle := (Finset.mem_filter.mp hi).2
+        nlinarith [mul_nonneg (sub_nonneg.mpr hle) (show (0 : ℝ) ≤ |x i| + t by positivity),
+          sq_abs (x i)]
     _ ≤ ∑ i, x i ^ 2 :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
           fun i _ _ => sq_nonneg _
