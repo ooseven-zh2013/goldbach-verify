@@ -123,7 +123,6 @@ theorem Conjectures.MolsTen.MirrorDescentRegretCertificate : ∀ (T : ℕ) (x g 
     _ ≤ D u (x 0) + (eta ^ 2 / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2 := hdiv
     _ = (D u (x 0) / eta + (eta / 2) * ∑ t ∈ Finset.range T, (g t) ^ 2) * eta := by
         field_simp [(ne_of_gt heta)]
-        ring
 
 
 theorem Conjectures.MolsTen.RandomizedKaczmarzContraction : ∀ (m n : ℕ) (A : Fin m → Fin n → ℝ) (e : Fin n → ℝ) (lam : ℝ), (∀ i, ∑ j, (A i j) ^ 2 = 1) → lam * ∑ j, (e j) ^ 2 ≤ ∑ i, (∑ j, A i j * e j) ^ 2 → ∑ i, ∑ j, (e j - (∑ k, A i k * e k) * A i j) ^ 2 ≤ ((m : ℝ) - lam) * ∑ j, (e j) ^ 2 := by
