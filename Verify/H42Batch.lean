@@ -75,11 +75,11 @@ theorem Conjectures.MolsTen.SylvesterRankInequality : ∀ (𝕜 V W U : Type) [F
     intro a b hab
     apply Subtype.ext
     apply Subtype.ext
-    have hval := congrArg Subtype.val hab
-    simpa [φ] using hval
+    have hval : a.1.1 = b.1.1 := congrArg (fun y : LinearMap.ker f => y.1) hab
+    exact hval
   have h1 := LinearMap.finrank_range_add_finrank_ker f
   have h2 := LinearMap.finrank_range_add_finrank_ker h
-  have h3 := LinearMap.finrank_le_finrank_of_injective φ hφinj
+  have h3 := LinearMap.finrank_le_finrank_of_injective hφinj
   rw [hrange] at h2
   omega
 
@@ -99,6 +99,7 @@ theorem Conjectures.MolsTen.ShermanMorrisonUpdate : ∀ (𝕜 V : Type) [Field �
     rw [hTS' x, hTS' u]
     have hcoef : φ (S x) - (1 + φ (S u))⁻¹ * φ (S x) * (1 + φ (S u)) = 0 := by
       field_simp
+      ring
     calc x + φ (S x) • u - (1 + φ (S u))⁻¹ • φ (S x) • (u + φ (S u) • u)
         = x + (φ (S x) - (1 + φ (S u))⁻¹ * φ (S x) * (1 + φ (S u))) • u := by
           module
@@ -110,6 +111,7 @@ theorem Conjectures.MolsTen.ShermanMorrisonUpdate : ∀ (𝕜 V : Type) [Field �
     rw [hST' x]
     have hcoef : φ x - (1 + φ (S u))⁻¹ * φ x * (1 + φ (S u)) = 0 := by
       field_simp
+      ring
     calc x - (1 + φ (S u))⁻¹ • φ x • S u + φ x • (S u - (1 + φ (S u))⁻¹ • φ (S u) • S u)
         = x + (φ x - (1 + φ (S u))⁻¹ * φ x * (1 + φ (S u))) • S u := by
           module
