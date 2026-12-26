@@ -302,10 +302,7 @@ theorem Conjectures.MolsTen.ExtendedParityCodeEvenWeight : ∀ (n : ℕ) (x : Fi
     rw [Finset.card_filter, hw, Finset.card_filter]
     rw [Fintype.sum_option]
     congr 1
-    · by_cases h : Odd w <;> simp [h]
-    · apply Finset.sum_congr rfl
-      intro j _
-      rfl
+    by_cases h : Odd w <;> simp [h]
   rw [hsplit]
   rcases Nat.even_or_odd w with hev | hodd
   · rw [if_neg (Nat.not_odd_iff_even.mpr hev)]
