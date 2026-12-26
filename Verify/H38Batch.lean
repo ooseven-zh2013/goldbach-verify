@@ -11,13 +11,11 @@ theorem Conjectures.MolsTen.HarrisFkgBooleanCorrelation : ∀ (n : ℕ) (f g : (
       have hsplit : ∀ h : (Fin (n + 1) → Bool) → ℝ,
           ∑ x, h x = (∑ t, h (Fin.cons false t)) + ∑ t, h (Fin.cons true t) := by
         intro h
-        have e : (Fin (n + 1) → Bool) ≃ Bool × (Fin n → Bool) where
-          toFun x := (x 0, fun i => x i.succ)
-          invFun p := Fin.cons p.1 p.2
-          left_inv x := Fin.cons_self_tail x
-          right_inv p := by
-            obtain ⟨b, t⟩ := p
-            simp [Fin.cons_zero, Fin.cons_succ]
+        have e : (Fin (n + 1) → Bool) ≃ Bool × (Fin n → Bool) :=
+          ⟨fun x => (x 0, fun i => x i.succ), fun p => Fin.cons p.1 p.2,
+            fun x => Fin.cons_self_tail x, fun p => by
+              obtain ⟨b, t⟩ := p
+              simp [Fin.cons_zero, Fin.cons_succ]⟩
         calc ∑ x, h x = ∑ p : Bool × (Fin n → Bool), h (Fin.cons p.1 p.2) := by
               apply Fintype.sum_equiv e
               intro x
@@ -179,10 +177,10 @@ theorem Conjectures.MolsTen.MaxCutHalfEdges : ∀ (n : ℕ) (E : Finset (Fin n �
           apply Finset.card_nbij' (fun S => if e.1 ∈ S then S.erase e.1 else insert e.1 S)
             (fun S => if e.1 ∈ S then S.erase e.1 else insert e.1 S)
           · intro S hS
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
+            simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
             exact fun h => (hflip S).mp h hS
           · intro S hS
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
+            simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
             exact (hflip S).mpr hS
           · intro S _
             exact hinv S
@@ -217,7 +215,7 @@ theorem Conjectures.MolsTen.MaxCutHalfEdges : ∀ (n : ℕ) (E : Finset (Fin n �
       have hlt : ∑ S : Finset (Fin (n + 1)),
             2 * (E.filter (fun e => (e.1 ∈ S ∧ e.2 ∉ S) ∨ (e.1 ∉ S ∧ e.2 ∈ S))).card <
           ∑ _S : Finset (Fin (n + 1)), E.card :=
-        Finset.sum_lt_sum Finset.univ_nonempty (fun S _ => hcon S)
+        Finset.sum_lt_sum (fun S _ => (hcon S).le) ⟨∅, Finset.mem_univ ∅, hcon ∅⟩
       rw [← Finset.mul_sum, hsum, Finset.sum_const, Finset.card_univ,
         Fintype.card_finset, Fintype.card_fin, smul_eq_mul, pow_succ'] at hlt
       have hEq : 2 * (E.card * 2 ^ n) = (2 * 2 ^ n) * E.card := by ring
@@ -235,9 +233,6 @@ theorem Conjectures.MolsTen.LoomisWhitneyThreeDimensional : ∀ (α β γ : Type
       (f := fun p : α × β × γ => (p.1, p.2.1))
       (fun p hp => Finset.mem_image.mpr ⟨p, hp, rfl⟩)
     rw [← h]
-    apply Finset.sum_congr rfl
-    intro q _
-    rfl
   have hsumsq : ∑ q ∈ Pxy, r q ^ 2 ≤ Pxz.card * Pyz.card := by
     have hsigma : ((Pxy.sigma fun q =>
         (A.filter (fun p => (p.1, p.2.1) = q)) ×ˢ
@@ -255,16 +250,16 @@ theorem Conjectures.MolsTen.LoomisWhitneyThreeDimensional : ∀ (α β γ : Type
         (fun x => ((x.2.1.1, x.2.1.2.2), (x.2.2.2.1, x.2.2.2.2)))
       · intro x hx
         obtain ⟨q, ⟨p, p'⟩⟩ := x
-        simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx
+        simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx
         obtain ⟨-, ⟨hp, -⟩, ⟨hp', -⟩⟩ := hx
-        simp only [Finset.mem_product]
+        simp only [Finset.mem_coe, Finset.mem_product]
         constructor
         · exact Finset.mem_image.mpr ⟨p, hp, rfl⟩
         · exact Finset.mem_image.mpr ⟨p', hp', rfl⟩
       · intro x hx y hy hxy
         obtain ⟨q, ⟨⟨a, b, c⟩, ⟨a2, b2, c2⟩⟩⟩ := x
         obtain ⟨q', ⟨⟨a', b', c'⟩, ⟨a2', b2', c2'⟩⟩⟩ := y
-        simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx hy
+        simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx hy
         obtain ⟨-, ⟨-, h1⟩, ⟨-, h2⟩⟩ := hx
         obtain ⟨-, ⟨-, h3⟩, ⟨-, h4⟩⟩ := hy
         simp only [Prod.mk.injEq] at h1 h2 h3 h4 hxy
@@ -300,10 +295,6 @@ theorem Conjectures.MolsTen.LoomisWhitneyThreeDimensional : ∀ (α β γ : Type
         exact_mod_cast hsumsq
       push_cast at hcast
       convert hcast using 2
-      apply Finset.sum_congr rfl
-      intro q _
-      push_cast
-      ring
     calc (A.card : ℝ) ^ 2 = (∑ q ∈ Pxy, (r q : ℝ)) ^ 2 := by rw [h1]
       _ ≤ Pxy.card * ∑ q ∈ Pxy, (r q : ℝ) ^ 2 := hcauchy
       _ ≤ Pxy.card * (Pxz.card * Pyz.card) :=
@@ -326,9 +317,6 @@ theorem Conjectures.MolsTen.AdditiveEnergyLowerBound : ∀ A : Finset ℤ, A.car
       (fun p hp => Finset.mem_image.mpr ⟨p, hp, rfl⟩)
     rw [Finset.card_product, ← pow_two] at h
     rw [← h]
-    apply Finset.sum_congr rfl
-    intro s _
-    rfl
   have hsumsq : ∑ s ∈ S, r s ^ 2 = E.card := by
     have hsigma : ((S.sigma fun s =>
         ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)) ×ˢ
@@ -340,24 +328,24 @@ theorem Conjectures.MolsTen.AdditiveEnergyLowerBound : ∀ A : Finset ℤ, A.car
       rw [Finset.card_product, ← pow_two]
     rw [← hsigma]
     apply Finset.card_nbij'
-      (fun x => (x.2.1.1, x.2.1.2, x.2.2.1, x.2.2.2))
-      (fun q => (q.1 + q.2.1, (q.1, q.2.1), (q.2.2.1, q.2.2.2)))
+      (fun x : ℤ × (ℤ × ℤ) × (ℤ × ℤ) => (x.2.1.1, x.2.1.2, x.2.2.1, x.2.2.2))
+      (fun q : ℤ × ℤ × ℤ × ℤ => (q.1 + q.2.1, (q.1, q.2.1), (q.2.2.1, q.2.2.2)))
     · intro x hx
       obtain ⟨s, ⟨⟨a, b⟩, ⟨c, d⟩⟩⟩ := x
-      simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx
+      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx
       obtain ⟨-, ⟨⟨ha, hb⟩, hab⟩, ⟨⟨hc, hd⟩, hcd⟩⟩ := hx
-      simp only [hE, Finset.mem_filter, Finset.mem_product]
+      simp only [hE, Finset.mem_coe, Finset.mem_filter, Finset.mem_product]
       exact ⟨⟨ha, hb, hc, hd⟩, by rw [hab, hcd]⟩
     · intro q hq
       obtain ⟨a, b, c, d⟩ := q
-      simp only [hE, Finset.mem_filter, Finset.mem_product] at hq
+      simp only [hE, Finset.mem_coe, Finset.mem_filter, Finset.mem_product] at hq
       obtain ⟨⟨ha, hb, hc, hd⟩, habcd⟩ := hq
-      simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter]
+      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter]
       refine ⟨?_, ⟨⟨ha, hb⟩, rfl⟩, ⟨⟨hc, hd⟩, habcd.symm⟩⟩
       exact Finset.mem_image.mpr ⟨(a, b), Finset.mem_product.mpr ⟨ha, hb⟩, rfl⟩
     · intro x hx
       obtain ⟨s, ⟨⟨a, b⟩, ⟨c, d⟩⟩⟩ := x
-      simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx
+      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_product, Finset.mem_filter] at hx
       obtain ⟨-, ⟨-, hab⟩, -⟩ := hx
       simp [hab]
     · intro q _
@@ -376,10 +364,6 @@ theorem Conjectures.MolsTen.AdditiveEnergyLowerBound : ∀ A : Finset ℤ, A.car
         rw [hsumsq]
       push_cast at hcast
       convert hcast using 1
-      apply Finset.sum_congr rfl
-      intro s _
-      push_cast
-      ring
     calc (A.card : ℝ) ^ 4 = ((A.card : ℝ) ^ 2) ^ 2 := by ring
       _ = (∑ s ∈ S, (r s : ℝ)) ^ 2 := by rw [h1]
       _ ≤ S.card * ∑ s ∈ S, (r s : ℝ) ^ 2 := hcauchy
@@ -409,9 +393,10 @@ theorem Conjectures.MolsTen.GreedyColoringDegreePlusOne : ∀ (n Δ : ℕ) (adj 
                 (fun j : Fin (n + 1) => adj i.castSucc j = true)).card := by
             apply Finset.card_le_card_of_injOn Fin.castSucc
             · intro j hj
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+              simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
               exact hj
-            · exact Fin.castSucc_injective.injOn
+            · intro a _ b _ h
+              exact Fin.castSucc_inj.mp h
           exact le_trans hle (hdeg i.castSucc))
       have hneigh : (Finset.univ.filter
             (fun j : Fin n => adj (Fin.last n) j.castSucc = true)).card ≤ Δ := by
@@ -421,9 +406,10 @@ theorem Conjectures.MolsTen.GreedyColoringDegreePlusOne : ∀ (n Δ : ℕ) (adj 
               (fun j : Fin (n + 1) => adj (Fin.last n) j = true)).card := by
           apply Finset.card_le_card_of_injOn Fin.castSucc
           · intro j hj
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+            simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
             exact hj
-          · exact Fin.castSucc_injective.injOn
+          · intro a _ b _ h
+              exact Fin.castSucc_inj.mp h
         exact le_trans hle (hdeg (Fin.last n))
       have himg : ((Finset.univ.filter
             (fun j : Fin n => adj (Fin.last n) j.castSucc = true)).image c).card < Δ + 1 :=
@@ -433,10 +419,16 @@ theorem Conjectures.MolsTen.GreedyColoringDegreePlusOne : ∀ (n Δ : ℕ) (adj 
           (fun j : Fin n => adj (Fin.last n) j.castSucc = true)).image c)
         (t := (Finset.univ : Finset (Fin (Δ + 1))))
         (by rw [Finset.card_univ, Fintype.card_fin]; exact himg)
+      have hcases : ∀ i : Fin (n + 1), i = Fin.last n ∨ ∃ j : Fin n, i = j.castSucc := by
+        intro i
+        by_cases h : i.val = n
+        · exact Or.inl (Fin.ext (by simp [h]))
+        · have hi := i.isLt
+          exact Or.inr ⟨⟨i.val, by omega⟩, Fin.ext rfl⟩
       refine ⟨Fin.lastCases newcolor c, ?_⟩
       intro i j hij
-      obtain rfl | ⟨i, rfl⟩ := Fin.eq_last_or_eq_castSucc i
-      · obtain rfl | ⟨j, rfl⟩ := Fin.eq_last_or_eq_castSucc j
+      obtain rfl | ⟨i, rfl⟩ := hcases i
+      · obtain rfl | ⟨j, rfl⟩ := hcases j
         · rw [hir] at hij
           exact absurd hij (by simp)
         · simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
@@ -444,7 +436,7 @@ theorem Conjectures.MolsTen.GreedyColoringDegreePlusOne : ∀ (n Δ : ℕ) (adj 
           apply hnew
           rw [hEq]
           exact Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hij⟩, rfl⟩
-      · obtain rfl | ⟨j, rfl⟩ := Fin.eq_last_or_eq_castSucc j
+      · obtain rfl | ⟨j, rfl⟩ := hcases j
         · simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
           intro hEq
           apply hnew
