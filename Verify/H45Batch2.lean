@@ -55,8 +55,11 @@ theorem Conjectures.MolsTen.SchwartzZippelBivariateGrid : ∀ (F : Type) [Field 
     have hsplit := Finset.sum_filter_add_sum_filter_not S
       (fun x => Polynomial.map (Polynomial.evalRingHom x) P = 0)
       (fun x => if Polynomial.map (Polynomial.evalRingHom x) P = 0 then T.card else d)
-    have hcard := Finset.card_filter_add_card_filter_not
-      (fun x => Polynomial.map (Polynomial.evalRingHom x) P = 0)
+    have hcard : (S.filter (fun x =>
+          Polynomial.map (Polynomial.evalRingHom x) P = 0)).card
+        + (S.filter (fun x =>
+          ¬ Polynomial.map (Polynomial.evalRingHom x) P = 0)).card = S.card :=
+      Finset.card_filter_add_card_filter_not _
     rw [← hsplit]
     have e1 : ∑ x ∈ B, (if Polynomial.map (Polynomial.evalRingHom x) P = 0
         then T.card else d) = B.card * T.card := by
@@ -119,7 +122,6 @@ theorem Conjectures.MolsTen.DataProcessingKlAggregation : ∀ (n m : ℕ) (f : F
         have hmul := mul_le_mul_of_nonneg_left hlog (hp i).le
         have heq : p i * ((q i / p i) * (P / Q) - 1) = q i * P / Q - p i := by
           field_simp [(hp i).ne', hQ.ne']
-          ring
         rw [heq] at hmul
         have hdist : p i * (Real.log (P / Q) - Real.log (p i / q i))
             = p i * Real.log (P / Q) - p i * Real.log (p i / q i) := by ring
@@ -184,7 +186,6 @@ theorem Conjectures.MolsTen.EntropySubadditivity : ∀ (m n : ℕ) (p : Fin m �
     have hmul := mul_le_mul_of_nonneg_left h1 (hp i j).le
     have heq : p i j * (P i * Q j / p i j - 1) = P i * Q j - p i j := by
       field_simp [(hp i j).ne']
-      ring
     rw [heq] at hmul
     have hdist : p i j * (Real.log (P i) + Real.log (Q j) - Real.log (p i j))
         = p i j * (Real.log (P i) + Real.log (Q j) - Real.log (p i j)) := rfl
@@ -243,7 +244,6 @@ theorem Conjectures.MolsTen.ShannonKraftEntropyBound : ∀ (n : ℕ) (p : Fin n 
     have heq : p i * ((1 / 2 : ℝ) ^ (l i) / p i - 1)
         = (1 / 2 : ℝ) ^ (l i) - p i := by
       field_simp [(hp i).ne']
-      ring
     rw [heq] at hmul
     have hcast : ((l i : ℕ) : ℝ) = (l i : ℝ) := rfl
     rw [hcast] at hmul
@@ -379,7 +379,6 @@ theorem Conjectures.MolsTen.BonferroniThirdInequality : ∀ (n m : ℕ) (w : Fin
         true_and]
       tauto
     rw [hfilter, Finset.card_powersetCard]
-    simp
   have hsingle : ∀ x, (∑ i, e i x)
       = ((Finset.univ.filter (fun i => e i x = 1)).card : ℝ) := by
     intro x
@@ -406,7 +405,7 @@ theorem Conjectures.MolsTen.BonferroniThirdInequality : ∀ (n m : ℕ) (w : Fin
           Finset.card_pos.mpr ⟨i, hmem⟩
         omega
       simp [hk0, hempty]
-    · obtain ⟨t, ht : k = t + 1⟩ := ⟨k - 1, by omega⟩
+    · obtain ⟨t, ht⟩ : ∃ t, k = t + 1 := ⟨k - 1, by omega⟩
       have hex : ∃ i, e i x = 1 := by
         obtain ⟨i, hi⟩ := Finset.card_pos.mp
           (show 0 < (Finset.univ.filter (fun i => e i x = 1)).card by omega)

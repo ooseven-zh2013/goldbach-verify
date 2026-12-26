@@ -42,7 +42,7 @@ theorem Conjectures.MolsTen.MacWilliamsCharacterOrthogonality : ∀ (n : ℕ) (a
           decide
       rw [if_pos h1]
       norm_num
-  · intro x _
+  · intro x _ _
     intro hcon
     have hi := congrFun hcon i0
     rw [Function.update_self] at hi
@@ -98,14 +98,14 @@ theorem Conjectures.MolsTen.SortingNetworkZeroOnePrinciple : ∀ (n : ℕ) (net 
     funext i
     by_cases hi2 : i = c.2
     · subst hi2
-      simp only [hstep, Function.update_self]
+      simp only [hstep, Function.update_self, lt_max_iff]
       by_cases h1 : t < v c.1 <;> by_cases h2 : t < v c.2 <;>
-        simp [h1, h2, max_def] <;> linarith
+        simp [h1, h2]
     · by_cases hi1 : i = c.1
       · subst hi1
-        simp only [hstep, Function.update_of_ne hi2, Function.update_self]
+        simp only [hstep, Function.update_of_ne hi2, Function.update_self, lt_min_iff]
         by_cases h1 : t < v c.1 <;> by_cases h2 : t < v c.2 <;>
-          simp [h1, h2, min_def] <;> linarith
+          simp [h1, h2]
       · simp only [hstep, Function.update_of_ne hi2, Function.update_of_ne hi1]
   have hthresh : ∀ (net : List (Fin n × Fin n)) (v : Fin n → ℝ) (t : ℝ),
       (fun i => if t < List.foldl step v net i then (1 : ℝ) else 0)
@@ -116,12 +116,12 @@ theorem Conjectures.MolsTen.SortingNetworkZeroOnePrinciple : ∀ (n : ℕ) (net 
     | cons c net ih =>
       intro v t
       simp only [List.foldl_cons]
-      rw [← ih (step v c) t, hthresh_step v c t]
+      rw [ih (step v c) t, hthresh_step v c t]
   by_contra hcon
   push_neg at hcon
   set out := List.foldl step x net with hout
   have hsorted := hbin (fun i => if out j < x i then (1 : ℝ) else 0)
-    (fun i => by by_cases h : out j < x i <;> simp [h]) i j hij
+    (fun i => if h : out j < x i then Or.inr (by rw [if_pos h]) else Or.inl (by rw [if_neg h])) i j hij
   have hcomm := hthresh net x (out j)
   have hi1 : List.foldl step (fun i => if out j < x i then (1 : ℝ) else 0) net i = 1 := by
     rw [← hcomm]
