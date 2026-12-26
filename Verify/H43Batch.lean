@@ -1,0 +1,74 @@
+import Mathlib
+
+theorem VickreyTruthfulness : ∀ (v m b : ℝ), (if b > m then v - m else 0) ≤ (if v > m then v - m else 0) := by
+  intro v m b
+  by_cases hv : v > m <;> by_cases hb : b > m <;> simp [hv, hb] <;> linarith
+
+theorem LpWeakDuality : ∀ (m n : ℕ) (A : Fin m → Fin n → ℝ) (b : Fin m → ℝ) (c : Fin n → ℝ) (x : Fin n → ℝ) (y : Fin m → ℝ), (∀ i, 0 ≤ x i) → (∀ j, 0 ≤ y j) → (∀ j, ∑ i, A j i * x i ≤ b j) → (∀ i, c i ≤ ∑ j, A j i * y j) → ∑ i, c i * x i ≤ ∑ j, b j * y j := by
+  intro m n A b c x y hx hy hprimal hdual
+  calc ∑ i, c i * x i ≤ ∑ i, (∑ j, A j i * y j) * x i :=
+        Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hdual i) (hx i)
+    _ = ∑ j, (∑ i, A j i * x i) * y j := by
+        simp only [Finset.sum_mul]
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+    _ ≤ ∑ j, b j * y j :=
+        Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (hprimal j) (hy j)
+
+theorem BregmanThreePoint : ∀ (n : ℕ) (f : (Fin n → ℝ) → ℝ) (g : (Fin n → ℝ) → Fin n → ℝ) (D : (Fin n → ℝ) → (Fin n → ℝ) → ℝ), (∀ x y, D x y = f x - f y - ∑ i, g y i * (x i - y i)) → ∀ x y z, D x z = D x y + D y z + ∑ i, (g y i - g z i) * (x i - y i) := by
+  intro n f g D hD x y z
+  rw [hD x z, hD x y, hD y z]
+  simp only [mul_sub, sub_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  ring
+
+theorem HungarianDualCertificate : ∀ (n : ℕ) (c : Fin n → Fin n → ℝ) (u v : Fin n → ℝ) (sigma tau : Equiv.Perm (Fin n)), (∀ i j, u i + v j ≤ c i j) → (∀ i, u i + v (sigma i) = c i (sigma i)) → ∑ i, c i (sigma i) ≤ ∑ i, c i (tau i) := by
+  intro n c u v sigma tau hdual htight
+  have hsum : ∀ rho : Equiv.Perm (Fin n), ∑ i, (u i + v (rho i)) = (∑ i, u i) + ∑ i, v i := by
+    intro rho
+    rw [Finset.sum_add_distrib, Equiv.sum_comp rho v]
+  calc ∑ i, c i (sigma i) = ∑ i, (u i + v (sigma i)) :=
+        Finset.sum_congr rfl fun i _ => (htight i).symm
+    _ = ∑ i, (u i + v (tau i)) := by rw [hsum sigma, hsum tau]
+    _ ≤ ∑ i, c i (tau i) :=
+        Finset.sum_le_sum fun i _ => hdual i (tau i)
+
+theorem AbelSummation : ∀ (a b : ℕ → ℝ) (n : ℕ), ∑ i ∈ Finset.range n, a i * b i = (∑ i ∈ Finset.range n, a i) * b n - ∑ i ∈ Finset.range n, (∑ j ∈ Finset.range (i + 1), a j) * (b (i + 1) - b i) := by
+  intro a b n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ (fun i => a i * b i) n,
+      Finset.sum_range_succ (fun i => (∑ j ∈ Finset.range (i + 1), a j) * (b (i + 1) - b i)) n,
+      Finset.sum_range_succ a n, ih]
+    ring
+
+theorem ElboIdentity : ∀ (n : ℕ) (q w : Fin n → ℝ), (∀ i, 0 < q i) → (∀ i, 0 < w i) → ∑ i, q i = 1 → Real.log (∑ i, w i) = (∑ i, q i * Real.log (w i / q i)) + ∑ i, q i * Real.log ((∑ j, w j) * q i / w i) := by
+  intro n q w hq hw hqsum
+  obtain ⟨i0, _, hi0⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ) (f := q) (by rw [hqsum]; norm_num)
+  have hZ : 0 < ∑ i, w i :=
+    lt_of_lt_of_le (hw i0) (Finset.single_le_sum (fun j _ => (hw j).le) (Finset.mem_univ i0))
+  calc Real.log (∑ i, w i) = ∑ i, q i * Real.log (∑ j, w j) := by
+        rw [← Finset.sum_mul, hqsum, one_mul]
+    _ = ∑ i, (q i * Real.log (w i / q i) + q i * Real.log ((∑ j, w j) * q i / w i)) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Real.log_div (hw i).ne' (hq i).ne',
+          Real.log_div (mul_ne_zero hZ.ne' (hq i).ne') (hw i).ne',
+          Real.log_mul hZ.ne' (hq i).ne']
+        ring
+    _ = (∑ i, q i * Real.log (w i / q i)) + ∑ i, q i * Real.log ((∑ j, w j) * q i / w i) :=
+        Finset.sum_add_distrib
+
+theorem CramerRaoBound : ∀ (n : ℕ) (s t : Fin n → ℝ) (theta : ℝ), ∑ i, s i * (t i - theta) = 1 → 1 ≤ (∑ i, s i ^ 2) * (∑ i, (t i - theta) ^ 2) := by
+  intro n s t theta h
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ s (fun i => t i - theta)
+  rw [h] at hcs
+  simpa using hcs
+
+theorem PriceEquation : ∀ (n : ℕ) (w z z' : Fin n → ℝ), ∑ i, w i ≠ 0 → (∑ i, w i) * ((∑ i, w i * z' i) / (∑ i, w i) - (∑ i, z i) / n) = ((∑ i, w i * z i) - (∑ i, w i) * ((∑ i, z i) / n)) + ∑ i, w i * (z' i - z i) := by
+  intro n w z z' hw
+  have hsum : ∑ i, w i * (z' i - z i) = (∑ i, w i * z' i) - ∑ i, w i * z i := by
+    simp only [mul_sub, Finset.sum_sub_distrib]
+  rw [hsum]
+  field_simp
+  ring
+
