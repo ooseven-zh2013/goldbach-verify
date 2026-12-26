@@ -7,11 +7,9 @@ theorem Conjectures.MolsTen.LeCamTwoPointBound : ∀ (n : ℕ) (p q φ : Fin n �
     intro i
     rcases le_total (p i) (q i) with h | h
     · rw [abs_of_nonpos (by linarith : p i - q i ≤ 0)]
-      nlinarith [mul_nonneg (sub_nonneg.mpr h) (hφ i).1,
-        mul_nonneg (hp i) (sub_nonneg.mpr (hφ i).2)]
+      nlinarith [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr (hφ i).2)]
     · rw [abs_of_nonneg (by linarith : 0 ≤ p i - q i)]
-      nlinarith [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr (hφ i).2),
-        mul_nonneg (hq i) (hφ i).1]
+      nlinarith [mul_nonneg (sub_nonneg.mpr h) (hφ i).1]
   have hsum : ∑ i, (p i + q i - |p i - q i|) / 2 = 1 - (∑ i, |p i - q i|) / 2 := by
     rw [← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_add_distrib, hpsum, hqsum]
     ring
@@ -31,9 +29,18 @@ theorem Conjectures.MolsTen.ChebyshevSumInequality : ∀ (n : ℕ) (a b : Fin n 
     · exact mul_nonneg (by linarith [ha h]) (by linarith [hb h])
   have hident : ∑ i, ∑ j, (a i - a j) * (b i - b j)
       = 2 * ((n : ℝ) * ∑ i, a i * b i - (∑ i, a i) * (∑ i, b i)) := by
-    simp only [mul_sub, sub_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      Finset.mul_sum, Finset.sum_mul, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul]
+    have hinner : ∀ i, ∑ j, (a i - a j) * (b i - b j)
+        = (n : ℝ) * (a i * b i) - a i * (∑ j, b j) - b i * (∑ j, a j)
+          + ∑ j, a j * b j := by
+      intro i
+      simp only [mul_sub, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+        ← Finset.mul_sum, ← Finset.sum_mul, Finset.sum_const, Finset.card_univ,
+        Fintype.card_fin, nsmul_eq_mul]
+      ring
+    rw [Finset.sum_congr rfl (fun i _ => hinner i)]
+    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      ← Finset.sum_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
     ring
   rw [hident] at hnonneg
   linarith
@@ -47,6 +54,7 @@ theorem Conjectures.MolsTen.PaleyZygmundInequality : ∀ (n : ℕ) (p x : Fin n 
   have htail : (1 - θ) * μ ≤ ∑ i ∈ S, p i * x i := by
     have hsplit : μ = (∑ i ∈ S, p i * x i) + ∑ i ∈ Sᶜ, p i * x i := by
       rw [hμdef, ← Finset.sum_add_sum_compl S (fun i => p i * x i)]
+    clear_value μ
     have hcompl : ∑ i ∈ Sᶜ, p i * x i ≤ θ * μ := by
       calc ∑ i ∈ Sᶜ, p i * x i ≤ ∑ i ∈ Sᶜ, p i * (θ * μ) := by
             apply Finset.sum_le_sum
@@ -114,7 +122,7 @@ theorem Conjectures.MolsTen.MarkovKernelTvContraction : ∀ (m n : ℕ) (p q : F
 theorem Conjectures.MolsTen.MaxCutLocalOptimumHalf : ∀ (n : ℕ) (w : Fin n → Fin n → ℝ) (s : Fin n → ℝ), (∀ i j, 0 ≤ w i j) → (∀ i, s i ^ 2 = 1) → (∀ i, s i * (∑ j, w i j * s j) ≤ 0) → ∑ i, ∑ j, w i j ≤ ∑ i, ∑ j, w i j * (1 - s i * s j) := by
   intro n w s hw hs hloc
   have hsum : ∑ i, ∑ j, w i j * (s i * s j) ≤ 0 := by
-    have h := Finset.sum_nonpos fun i _ => hloc i
+    have h : ∑ i, s i * (∑ j, w i j * s j) ≤ 0 := Finset.sum_nonpos fun i _ => hloc i
     have heq : ∑ i, s i * (∑ j, w i j * s j) = ∑ i, ∑ j, w i j * (s i * s j) := by
       apply Finset.sum_congr rfl
       intro i _
@@ -140,7 +148,9 @@ theorem Conjectures.MolsTen.LawvereFixedPointTheorem : ∀ (α β : Type) (f : �
 
 theorem Conjectures.MolsTen.SmithRulePairwiseOptimality : ∀ p₁ p₂ w₁ w₂ : ℝ, 0 < w₁ → 0 < w₂ → 0 ≤ p₁ → 0 ≤ p₂ → p₁ / w₁ ≤ p₂ / w₂ → w₁ * p₁ + w₂ * (p₁ + p₂) ≤ w₂ * p₂ + w₁ * (p₂ + p₁) := by
   intro p₁ p₂ w₁ w₂ hw₁ hw₂ hp₁ hp₂ hratio
-  have h : p₁ * w₂ ≤ p₂ * w₁ := (div_le_div_iff hw₁ hw₂).mp hratio
+  have h1 : p₁ ≤ p₂ / w₂ * w₁ := (div_le_iff₀ hw₁).mp hratio
+  rw [div_mul_eq_mul_div] at h1
+  have h : p₁ * w₂ ≤ p₂ * w₁ := (le_div_iff₀ hw₂).mp h1
   nlinarith [h]
 
 
@@ -210,7 +220,6 @@ theorem Conjectures.MolsTen.PotentialGameNashExistence : ∀ (n : ℕ) (S : Fin 
 
 theorem Conjectures.MolsTen.BellmanOperatorContraction : ∀ (n m : ℕ) (hm : 0 < m) (r : Fin n → Fin m → ℝ) (P : Fin n → Fin m → Fin n → ℝ) (γ B : ℝ) (V W : Fin n → ℝ), 0 ≤ γ → (∀ i a j, 0 ≤ P i a j) → (∀ i a, ∑ j, P i a j = 1) → (∀ j, |V j - W j| ≤ B) → ∀ i, |Finset.univ.sup' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ (fun a => r i a + γ * ∑ j, P i a j * V j) - Finset.univ.sup' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ (fun a => r i a + γ * ∑ j, P i a j * W j)| ≤ γ * B := by
   intro n m hm r P γ B V W hγ hP hrow hB i
-  set ne : Finset.univ.Nonempty := ⟨⟨0, hm⟩, Finset.mem_univ _⟩ with hne
   have hB0 : 0 ≤ B := le_trans (abs_nonneg _) (hB i)
   have hpoint : ∀ a, |(r i a + γ * ∑ j, P i a j * V j)
       - (r i a + γ * ∑ j, P i a j * W j)| ≤ γ * B := by
@@ -218,12 +227,7 @@ theorem Conjectures.MolsTen.BellmanOperatorContraction : ∀ (n m : ℕ) (hm : 0
     have hdiff : (r i a + γ * ∑ j, P i a j * V j)
         - (r i a + γ * ∑ j, P i a j * W j)
         = γ * ∑ j, P i a j * (V j - W j) := by
-      rw [Finset.mul_sum]
-      rw [← Finset.sum_sub_distrib]
-      have : ∀ j, γ * (P i a j * (V j - W j))
-          = γ * (P i a j * V j) - γ * (P i a j * W j) := fun j => by ring
-      rw [Finset.sum_congr rfl (fun j _ => this j)]
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+      simp only [Finset.mul_sum, mul_sub, Finset.sum_sub_distrib]
       ring
     rw [hdiff, abs_mul, abs_of_nonneg hγ]
     apply mul_le_mul_of_nonneg_left _ hγ
@@ -235,8 +239,8 @@ theorem Conjectures.MolsTen.BellmanOperatorContraction : ∀ (n m : ℕ) (hm : 0
       _ ≤ ∑ j, P i a j * B :=
           Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (hB j) (hP i a j)
       _ = B := by rw [← Finset.sum_mul, hrow i a, one_mul]
-  have hsup1 : Finset.univ.sup' ne (fun a => r i a + γ * ∑ j, P i a j * V j)
-      ≤ Finset.univ.sup' ne (fun a => r i a + γ * ∑ j, P i a j * W j) + γ * B := by
+  have hsup1 : Finset.univ.sup' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ (fun a => r i a + γ * ∑ j, P i a j * V j)
+      ≤ Finset.univ.sup' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ (fun a => r i a + γ * ∑ j, P i a j * W j) + γ * B := by
     apply Finset.sup'_le
     intro a _
     have h := hpoint a
@@ -244,8 +248,8 @@ theorem Conjectures.MolsTen.BellmanOperatorContraction : ∀ (n m : ℕ) (hm : 0
       (Finset.mem_univ a)
     rw [abs_le] at h
     linarith [h.2]
-  have hsup2 : Finset.univ.sup' ne (fun a => r i a + γ * ∑ j, P i a j * W j)
-      ≤ Finset.univ.sup' ne (fun a => r i a + γ * ∑ j, P i a j * V j) + γ * B := by
+  have hsup2 : Finset.univ.sup' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ (fun a => r i a + γ * ∑ j, P i a j * W j)
+      ≤ Finset.univ.sup' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ (fun a => r i a + γ * ∑ j, P i a j * V j) + γ * B := by
     apply Finset.sup'_le
     intro a _
     have h := hpoint a
