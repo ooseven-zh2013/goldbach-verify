@@ -36,7 +36,7 @@ theorem Conjectures.MolsTen.WaterFillingKktOptimality : ∀ (n : ℕ) (a x y : F
   have hpoint : ∀ i, (a i * y i - y i ^ 2 / 2) - (a i * x i - x i ^ 2 / 2)
       ≤ lam * (y i - x i) := by
     intro i
-    rcases eq_or_gt_of_le (hx i) with h | h
+    rcases (hx i).eq_or_lt with h | h
     · have hx0 : x i = 0 := h.symm
       have hai := hzero i hx0
       nlinarith [sq_nonneg (y i), mul_le_mul_of_nonneg_right hai (hy i)]
@@ -45,8 +45,12 @@ theorem Conjectures.MolsTen.WaterFillingKktOptimality : ∀ (n : ℕ) (a x y : F
   have htot : ∑ i, ((a i * y i - y i ^ 2 / 2) - (a i * x i - x i ^ 2 / 2))
       ≤ ∑ i, lam * (y i - x i) :=
     Finset.sum_le_sum fun i _ => hpoint i
-  rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib, ← hsum,
-    sub_self, mul_zero] at htot
+  have eL : ∑ i, ((a i * y i - y i ^ 2 / 2) - (a i * x i - x i ^ 2 / 2))
+      = (∑ i, (a i * y i - y i ^ 2 / 2)) - ∑ i, (a i * x i - x i ^ 2 / 2) :=
+    Finset.sum_sub_distrib
+  have eR : ∑ i, lam * (y i - x i) = 0 := by
+    rw [← Finset.mul_sum, Finset.sum_sub_distrib, ← hsum, sub_self, mul_zero]
+  rw [eL, eR] at htot
   linarith
 
 theorem Conjectures.MolsTen.AzumaMartingaleVarianceIdentity : ∀ (n m : ℕ) (p : Fin m → ℝ) (d : Fin n → Fin m → ℝ), (∀ i j, i ≠ j → ∑ x, p x * d i x * d j x = 0) → ∑ x, p x * (∑ i, d i x) ^ 2 = ∑ i, ∑ x, p x * (d i x) ^ 2 := by

@@ -40,12 +40,12 @@ theorem Conjectures.MolsTen.SchwartzZippelBivariateGrid : ∀ (F : Type) [Field 
       exact Finset.card_filter_le _ _
     · rw [if_neg hx]
       exact le_trans (hrootbound _ _ hx)
-        (le_trans (Polynomial.natDegree_map_le _ _) hd)
+        (le_trans Polynomial.natDegree_map_le hd)
   have htotal : ((S ×ˢ T).filter (fun xy => Polynomial.eval xy.2
         (Polynomial.map (Polynomial.evalRingHom xy.1) P) = 0)).card
       = ∑ x ∈ S, (T.filter (fun y => Polynomial.eval y
           (Polynomial.map (Polynomial.evalRingHom x) P) = 0)).card := by
-    rw [Finset.card_filter, Finset.sum_product']
+    rw [Finset.card_filter, Finset.sum_product]
     apply Finset.sum_congr rfl
     intro x _
     rw [Finset.card_filter]
@@ -55,7 +55,7 @@ theorem Conjectures.MolsTen.SchwartzZippelBivariateGrid : ∀ (F : Type) [Field 
     have hsplit := Finset.sum_filter_add_sum_filter_not S
       (fun x => Polynomial.map (Polynomial.evalRingHom x) P = 0)
       (fun x => if Polynomial.map (Polynomial.evalRingHom x) P = 0 then T.card else d)
-    have hcard := Finset.card_filter_add_card_filter_not S
+    have hcard := Finset.card_filter_add_card_filter_not
       (fun x => Polynomial.map (Polynomial.evalRingHom x) P = 0)
     rw [← hsplit]
     have e1 : ∑ x ∈ B, (if Polynomial.map (Polynomial.evalRingHom x) P = 0
@@ -109,7 +109,7 @@ theorem Conjectures.MolsTen.DataProcessingKlAggregation : ∀ (n m : ℕ) (f : F
         have hlog : Real.log (P / Q) - Real.log (p i / q i)
             ≤ (q i / p i) * (P / Q) - 1 := by
           have h1 := Real.log_le_sub_one_of_pos
-            (show 0 < (q i / p i) * (P / Q) by positivity)
+            (show 0 < (q i / p i) * (P / Q) from mul_pos (div_pos (hq i) (hp i)) (div_pos hP hQ))
           rw [Real.log_mul (div_ne_zero (hq i).ne' (hp i).ne')
               (div_ne_zero hP.ne' hQ.ne'),
             Real.log_div (hq i).ne' (hp i).ne',
@@ -118,7 +118,7 @@ theorem Conjectures.MolsTen.DataProcessingKlAggregation : ∀ (n m : ℕ) (f : F
           linarith [h1]
         have hmul := mul_le_mul_of_nonneg_left hlog (hp i).le
         have heq : p i * ((q i / p i) * (P / Q) - 1) = q i * P / Q - p i := by
-          field_simp
+          field_simp [(hp i).ne', hQ.ne']
           ring
         rw [heq] at hmul
         have hdist : p i * (Real.log (P / Q) - Real.log (p i / q i))
@@ -132,13 +132,13 @@ theorem Conjectures.MolsTen.DataProcessingKlAggregation : ∀ (n m : ℕ) (f : F
           = ∑ i ∈ Fj, p i * Real.log (p i / q i) := by
         rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
         have eq1 : ∑ i ∈ Fj, q i * P / Q = P := by
-          have : ∑ i ∈ Fj, q i * P / Q = Q * (P / Q) := by
-            rw [← Finset.sum_mul]
+          have hthis : ∑ i ∈ Fj, q i * P / Q = (∑ i ∈ Fj, q i) * (P / Q) := by
+            rw [Finset.sum_mul]
             apply Finset.sum_congr rfl
             intro i _
             ring
-          rw [this]
-          field_simp
+          rw [hthis, ← hQdef]
+          field_simp [hQ.ne']
         rw [eq1]
         simp [hPdef]
       rw [eL, eR] at hsum
@@ -178,12 +178,12 @@ theorem Conjectures.MolsTen.EntropySubadditivity : ∀ (m n : ℕ) (p : Fin m �
         - Real.log (p i j)) ≤ P i * Q j - p i j := by
     intro i j
     have h1 := Real.log_le_sub_one_of_pos
-      (show 0 < P i * Q j / p i j by positivity)
+      (show 0 < P i * Q j / p i j from div_pos (mul_pos (hP i) (hQ j)) (hp i j))
     rw [Real.log_div (mul_ne_zero (hP i).ne' (hQ j).ne') (hp i j).ne',
       Real.log_mul (hP i).ne' (hQ j).ne'] at h1
     have hmul := mul_le_mul_of_nonneg_left h1 (hp i j).le
     have heq : p i j * (P i * Q j / p i j - 1) = P i * Q j - p i j := by
-      field_simp
+      field_simp [(hp i j).ne']
       ring
     rw [heq] at hmul
     have hdist : p i j * (Real.log (P i) + Real.log (Q j) - Real.log (p i j))
@@ -197,7 +197,7 @@ theorem Conjectures.MolsTen.EntropySubadditivity : ∀ (m n : ℕ) (p : Fin m �
           Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hpoint i j
       _ = 0 := by
           rw [Finset.sum_congr rfl (g := fun i => (∑ j, P i * Q j) - ∑ j, p i j)
-            (fun i _ => Finset.sum_sub_distrib), Finset.sum_sub_distrib]
+            (fun i _ => Finset.sum_sub_distrib _ _), Finset.sum_sub_distrib]
           have e1 : ∑ i, ∑ j, P i * Q j = 1 := by
             rw [← Finset.sum_mul_sum, hPsum, hQsum, mul_one]
           rw [e1, hsum, sub_self]
@@ -223,10 +223,11 @@ theorem Conjectures.MolsTen.EntropySubadditivity : ∀ (m n : ℕ) (p : Fin m �
       apply Finset.sum_congr rfl
       intro j _
       ring
-    rw [Finset.sum_congr rfl (fun i _ => step i), Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, eP, eQ]
+    rw [Finset.sum_congr rfl (fun i _ => step i), Finset.sum_sub_distrib,
+      Finset.sum_add_distrib, eP, eQ]
   rw [eexpand] at htot
-  simp only [hPdef, hQdef]
+  show -∑ i, ∑ j, p i j * Real.log (p i j)
+      ≤ -∑ i, P i * Real.log (P i) - ∑ j, Q j * Real.log (Q j)
   linarith [htot]
 
 theorem Conjectures.MolsTen.ShannonKraftEntropyBound : ∀ (n : ℕ) (p : Fin n → ℝ) (l : Fin n → ℕ), (∀ i, 0 < p i) → ∑ i, p i = 1 → ∑ i, (1 / 2 : ℝ) ^ (l i) ≤ 1 → -∑ i, p i * Real.log (p i) ≤ Real.log 2 * ∑ i, p i * (l i : ℝ) := by
@@ -235,13 +236,13 @@ theorem Conjectures.MolsTen.ShannonKraftEntropyBound : ∀ (n : ℕ) (p : Fin n 
       ≤ (1 / 2 : ℝ) ^ (l i) - p i := by
     intro i
     have h1 := Real.log_le_sub_one_of_pos
-      (show 0 < (1 / 2 : ℝ) ^ (l i) / p i by positivity)
+      (show 0 < (1 / 2 : ℝ) ^ (l i) / p i from div_pos (by positivity) (hp i))
     rw [Real.log_div (by positivity) (hp i).ne', Real.log_pow,
       Real.log_div one_ne_zero two_ne_zero, Real.log_one, zero_sub] at h1
     have hmul := mul_le_mul_of_nonneg_left h1 (hp i).le
     have heq : p i * ((1 / 2 : ℝ) ^ (l i) / p i - 1)
         = (1 / 2 : ℝ) ^ (l i) - p i := by
-      field_simp
+      field_simp [(hp i).ne']
       ring
     rw [heq] at hmul
     have hcast : ((l i : ℕ) : ℝ) = (l i : ℝ) := rfl
@@ -259,17 +260,16 @@ theorem Conjectures.MolsTen.ShannonKraftEntropyBound : ∀ (n : ℕ) (p : Fin n 
           linarith [hkraft]
   have eexpand : ∑ i, p i * (-(l i : ℝ) * Real.log 2 - Real.log (p i))
       = -Real.log 2 * ∑ i, p i * (l i : ℝ) - ∑ i, p i * Real.log (p i) := by
-    rw [← Finset.sum_sub_distrib, ← Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
+    rw [Finset.sum_congr rfl (g := fun i =>
+        (-Real.log 2) * (p i * (l i : ℝ)) - p i * Real.log (p i))
+        (fun i _ => by ring), Finset.sum_sub_distrib, ← Finset.mul_sum]
   rw [eexpand] at htot
   linarith [htot]
 
 theorem Conjectures.MolsTen.MaxFlowMinCutCertificate : ∀ (n : ℕ) (cap f : Fin n → Fin n → ℝ) (s t : Fin n) (S : Finset (Fin n)), s ∈ S → t ∉ S → (∀ i j, 0 ≤ f i j) → (∀ i j, f i j ≤ cap i j) → (∀ i, i ≠ s → i ≠ t → (∑ j, f i j) - ∑ j, f j i = 0) → (∑ j, f s j) - ∑ j, f j s ≤ ∑ i ∈ S, ∑ j ∈ Sᶜ, cap i j := by
   intro n cap f s t S hs ht hf hcap hcons
   have hnet : ∀ i, (∑ j, f i j) - ∑ j, f j i = ∑ j, (f i j - f j i) :=
-    fun i => (Finset.sum_sub_distrib).symm
+    fun i => (Finset.sum_sub_distrib _ _).symm
   have hsumS : ∑ i ∈ S, ((∑ j, f i j) - ∑ j, f j i)
       = (∑ j, f s j) - ∑ j, f j s := by
     apply Finset.sum_eq_single s
@@ -281,7 +281,7 @@ theorem Conjectures.MolsTen.MaxFlowMinCutCertificate : ∀ (n : ℕ) (cap f : Fi
       = ∑ i ∈ S, ∑ j ∈ Sᶜ, (f i j - f j i) := by
     have hint : ∑ i ∈ S, ∑ j ∈ S, (f i j - f j i) = 0 := by
       rw [Finset.sum_congr rfl (g := fun i => (∑ j ∈ S, f i j) - ∑ j ∈ S, f j i)
-        (fun i _ => Finset.sum_sub_distrib), Finset.sum_sub_distrib,
+        (fun i _ => Finset.sum_sub_distrib _ _), Finset.sum_sub_distrib,
         Finset.sum_comm, sub_self]
     have hsplit : ∀ i ∈ S, ((∑ j, f i j) - ∑ j, f j i)
         = (∑ j ∈ S, (f i j - f j i)) + ∑ j ∈ Sᶜ, (f i j - f j i) := by
@@ -316,7 +316,8 @@ theorem Conjectures.MolsTen.FanoDecoderCountingBound : ∀ (M n : ℕ) (e : Fin 
         · intro a _
           exact Finset.mem_univ (e a)
         · intro a ha b hb hab
-          rw [Finset.mem_filter] at ha hb
+          rw [Finset.mem_coe, Finset.mem_filter] at ha
+          rw [Finset.mem_coe, Finset.mem_filter] at hb
           calc a = d (e a) := ha.2.symm
             _ = d (e b) := by rw [hab]
             _ = b := hb.2
@@ -369,7 +370,7 @@ theorem Conjectures.MolsTen.BonferroniThirdInequality : ∀ (n m : ℕ) (w : Fin
     rw [Finset.sum_congr rfl (g := fun A =>
       if A ⊆ Finset.univ.filter (fun i => e i x = 1) then (1 : ℝ) else 0)
       (fun A _ => hprod A x)]
-    rw [← Finset.card_filter]
+    rw [Finset.sum_boole]
     have hfilter : (Finset.powersetCard r Finset.univ).filter
           (fun A => A ⊆ Finset.univ.filter (fun i => e i x = 1))
         = Finset.powersetCard r (Finset.univ.filter (fun i => e i x = 1)) := by
@@ -382,7 +383,7 @@ theorem Conjectures.MolsTen.BonferroniThirdInequality : ∀ (n m : ℕ) (w : Fin
   have hsingle : ∀ x, (∑ i, e i x)
       = ((Finset.univ.filter (fun i => e i x = 1)).card : ℝ) := by
     intro x
-    rw [← Finset.card_filter]
+    rw [← Finset.sum_boole]
     apply Finset.sum_congr rfl
     intro i _
     rcases he i x with h0 | h1
@@ -399,24 +400,18 @@ theorem Conjectures.MolsTen.BonferroniThirdInequality : ∀ (n m : ℕ) (w : Fin
     rcases Nat.eq_zero_or_pos k with hk0 | hkpos
     · have hempty : ¬ ∃ i, e i x = 1 := by
         rintro ⟨i, hi⟩
-        have : i ∈ Finset.univ.filter (fun i => e i x = 1) :=
+        have hmem : i ∈ Finset.univ.filter (fun i => e i x = 1) :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩
-        rw [hk, Finset.card_eq_zero] at hk0
-        rw [hk0] at this
-        exact Finset.not_mem_empty i this
+        have hpos : 0 < (Finset.univ.filter (fun i => e i x = 1)).card :=
+          Finset.card_pos.mpr ⟨i, hmem⟩
+        omega
       simp [hk0, hempty]
-    · obtain ⟨t, rfl⟩ : ∃ t, k = t + 1 := ⟨k - 1, by omega⟩
+    · obtain ⟨t, ht : k = t + 1⟩ := ⟨k - 1, by omega⟩
       have hex : ∃ i, e i x = 1 := by
-        by_contra hcon
-        push_neg at hcon
-        have : Finset.univ.filter (fun i => e i x = 1) = ∅ := by
-          apply Finset.eq_empty_of_forall_not_mem
-          intro i hi
-          rw [Finset.mem_filter] at hi
-          exact hcon i hi.2
-        rw [hk, this] at *
-        simp at *
-      rw [if_pos hex]
+        obtain ⟨i, hi⟩ := Finset.card_pos.mp
+          (show 0 < (Finset.univ.filter (fun i => e i x = 1)).card by omega)
+        exact ⟨i, (Finset.mem_filter.mp hi).2⟩
+      rw [if_pos hex, ht]
       have hc2 : Nat.choose (t + 1) 2 = t + Nat.choose t 2 := by
         rw [Nat.choose_succ_succ t 1]
         simp [Nat.choose_one_right]
@@ -444,5 +439,8 @@ theorem Conjectures.MolsTen.BonferroniThirdInequality : ∀ (n m : ℕ) (w : Fin
           intro x
           rw [mul_add, mul_sub, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
         rw [Finset.sum_congr rfl (fun x _ => expand x), Finset.sum_add_distrib,
-          Finset.sum_sub_distrib, Finset.sum_comm, Finset.sum_comm, Finset.sum_comm]
+          Finset.sum_sub_distrib,
+          Finset.sum_comm (f := fun x i => w x * e i x),
+          Finset.sum_comm (f := fun x A => w x * ∏ i ∈ A, e i x),
+          Finset.sum_comm (f := fun x A => w x * ∏ i ∈ A, e i x)]
 
