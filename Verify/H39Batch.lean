@@ -78,27 +78,24 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
       rw [Ne, ZMod.natCast_eq_zero_iff]
       exact ha
     have hx2y2 : (x.2 : ZMod p) = (y.2 : ZMod p) := mul_left_cancel₀ ha0 heq
-    have hdvd : (p : ℤ) ∣ (x.2 : ℤ) - (y.2 : ℤ) := by
-      have h : (((x.2 : ℤ) - (y.2 : ℤ)) : ZMod p) = 0 := by
-        simp only [Int.cast_sub, Int.cast_natCast]
-        rw [hx2y2, sub_self]
-      have h2 := (ZMod.intCast_zmod_eq_zero_iff_dvd ((x.2 : ℤ) - (y.2 : ℤ)) p).mp h
-      exact h2
-    have hbound : |(x.2 : ℤ) - (y.2 : ℤ)| < (p : ℤ) := by
+    have hdvd : (p : ℤ) ∣ (y.2 : ℤ) - (x.2 : ℤ) := by
+      apply (ZMod.intCast_eq_intCast_iff_dvd_sub (x.2 : ℤ) (y.2 : ℤ) p).mp
+      exact_mod_cast hx2y2
+    have hbound : |(y.2 : ℤ) - (x.2 : ℤ)| < (p : ℤ) := by
       have h1 : (x.2 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hx2
       have h2 : (y.2 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hy2
       have h3 : (m : ℤ) < (p : ℤ) := by exact_mod_cast hm
       rw [abs_sub_lt_iff]
       constructor <;> linarith [Int.natCast_nonneg x.2, Int.natCast_nonneg y.2]
-    have hzero : (x.2 : ℤ) - (y.2 : ℤ) = 0 := by
+    have hzero : (y.2 : ℤ) - (x.2 : ℤ) = 0 := by
       obtain ⟨k, hk⟩ := hdvd
       by_contra hne
       have hk0 : k ≠ 0 := by
         intro hk0
         apply hne
         rw [hk, hk0, mul_zero]
-      have hge : (p : ℤ) ≤ |(x.2 : ℤ) - (y.2 : ℤ)| := by
-        rw [hk, abs_mul]
+      have hge : (p : ℤ) ≤ |(y.2 : ℤ) - (x.2 : ℤ)| := by
+        rw [hk, abs_mul, abs_of_nonneg (Int.natCast_nonneg p)]
         have h1 : (1 : ℤ) ≤ |k| := Int.one_le_abs hk0
         have h2 : (0 : ℤ) ≤ (p : ℤ) := Int.natCast_nonneg p
         nlinarith [h1, h2, abs_nonneg (p : ℤ)]
@@ -116,27 +113,24 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
       have h2 := hcoll
       rw [← h1] at h2
       exact add_right_cancel h2
-    have hdvd : (p : ℤ) ∣ (x.1 : ℤ) - (y.1 : ℤ) := by
-      have h : (((x.1 : ℤ) - (y.1 : ℤ)) : ZMod p) = 0 := by
-        simp only [Int.cast_sub, Int.cast_natCast]
-        rw [heq, sub_self]
-      have h2 := (ZMod.intCast_zmod_eq_zero_iff_dvd ((x.1 : ℤ) - (y.1 : ℤ)) p).mp h
-      exact h2
-    have hbound : |(x.1 : ℤ) - (y.1 : ℤ)| < (p : ℤ) := by
+    have hdvd : (p : ℤ) ∣ (y.1 : ℤ) - (x.1 : ℤ) := by
+      apply (ZMod.intCast_eq_intCast_iff_dvd_sub (x.1 : ℤ) (y.1 : ℤ) p).mp
+      exact_mod_cast heq
+    have hbound : |(y.1 : ℤ) - (x.1 : ℤ)| < (p : ℤ) := by
       have h1 : (x.1 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hx1
       have h2 : (y.1 : ℤ) ≤ (m : ℤ) := by exact_mod_cast Nat.le_of_lt_succ hy1
       have h3 : (m : ℤ) < (p : ℤ) := by exact_mod_cast hm
       rw [abs_sub_lt_iff]
       constructor <;> linarith [Int.natCast_nonneg x.1, Int.natCast_nonneg y.1]
-    have hzero : (x.1 : ℤ) - (y.1 : ℤ) = 0 := by
+    have hzero : (y.1 : ℤ) - (x.1 : ℤ) = 0 := by
       obtain ⟨k, hk⟩ := hdvd
       by_contra hne
       have hk0 : k ≠ 0 := by
         intro hk0
         apply hne
         rw [hk, hk0, mul_zero]
-      have hge : (p : ℤ) ≤ |(x.1 : ℤ) - (y.1 : ℤ)| := by
-        rw [hk, abs_mul]
+      have hge : (p : ℤ) ≤ |(y.1 : ℤ) - (x.1 : ℤ)| := by
+        rw [hk, abs_mul, abs_of_nonneg (Int.natCast_nonneg p)]
         have h1 : (1 : ℤ) ≤ |k| := Int.one_le_abs hk0
         have h2 : (0 : ℤ) ≤ (p : ℤ) := Int.natCast_nonneg p
         nlinarith [h1, h2, abs_nonneg (p : ℤ)]
@@ -154,8 +148,6 @@ theorem Conjectures.MolsTen.ThueLemma : ∀ (p a m : ℕ), Nat.Prime p → ¬ p 
     rw [abs_sub_le_iff]
     constructor <;> linarith [Int.natCast_nonneg x.2, Int.natCast_nonneg y.2]
   · have h2 := hcoll
-    simp only at h2
-    push_cast
     linear_combination h2
 
 
