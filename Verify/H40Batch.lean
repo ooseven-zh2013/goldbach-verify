@@ -1,33 +1,8 @@
 import Mathlib
-#check @Lagrange.interpolate
-#check @Lagrange.eval_interpolate_at_node
-#check @Lagrange.degree_interpolate_lt
-#check @Polynomial.natDegree_lt_of_degree_lt
-#check @Polynomial.card_roots
-#check @Polynomial.mem_roots
-#check @Polynomial.natDegree_sub_le
-#check @Nat.exists_eq_two_pow_mul_odd
-#check @Nat.one_le_log_iff
-#check @Nat.pow_log_le_self
-#check @Nat.lt_pow_succ_log_self
-#check @Finset.exists_min_image
-#check @Finset.exists_max_image
-#check @Finset.sum_mul_sq_le_sq_mul_sq
-#check @List.take_left
-#check @List.take_append_of_le_length
-#check @List.take_append_drop
-#check @List.append_inj_right
-#check @List.cons_injective
-#check @Finset.card_biUnion
-#check @div_le_div_of_nonneg_right
-#check @div_le_div_iff
-#check @div_lt_div_iff
-#check @Real.add_one_le_exp
-#check @one_div_le_one_div_of_le
-#check @Finset.filter_subset_filter
-#check @Multiset.toFinset_card_le
-#check @Nat.not_even_iff_odd
-#check @Finset.nonempty_iff_ne_empty
+#check @Polynomial.degree_lt_iff_natDegree_lt
+#check @Polynomial.card_roots'
+#check @Nat.le_log_iff_pow_le
+#check @List.eq_nil_of_length_eq_zero
 
 
 theorem Conjectures.MolsTen.CaroWeiIndependentSetBound : ∀ (n : ℕ) (adj : Fin n → Fin n → Bool), (∀ i, adj i i = false) → (∀ i j, adj i j = adj j i) → ∃ S : Finset (Fin n), (∀ u ∈ S, ∀ v ∈ S, adj u v = false) ∧ ∑ v, 1 / (((Finset.univ.filter (fun w => adj v w = true)).card : ℝ) + 1) ≤ (S.card : ℝ) := by
@@ -51,7 +26,6 @@ theorem Conjectures.MolsTen.CaroWeiIndependentSetBound : ∀ (n : ℕ) (adj : Fi
         have hvN : v ∉ s.filter (fun w => adj v w = true) := by simp [hdiag v]
         have hNcard : N.card = d v + 1 := by
           rw [hN, Finset.card_insert_of_notMem hvN]
-          simp [hd, Nat.add_comm]
         have hNs : N ⊆ s := by
           intro u hu
           simp only [hN, Finset.mem_insert, Finset.mem_filter] at hu
@@ -91,10 +65,10 @@ theorem Conjectures.MolsTen.CaroWeiIndependentSetBound : ∀ (n : ℕ) (adj : Fi
               exfalso
               apply hxN
               simp [hN, hxs, h]
-          rcases hu with rfl | hu <;> rcases hw with rfl | hw
-          · exact hdiag v
-          · exact hnotadj w hw
-          · rw [hsymm u v]; exact hnotadj u hu
+          rcases hu with hu_eq | hu <;> rcases hw with hw_eq | hw
+          · rw [hu_eq, hw_eq]; exact hdiag v
+          · rw [hu_eq]; exact hnotadj w hw
+          · rw [hw_eq, hsymm u v]; exact hnotadj u hu
           · exact hSindep u hu w hw
         · have hsplit : ∑ u ∈ s, 1 / (((s.filter (fun w => adj u w = true)).card : ℝ) + 1)
               = (∑ u ∈ N, 1 / (((s.filter (fun w => adj u w = true)).card : ℝ) + 1))
@@ -169,15 +143,11 @@ theorem Conjectures.MolsTen.MantelTriangleFreeBound : ∀ (n : ℕ) (adj : Fin n
       rw [Finset.sum_const, nsmul_eq_mul]
       have hcard : (Finset.univ.filter (fun v => adj v w = true)).card
           = (Finset.univ.filter (fun v => adj w v = true)).card := by
-        apply Finset.card_congr (fun v _ => v)
-        · intro v hv
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
-          rw [hsymm w v]; exact hv
-        · intro v _ _ _ h; exact h
-        · intro v hv
-          exact ⟨v, by simpa [hsymm v w] using hv, rfl⟩
+        congr 1
+        apply Finset.filter_congr
+        intro v _
+        rw [hsymm v w]
       rw [hcard]
-      simp [hd, sq]
     rw [h1, Finset.sum_comm]
     exact h2
   have hkey : 2 * ∑ v, (d v) ^ 2 ≤ (n : ℝ) * ∑ v, d v := by
@@ -220,7 +190,7 @@ theorem Conjectures.MolsTen.MantelTriangleFreeBound : ∀ (n : ℕ) (adj : Fin n
   have hreal : 2 * ∑ v, d v ≤ (n : ℝ) ^ 2 := by
     by_cases hD : ∑ v, d v = 0
     · rw [hD]
-      positivity
+      nlinarith [sq_nonneg (n : ℝ)]
     · have hDpos : 0 < ∑ v, d v := lt_of_le_of_ne hDnn (Ne.symm hD)
       have step1 : 2 * (∑ v, d v) ^ 2 ≤ (n : ℝ) * (2 * ∑ v, (d v) ^ 2) := by
         linarith [hcauchy]
@@ -252,7 +222,7 @@ theorem Conjectures.MolsTen.KraftPrefixCodeInequality : ∀ (ι : Type) (s : Fin
     induction L with
     | zero =>
       intro w hw
-      have : w = [] := List.length_eq_zero.mp hw
+      have : w = [] := List.eq_nil_of_length_eq_zero hw
       subst this
       simp [hall, Conjectures.MolsTen.KraftAllBoolLists]
     | succ L ih =>
@@ -297,8 +267,8 @@ theorem Conjectures.MolsTen.KraftPrefixCodeInequality : ∀ (ι : Type) (s : Fin
         obtain ⟨b, -, hb⟩ := hw2
         simp at hb
       have hinj : ∀ b : Bool, Function.Injective (fun l : List Bool => b :: l) := by
-        intro b a₁ a₂ h
-        exact List.cons_injective b h
+        intro b
+        exact List.cons_injective
       calc (allLists (L + 1)).card
           = ((allLists L).image (fun l => false :: l)).card
             + ((allLists L).image (fun l => true :: l)).card := by
@@ -322,7 +292,7 @@ theorem Conjectures.MolsTen.KraftPrefixCodeInequality : ∀ (ι : Type) (s : Fin
       rw [Finset.card_image_of_injective]
       · exact hcard_all _
       · intro a b h
-        exact List.append_inj_right (c i) h
+        exact List.append_inj_right h rfl
     have hEsub : ∀ i ∈ s, E i ⊆ allLists L := by
       intro i hi w hw
       simp only [hE, Finset.mem_image] at hw
@@ -339,12 +309,12 @@ theorem Conjectures.MolsTen.KraftPrefixCodeInequality : ∀ (ι : Type) (s : Fin
         have h1 : (a ++ x).take a.length = a := List.take_left
         have h2 : (b ++ y).take a.length = b.take a.length :=
           List.take_append_of_le_length hle
-        rw [hy] at h1
-        rw [← h1, h2]
-      exact ⟨b.drop a.length, by rw [htake]; exact List.take_append_drop _ _⟩
-    have hdisj : (s : Set ι).Pairwise (Disjoint on E) := by
+        rw [← hy] at h1
+        rw [h2] at h1
+        exact h1.symm
+      exact ⟨b.drop a.length, by nth_rewrite 1 [htake]; exact List.take_append_drop _ _⟩
+    have hdisj : (↑s : Set ι).PairwiseDisjoint E := by
       intro i hi j hj hij
-      simp only [Function.onFun]
       rw [Finset.disjoint_left]
       intro w hwi hwj
       simp only [hE, Finset.mem_image] at hwi hwj
@@ -378,6 +348,7 @@ theorem Conjectures.MolsTen.KraftPrefixCodeInequality : ∀ (ι : Type) (s : Fin
       rw [hpow]
       field_simp
       rw [one_div, inv_pow]
+      exact inv_mul_cancel₀ (pow_ne_zero _ (by norm_num))
     calc ∑ i ∈ s, (1 / 2 : ℝ) ^ (c i).length
         = (∑ i ∈ s, (2 ^ (L - (c i).length) : ℝ)) / (2 : ℝ) ^ L := by
           rw [Finset.sum_div]
@@ -397,10 +368,8 @@ theorem Conjectures.MolsTen.HarmonicNumberNoninteger : ∀ n : ℕ, 2 ≤ n → 
   classical
   set t := Nat.log 2 n with ht
   have ht1 : 1 ≤ t := by
-    rw [ht, Nat.one_le_log_iff]
-    constructor
-    · norm_num
-    · exact hn
+    rw [ht]
+    exact (Nat.le_log_iff_pow_le (by norm_num) (by omega)).mpr (by simpa using hn)
   have h2t_le : 2 ^ t ≤ n := Nat.pow_log_le_self 2 (by omega)
   have hn_lt : n < 2 ^ (t + 1) := Nat.lt_pow_succ_log_self (by norm_num) n
   set D : ℕ := ∏ k ∈ (Finset.Icc 1 n).filter Odd, k with hD
@@ -452,11 +421,12 @@ theorem Conjectures.MolsTen.HarmonicNumberNoninteger : ∀ n : ℕ, 2 ≤ n → 
               _ ≤ 2 ^ t * u := h
           have hpow : 2 ^ (t + 1) = 2 * 2 ^ t := by ring
           omega
-        interval_cases u
-        · omega
-        · apply hk_ne
-          rw [hk_eq]
-          simp
+        have hu_eq : u = 1 := by
+          rcases hu_odd with ⟨r, hr⟩
+          omega
+        apply hk_ne
+        rw [hk_eq, hu_eq]
+        simp
       · have hs_gt : t < s := lt_of_le_of_ne hnot (Ne.symm hs_eq)
         have h2s2 : 2 ^ (t + 1) ≤ 2 ^ s :=
           Nat.pow_le_pow_right (by norm_num) hs_gt
@@ -489,13 +459,21 @@ theorem Conjectures.MolsTen.HarmonicNumberNoninteger : ∀ n : ℕ, 2 ≤ n → 
     rw [hk_eq, hD', hpow]
     push_cast
     ring
-  choose f hf using hterm_int
+  have hterm_int' : ∀ k, ∃ z : ℤ,
+      k ∈ (Finset.Icc 1 n).erase (2 ^ t) →
+        ((2 ^ (t - 1) * D : ℕ) : ℚ) / (k : ℚ) = (z : ℚ) := by
+    intro k
+    by_cases hk : k ∈ (Finset.Icc 1 n).erase (2 ^ t)
+    · obtain ⟨z, hz⟩ := hterm_int k hk
+      exact ⟨z, fun _ => hz⟩
+    · exact ⟨0, fun h => absurd h hk⟩
+  choose f hf using hterm_int'
   have hsplit : ((2 ^ (t - 1) * D : ℕ) : ℚ) * (∑ k ∈ Finset.Icc 1 n, (1 : ℚ) / (k : ℚ))
       = ((∑ k ∈ (Finset.Icc 1 n).erase (2 ^ t), f k : ℤ) : ℚ) + (D : ℚ) / 2 := by
     have hmem : 2 ^ t ∈ Finset.Icc 1 n := by
       simp only [Finset.mem_Icc]
       constructor
-      · positivity
+      · exact Nat.one_le_two_pow
       · exact h2t_le
     rw [Finset.mul_sum]
     rw [← Finset.add_sum_erase _ _ hmem]
@@ -562,8 +540,13 @@ theorem Conjectures.MolsTen.FareyMediantDenominatorBound : ∀ (a c p : ℤ) (b 
   have hqq : (0 : ℚ) < q := by exact_mod_cast hq
   have hnum1 : 1 ≤ (b : ℤ) * p - a * (q : ℤ) := by
     have h : (a : ℚ) * q < (p : ℚ) * b := by
-      rw [div_lt_div_iff hbq hqq] at h1
-      convert h1 using 1 <;> ring
+      have hmul := (mul_lt_mul_right (mul_pos hbq hqq)).mpr h1
+      have e1 : ((a : ℚ) / b) * ((b : ℚ) * q) = (a : ℚ) * q := by
+        field_simp
+      have e2 : ((p : ℚ) / q) * ((b : ℚ) * q) = (p : ℚ) * b := by
+        field_simp
+        ring
+      rwa [e1, e2] at hmul
     have h' : a * (q : ℤ) < (b : ℤ) * p := by
       have hcast : ((a * (q : ℤ) : ℤ) : ℚ) < (((b : ℤ) * p : ℤ) : ℚ) := by
         push_cast
@@ -572,8 +555,13 @@ theorem Conjectures.MolsTen.FareyMediantDenominatorBound : ∀ (a c p : ℤ) (b 
     omega
   have hnum2 : 1 ≤ (q : ℤ) * c - (d : ℤ) * p := by
     have h : (p : ℚ) * d < (c : ℚ) * q := by
-      rw [div_lt_div_iff hqq hdq] at h2
-      convert h2 using 1 <;> ring
+      have hmul := (mul_lt_mul_right (mul_pos hqq hdq)).mpr h2
+      have e1 : ((p : ℚ) / q) * ((q : ℚ) * d) = (p : ℚ) * d := by
+        field_simp
+      have e2 : ((c : ℚ) / d) * ((q : ℚ) * d) = (c : ℚ) * q := by
+        field_simp
+        ring
+      rwa [e1, e2] at hmul
     have h' : (d : ℤ) * p < (q : ℤ) * c := by
       have hcast : (((d : ℤ) * p : ℤ) : ℚ) < (((q : ℤ) * c : ℤ) : ℚ) := by
         push_cast
@@ -619,12 +607,11 @@ theorem Conjectures.MolsTen.FareyMediantDenominatorBound : ∀ (a c p : ℤ) (b 
       ring
     rw [heq] at hsum
     exact hsum
-  rw [div_le_div_iff (by positivity) (by positivity)] at hfrac
-  have hbd : (0 : ℚ) < (b : ℚ) * d := by positivity
   have hle : (b : ℚ) + d ≤ q := by
-    have h := (mul_le_mul_right hbd).mp (by
-      convert hfrac using 1 <;> ring)
-    convert h using 1 <;> ring
+    have h := (div_le_iff₀ (by positivity : (0 : ℚ) < (b : ℚ) * d * q)).mp hfrac
+    have e : (1 / ((b : ℚ) * d)) * ((b : ℚ) * d * q) = (q : ℚ) := by
+      field_simp
+    rwa [e] at h
   have hle' : ((b + d : ℕ) : ℚ) ≤ (q : ℚ) := by
     push_cast
     exact hle
@@ -651,8 +638,8 @@ theorem Conjectures.MolsTen.ChernoffExponentialBound : ∀ (ι : Type) (s : Fins
       linarith
     have heq : g i = w i * Real.exp (lam * (X i - t)) := by
       simp only [hg]
-      rw [← Real.exp_add]
-      ring_nf
+      rw [mul_comm (Real.exp (-lam * t)) (w i * Real.exp (lam * X i)), mul_assoc,
+        ← Real.exp_add, show lam * X i + -lam * t = lam * (X i - t) by ring]
     rw [heq]
     calc w i = w i * 1 := (mul_one _).symm
       _ ≤ w i * Real.exp (lam * (X i - t)) :=
@@ -660,7 +647,7 @@ theorem Conjectures.MolsTen.ChernoffExponentialBound : ∀ (ι : Type) (s : Fins
   calc ∑ i ∈ s.filter (fun i => t ≤ X i), w i
       ≤ ∑ i ∈ s.filter (fun i => t ≤ X i), g i := Finset.sum_le_sum hterm
     _ ≤ ∑ i ∈ s, g i := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg Finset.filter_subset
+        apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ s)
         intro i hi _
         exact hg_nonneg i hi
     _ = Real.exp (-lam * t) * ∑ i ∈ s, w i * Real.exp (lam * X i) := by
@@ -670,7 +657,7 @@ theorem Conjectures.MolsTen.ChernoffExponentialBound : ∀ (ι : Type) (s : Fins
 theorem Conjectures.MolsTen.ShamirPolynomialInterpolation : ∀ (F : Type) [Field F] [DecidableEq F] (n : ℕ), 0 < n → ∀ x y : Fin n → F, Function.Injective x → ∃! p : Polynomial F, p.natDegree < n ∧ ∀ i, p.eval (x i) = y i := by
   intro F _ _ n hn x y hx
   classical
-  have hinj : Set.InjOn x ↑Finset.univ := by
+  have hinj : Set.InjOn x ↑(Finset.univ : Finset (Fin n)) := by
     intro i _ j _ h
     exact hx h
   refine ⟨Lagrange.interpolate Finset.univ x y, ⟨?_, ?_⟩, ?_⟩
@@ -679,8 +666,7 @@ theorem Conjectures.MolsTen.ShamirPolynomialInterpolation : ∀ (F : Type) [Fiel
       simp [hn]
     · have hdeg := Lagrange.degree_interpolate_lt (s := Finset.univ) (v := x) (r := y) hinj
       simp only [Finset.card_univ, Fintype.card_fin] at hdeg
-      have h := Polynomial.natDegree_lt_of_degree_lt hdeg
-      exact h
+      exact (Polynomial.degree_lt_iff_natDegree_lt hzero).mp hdeg
   · intro i
     exact Lagrange.eval_interpolate_at_node hinj (Finset.mem_univ i)
   · intro p hp
@@ -707,7 +693,7 @@ theorem Conjectures.MolsTen.ShamirPolynomialInterpolation : ∀ (F : Type) [Fiel
     have htoFinset : (p - Lagrange.interpolate Finset.univ x y).roots.toFinset.card
         ≤ (p - Lagrange.interpolate Finset.univ x y).roots.card :=
       Multiset.toFinset_card_le _
-    have hcard_roots := Polynomial.card_roots (p - Lagrange.interpolate Finset.univ x y)
+    have hcard_roots := Polynomial.card_roots' (p - Lagrange.interpolate Finset.univ x y)
     have hnatdeg_sub : (p - Lagrange.interpolate Finset.univ x y).natDegree < n := by
       calc (p - Lagrange.interpolate Finset.univ x y).natDegree
           ≤ max p.natDegree (Lagrange.interpolate Finset.univ x y).natDegree :=
@@ -719,7 +705,7 @@ theorem Conjectures.MolsTen.ShamirPolynomialInterpolation : ∀ (F : Type) [Fiel
             · have hdeg := Lagrange.degree_interpolate_lt (s := Finset.univ) (v := x)
                 (r := y) hinj
               simp only [Finset.card_univ, Fintype.card_fin] at hdeg
-              exact Polynomial.natDegree_lt_of_degree_lt hdeg
+              exact (Polynomial.degree_lt_iff_natDegree_lt hzero).mp hdeg
     omega
 
 
