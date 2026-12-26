@@ -9,7 +9,7 @@ theorem Conjectures.MolsTen.DifferenceSetComplement : ∀ (G : Type) [AddCommGro
   set E := (Finset.univ.filter (fun a => a ∉ D ∧ a - g ∉ D)).card with hE
   have hAlam : A = lam := hdiff g hg
   have hpart1 : A + B = D.card := by
-    have h := Finset.filter_card_add_filter_neg_card_eq_card
+    have h := Finset.card_filter_add_card_filter_not
       (s := Finset.univ.filter (fun a => a ∈ D)) (p := fun a => a - g ∈ D)
     have e1 : (Finset.univ.filter (fun a => a ∈ D)).filter (fun a => a - g ∈ D)
         = Finset.univ.filter (fun a => a ∈ D ∧ a - g ∈ D) := by
@@ -22,7 +22,7 @@ theorem Conjectures.MolsTen.DifferenceSetComplement : ∀ (G : Type) [AddCommGro
     rw [e1, e2, e3] at h
     exact h
   have hpart2 : C + E = Fintype.card G - D.card := by
-    have h := Finset.filter_card_add_filter_neg_card_eq_card
+    have h := Finset.card_filter_add_card_filter_not
       (s := Finset.univ.filter (fun a => a ∉ D)) (p := fun a => a - g ∈ D)
     have e1 : (Finset.univ.filter (fun a => a ∉ D)).filter (fun a => a - g ∈ D)
         = Finset.univ.filter (fun a => a ∉ D ∧ a - g ∈ D) := by
@@ -32,9 +32,10 @@ theorem Conjectures.MolsTen.DifferenceSetComplement : ∀ (G : Type) [AddCommGro
       ext a; simp [and_assoc]
     have e3 : (Finset.univ.filter (fun a => a ∉ D)).card
         = Fintype.card G - D.card := by
-      have := Finset.filter_card_add_filter_neg_card_eq_card
+      have h := Finset.card_filter_add_card_filter_not
         (s := (Finset.univ : Finset G)) (p := fun a => a ∈ D)
-      simp at this ⊢
+      have e : (Finset.univ.filter (fun a => a ∈ D)).card = D.card := by simp
+      rw [Finset.card_univ] at h
       omega
     rw [e1, e2, e3] at h
     exact h
@@ -49,7 +50,7 @@ theorem Conjectures.MolsTen.DifferenceSetComplement : ∀ (G : Type) [AddCommGro
     · intro b hb
       exact ⟨b + g, by simp [hb], by simp⟩
   have hpart3 : A + C = D.card := by
-    have h := Finset.filter_card_add_filter_neg_card_eq_card
+    have h := Finset.card_filter_add_card_filter_not
       (s := Finset.univ.filter (fun a => a - g ∈ D)) (p := fun a => a ∈ D)
     have e1 : (Finset.univ.filter (fun a => a - g ∈ D)).filter (fun a => a ∈ D)
         = Finset.univ.filter (fun a => a ∈ D ∧ a - g ∈ D) := by
@@ -93,9 +94,10 @@ theorem Conjectures.MolsTen.HadamardColumnNegation : ∀ (n : ℕ) (H : Matrix (
     have h1 : ((Matrix.of fun x y => if y = j then -H x y else H x y) *
         (Matrix.of fun x y => if y = j then -H x y else H x y).transpose) a b
         = ∑ k : Fin n, H a k * H b k := by
-      simp [Matrix.mul_apply, Matrix.transpose_apply, hsum]
+      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+      exact hsum
     have h2 : (H * H.transpose) a b = ∑ k : Fin n, H a k * H b k := by
-      simp [Matrix.mul_apply, Matrix.transpose_apply]
+      simp only [Matrix.mul_apply, Matrix.transpose_apply]
     rw [h1, ← h2, horth]
 
 theorem Conjectures.MolsTen.LatinSymbolCount : ∀ (n : ℕ) (L : Fin n → Fin n → Fin n), (∀ i : Fin n, Function.Bijective (L i)) → (∀ j : Fin n, Function.Bijective (fun i => L i j)) → ∀ s : Fin n, (Finset.univ.filter (fun p : Fin n × Fin n => L p.1 p.2 = s)).card = n := by
@@ -114,7 +116,7 @@ theorem Conjectures.MolsTen.LatinSymbolCount : ∀ (n : ℕ) (L : Fin n → Fin 
     · rintro ⟨hp, hpi⟩
       apply Prod.ext hpi
       apply (hrow i).1
-      rw [← hpi] at hp
+      rw [hpi] at hp
       rw [hp, hc]
     · intro hp
       subst hp
@@ -149,13 +151,19 @@ theorem Conjectures.MolsTen.MagicSquareConstant : ∀ (n : ℕ) (L : Fin n → F
     exact hinj p q h
   have hgauss : 2 * ∑ v ∈ Finset.Icc 1 (n * n), v = (n * n) * (n * n + 1) := by
     have h := Finset.sum_range_id_mul_two (n * n + 1)
-    have hIcc : ∑ v ∈ Finset.Icc 1 (n * n), v
-        = ∑ v ∈ Finset.range (n * n + 1), v := by
-      rw [Finset.sum_Icc_eq_sum_range]
-      simp [Finset.sum_range_succ]
-    rw [hIcc]
-    have hpos : 0 < n * n + 1 := by positivity
-    nlinarith [h]
+    have hset : Finset.range (n * n + 1) = insert 0 (Finset.Icc 1 (n * n)) := by
+      ext v
+      simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+      omega
+    have hIcc : ∑ v ∈ Finset.range (n * n + 1), v
+        = ∑ v ∈ Finset.Icc 1 (n * n), v := by
+      rw [hset, Finset.sum_insert (by simp)]
+      simp
+    rw [← hIcc]
+    calc 2 * ∑ v ∈ Finset.range (n * n + 1), v
+        = (∑ v ∈ Finset.range (n * n + 1), v) * 2 := by ring
+      _ = (n * n + 1) * (n * n) := by simpa using h
+      _ = (n * n) * (n * n + 1) := by ring
   have hkey : n * (2 * s) = n * (n * (n * n + 1)) := by
     have h1 : 2 * (n * s) = (n * n) * (n * n + 1) := by
       rw [← htotal1, htotal2]; exact hgauss
@@ -214,9 +222,11 @@ theorem Conjectures.MolsTen.TournamentScoreSum : ∀ (α : Type) [Fintype α] [D
         Finset.mem_erase, ne_eq]
       constructor
       · rintro (h | h)
-        · exact fun hyx => hirr x (hyx ▸ h)
-        · exact fun hyx => hirr x (hyx ▸ h)
-      · intro hyx
+        · refine ⟨fun hyx => hirr x ?_, trivial⟩
+          rw [← hyx]; exact h
+        · refine ⟨fun hyx => hirr x ?_, trivial⟩
+          rw [← hyx]; exact h
+      · rintro ⟨hyx, -⟩
         rcases hpair x y (Ne.symm hyx) with ⟨h, -⟩ | ⟨h, -⟩
         · exact Or.inl h
         · exact Or.inr h
