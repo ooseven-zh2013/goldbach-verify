@@ -474,7 +474,10 @@ theorem Conjectures.MolsTen.StronglyRegularComplementParameters : ∀ (v k lam m
     rw [hSeq]
     have h := Finset.card_sdiff_add_card (s := (Finset.univ : Finset (Fin v)))
       (t := U)
-    rwa [Finset.univ_union, Finset.card_univ, Fintype.card_fin] at h
+    have hunion : Finset.univ ∪ U = (Finset.univ : Finset (Fin v)) := by
+      ext z
+      simp
+    rwa [hunion, Finset.card_univ, Fintype.card_fin] at h
   by_cases hadj : adj x y = true
   · rw [if_pos hadj]
     have hcommon : (A ∩ B).card = lam := by
