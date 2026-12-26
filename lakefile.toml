@@ -1,4 +1,4 @@
-name = "h36-scratch-own"
+name = "h36scratchown"
 version = "0.1.0"
 defaultTargets = ["Verify"]
 

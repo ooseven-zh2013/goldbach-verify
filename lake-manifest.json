@@ -111,6 +111,6 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "h36-scratch-own",
+ "name": "h36scratchown",
  "lakeDir": ".lake"
 }
