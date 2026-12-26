@@ -66,7 +66,7 @@ theorem Conjectures.MolsTen.SkolemSequenceParity : ∀ (n : ℕ) (a b : Fin n �
             push_cast
             apply Finset.sum_congr rfl
             intro i _
-            exact (ZMod.natCast_mod _ _).symm
+            exact_mod_cast (ZMod.natCast_mod (i.val + 1) 2).symm
     have := (ZMod.natCast_eq_natCast_iff n ((n + 1) / 2) 2).mp hcast
     exact this
   omega
@@ -158,9 +158,9 @@ theorem Conjectures.MolsTen.PlotkinCodeBound : ∀ (n : ℕ) (C : Finset (Fin n 
                 exfalso
                 apply hne
                 cases hxi : x i with
-                | false => rw [hyi, hxi]
+                | false => rw [hyi]
                 | true => exact absurd hxi hx
-              | true => exact hyi
+              | true => rfl
             · rintro ⟨hyC, hytrue⟩
               refine ⟨hyC, ?_⟩
               rw [hytrue]
@@ -300,7 +300,7 @@ theorem Conjectures.MolsTen.ExtendedParityCodeEvenWeight : ∀ (n : ℕ) (x : Fi
          | some j => x j) = true)).card
       = (if Odd w then 1 else 0) + w := by
     rw [Finset.card_filter, hw, Finset.card_filter]
-    rw [Finset.sum_option]
+    rw [Fintype.sum_option]
     congr 1
     · by_cases h : Odd w <;> simp [h]
     · apply Finset.sum_congr rfl
