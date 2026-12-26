@@ -37,7 +37,7 @@ theorem Conjectures.MolsTen.WalshParsevalIdentity : ∀ (n : ℕ) (f : (Fin n �
         by_cases hji : j = i
         · subst hji
           simp [he, Function.update_self]
-        · simp [he, Function.update_noteq hji]
+        · simp [he, Function.update_of_ne hji]
       have hflip : ∀ a : Fin n → Bool, χ (e a) x * χ (e a) y
           = - (χ a x * χ a y) := by
         intro a
@@ -63,7 +63,7 @@ theorem Conjectures.MolsTen.WalshParsevalIdentity : ∀ (n : ℕ) (f : (Fin n �
           have hja : e a j = a j := by
             rw [he]
             simp only []
-            exact Function.update_noteq hj.1 _ _
+            exact Function.update_of_ne hj.1 _ _
           rw [hja]
         have hei : e a i = !(a i) := by
           rw [he]
@@ -77,7 +77,7 @@ theorem Conjectures.MolsTen.WalshParsevalIdentity : ∀ (n : ℕ) (f : (Fin n �
           = - ∑ a : Fin n → Bool, χ a x * χ a y := by
         calc (∑ a : Fin n → Bool, χ a x * χ a y)
             = ∑ a : Fin n → Bool, χ (e a) x * χ (e a) y := by
-              exact (Equiv.sum_comp (Equiv.ofInvolutive e heinv)
+              exact (Equiv.sum_comp heinv.toPerm
                 (fun a => χ a x * χ a y)).symm
           _ = ∑ a : Fin n → Bool, - (χ a x * χ a y) := by
               apply Finset.sum_congr rfl
@@ -176,10 +176,10 @@ theorem Conjectures.MolsTen.MooreGraphGirthFiveBound : ∀ (v d : ℕ) (adj : Fi
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_univ w, ?_, ?_⟩
       · rcases hw with rfl | rfl
-        · rw [hsymm y1 x0]; exact hy1
+        · rw [hsymm y1 w]; exact hy1
         · exact hz1.2.2
       · rcases hw with rfl | rfl
-        · rw [hsymm y2 x0]; exact hy2
+        · rw [hsymm y2 w]; exact hy2
         · exact hz2.2.2
     have hle := Finset.card_le_card hsub
     rw [Finset.card_pair (Ne.symm hz1.1)] at hle
@@ -200,7 +200,7 @@ theorem Conjectures.MolsTen.MooreGraphGirthFiveBound : ∀ (v d : ℕ) (adj : Fi
       rw [Finset.card_erase_of_mem hx0mem, hdeg y]
     rw [Finset.sum_congr rfl hpiece, Finset.sum_const, hNcard, smul_eq_mul]
   have htotal : (insert x0 (N ∪ T)).card = 1 + d + d * (d - 1) := by
-    rw [Finset.card_insert_of_not_mem, Finset.card_union_of_disjoint hdisjNT,
+    rw [Finset.card_insert_of_notMem, Finset.card_union_of_disjoint hdisjNT,
       hNcard, hTcard]
     simp only [Finset.mem_union, not_or]
     exact ⟨hx0N, hx0T⟩
@@ -271,7 +271,7 @@ theorem Conjectures.MolsTen.RaoBinaryOrthogonalArrayBound : ∀ (k N : ℕ) (row
       intro j hj1 hj2
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj1 hj2
       rw [hj1.1] at hj2
-      exact Bool.true_ne_false hj2.1
+      exact absurd hj2.1 (by decide)
     have hcard : (Finset.univ.filter (fun j => row j i = row j i')).card * 2
         = N := by
       rw [heq, Finset.card_union_of_disjoint hdisj]
@@ -446,25 +446,9 @@ theorem Conjectures.MolsTen.StronglyRegularComplementParameters : ∀ (v k lam m
       = Finset.univ \ U := by
     ext z
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff,
-      hU, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, hA, hB]
-    constructor
-    · rintro ⟨hzx, hzy, hxz, hyz⟩
-      refine ⟨trivial, ?_⟩
-      rintro (⟨rfl | rfl⟩ | ⟨-, h⟩ | ⟨-, h⟩)
-      · exact hzx rfl
-      · exact hzy rfl
-      · rw [hxz] at h; exact Bool.false_ne_true h
-      · rw [hyz] at h; exact Bool.false_ne_true h
-    · rintro ⟨-, hzU⟩
-      push_neg at hzU
-      obtain ⟨⟨hzx, hzy⟩, hzA, hzB⟩ := hzU
-      refine ⟨hzx, hzy, ?_, ?_⟩
-      · cases h : adj x z with
-        | false => rfl
-        | true => exact absurd ⟨trivial, h⟩ hzA
-      · cases h : adj y z with
-        | false => rfl
-        | true => exact absurd ⟨trivial, h⟩ hzB
+      hU, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, hA, hB,
+      not_or, Bool.not_eq_true]
+    tauto
   have hAB : (A ∩ B).card
       = (Finset.univ.filter
           (fun z => adj x z = true ∧ adj y z = true)).card := by
@@ -476,18 +460,20 @@ theorem Conjectures.MolsTen.StronglyRegularComplementParameters : ∀ (v k lam m
     have h := Finset.card_union_add_card_inter ({x, y} : Finset (Fin v)) (A ∪ B)
     have hUeq : U = {x, y} ∪ (A ∪ B) := by
       rw [hU, Finset.union_assoc]
-    rw [hUeq, Finset.card_pair hxy] at h
+    rw [Finset.card_pair hxy] at h
+    rw [hUeq]
     omega
   have hABunion : (A ∪ B).card + (A ∩ B).card = 2 * k := by
     have h := Finset.card_union_add_card_inter A B
-    rw [hA, hB, hdeg x, hdeg y] at h
+    have hAcard : A.card = k := hdeg x
+    have hBcard : B.card = k := hdeg y
     omega
   have hScard : (Finset.univ.filter
         (fun z => z ≠ x ∧ z ≠ y ∧ adj x z = false ∧ adj y z = false)).card
       + U.card = v := by
     rw [hSeq]
     have h := Finset.card_sdiff_add_card (s := (Finset.univ : Finset (Fin v)))
-      (t := U) (Finset.subset_univ U)
+      (t := U)
     rwa [Finset.card_univ, Fintype.card_fin] at h
   by_cases hadj : adj x y = true
   · rw [if_pos hadj]
@@ -501,7 +487,7 @@ theorem Conjectures.MolsTen.StronglyRegularComplementParameters : ∀ (v k lam m
       · apply Finset.mem_union_right
         rw [hB]
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        rw [hsymm y x]
+        rw [hsymm y z]
         exact hadj
       · apply Finset.mem_union_left
         rw [hA]
@@ -537,7 +523,7 @@ theorem Conjectures.MolsTen.StronglyRegularComplementParameters : ∀ (v k lam m
       · rw [hadj']; exact Bool.false_ne_true
       · rw [hirr y]; exact Bool.false_ne_true
     have hinter2 : ({x, y} ∩ (A ∪ B)).card = 0 := by
-      rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_not_mem]
+      rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
       intro z hz
       rw [Finset.mem_inter] at hz
       simp only [Finset.mem_insert, Finset.mem_singleton] at hz
@@ -584,8 +570,8 @@ theorem Conjectures.MolsTen.RamseyThreeThreeBound : ∀ (adj : Fin 6 → Fin 6 �
   set M : Finset (Fin 6) :=
     (Finset.univ.erase x0).filter (fun z => ¬ adj x0 z = true) with hM
   have hsum : N.card + M.card = 5 := by
-    have h := Finset.card_filter_add_card_filter_not (Finset.univ.erase x0)
-      (fun z => adj x0 z = true)
+    have h := Finset.card_filter_add_card_filter_not
+      (s := Finset.univ.erase x0) (fun z => adj x0 z = true)
     have hcard : (Finset.univ.erase x0).card = 5 := by
       rw [Finset.card_erase_of_mem (Finset.mem_univ x0), Finset.card_univ,
         Fintype.card_fin]
@@ -594,7 +580,7 @@ theorem Conjectures.MolsTen.RamseyThreeThreeBound : ∀ (adj : Fin 6 → Fin 6 �
   by_cases hN3 : 3 ≤ N.card
   · obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := pick3 N hN3
     rw [hN] at ha hb hc
-    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, true_and]
+    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true]
       at ha hb hc
     -- ha : a ≠ x0 ∧ adj x0 a = true, etc.
     by_cases hab2 : adj a b = true
@@ -611,7 +597,7 @@ theorem Conjectures.MolsTen.RamseyThreeThreeBound : ∀ (adj : Fin 6 → Fin 6 �
   · have hM3 : 3 ≤ M.card := by omega
     obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := pick3 M hM3
     rw [hM] at ha hb hc
-    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, true_and]
+    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true]
       at ha hb hc
     have ha2 : adj x0 a = false := hfalse x0 a ha.2
     have hb2 : adj x0 b = false := hfalse x0 b hb.2
