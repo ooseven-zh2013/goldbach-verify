@@ -93,12 +93,14 @@ theorem Conjectures.MolsTen.BentFunctionEvenDimension : ∀ (m : ℕ) (f : (Fin 
   have hWne : W ≠ 0 := by
     intro h0
     rw [h0] at h
-    simp at h
+    have hpos : (0 : ℤ) < 2 ^ m := pow_pos (by norm_num) m
+    omega
   have hnat : W.natAbs ^ 2 = 2 ^ m := by
     have h2 := congrArg Int.natAbs h
     simpa [Int.natAbs_pow] using h2
   have hfact := congrArg (fun n : ℕ => n.factorization 2) hnat
-  rw [Nat.factorization_pow, Nat.Prime.factorization Nat.prime_two] at hfact
+  rw [Nat.factorization_pow, Nat.factorization_pow,
+    Nat.Prime.factorization Nat.prime_two] at hfact
   simp at hfact
   exact ⟨W.natAbs.factorization 2, by omega⟩
 
@@ -136,8 +138,8 @@ theorem Conjectures.MolsTen.BinaryLinearCodeTotalWeight : ∀ (n : ℕ) (C : Fin
             exact hzz (c j)
           calc y + c + c = y + (c + c) := by rw [add_assoc]
             _ = y := by rw [hcc, add_zero]
-    have hsplit := Finset.card_filter_add_card_filter_not C
-      (fun x : Fin n → ZMod 2 => x i = 1)
+    have hsplit := Finset.card_filter_add_card_filter_not
+      (s := C) (p := fun x : Fin n → ZMod 2 => x i = 1)
     have hnot : C.filter (fun x : Fin n → ZMod 2 => ¬ x i = 1)
         = C.filter (fun x : Fin n → ZMod 2 => x i = 0) := by
       apply Finset.filter_congr
@@ -273,13 +275,16 @@ theorem Conjectures.MolsTen.CoveringDesignCount : ∀ (v k t b : ℕ) (B : Fin b
     (t := fun i : Fin b => (B i).powersetCard t)
   rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin] at h1
   refine le_trans h1 (le_trans h2 ?_)
-  calc ∑ i : Fin b, ((B i).powersetCard t).card
-      = ∑ _i : Fin b, Nat.choose k t := by
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [Finset.card_powersetCard, hcard i]
-    _ = b * Nat.choose k t := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  have hsum : ∑ i : Fin b, ((B i).powersetCard t).card
+      = b * Nat.choose k t := by
+    calc ∑ i : Fin b, ((B i).powersetCard t).card
+        = ∑ _i : Fin b, Nat.choose k t := by
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [Finset.card_powersetCard, hcard i]
+      _ = b * Nat.choose k t := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  exact hsum.le
 
 theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin n → Fin n → Bool), (∀ i : Fin n, r i i = false) → (∀ i j : Fin n, i ≠ j → r i j = !(r j i)) → ∀ S : Finset (Fin n), Nat.choose S.card 2 ≤ ∑ i ∈ S, (Finset.univ.filter (fun j : Fin n => r i j = true)).card ∧ (∑ i ∈ S, (Finset.univ.filter (fun j : Fin n => r i j = true)).card) ≤ Nat.choose S.card 2 + S.card * (n - S.card) := by
   intro n r hdiag hanti S
@@ -302,17 +307,17 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
       refine ⟨⟨hp.1.2, hp.1.1⟩, ?_, ?_⟩
       · have hne : p.2 ≠ p.1 := by
           intro h
-          have : p.1 = p.2 := h.symm
-          subst this
-          rw [hdiag] at hp
+          have hd : r p.1 p.2 = false := by
+            rw [← h.symm]
+            exact hdiag p.2
+          rw [hd] at hp
           exact Bool.false_ne_true hp.2
         have h := hanti p.2 p.1 hne
         rw [hp.2] at h
         simpa using h
       · intro h
         have hdiag' : r p.1 p.2 = false := by
-          have : p.1 = p.2 := h.symm
-          subst this
+          rw [← h.symm]
           exact hdiag p.2
         rw [hdiag'] at hp
         exact Bool.false_ne_true hp.2
@@ -339,7 +344,7 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
         exact congrArg Prod.fst hij
       · intro p hp
         rw [Finset.mem_filter, Finset.mem_product] at hp
-        exact ⟨p.1, hp.1.1, Prod.ext rfl hp.2.symm⟩
+        exact ⟨p.1, hp.1.1, Prod.ext rfl hp.2⟩
     rw [← h, hm]
   have hpartition : m * m = 2 * I + m := by
     have hsum : ∑ p ∈ S ×ˢ S, (1 : ℕ)
@@ -351,8 +356,10 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
       by_cases h1 : r p.1 p.2 = true
       · have hne : p.1 ≠ p.2 := by
           intro h
-          subst h
-          rw [hdiag] at h1
+          have hd : r p.1 p.2 = false := by
+            rw [← h]
+            exact hdiag p.2
+          rw [hd] at h1
           exact Bool.false_ne_true h1
         simp [h1, hne]
       · have hfalse : r p.1 p.2 = false := by
@@ -360,11 +367,11 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
           | false => rfl
           | true => exact absurd h h1
         by_cases h2 : p.1 = p.2
-        · simp [h1, hfalse, h2]
+        · simp [h1, hfalse, h2, hdiag]
         · simp [h1, hfalse, h2]
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib,
       ← Finset.card_filter, ← Finset.card_filter, ← Finset.card_filter,
-      ← hIcard, ← hswap, hdiagcard] at hsum
+      ← hswap, ← hIcard, hdiagcard] at hsum
     have hcardP : ∑ p ∈ S ×ˢ S, (1 : ℕ) = m * m := by
       rw [Finset.sum_const, Finset.card_product, smul_eq_mul, hm]
     omega
@@ -373,10 +380,11 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
     have heven : Even (m * (m - 1)) := by
       rcases Nat.eq_zero_or_pos m with h0 | hpos
       · simp [h0]
-      · obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+      · obtain ⟨k, hk⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+        rw [hk]
         have h := Nat.even_mul_succ_self k
-        have : (k + 1) * (k + 1 - 1) = k * (k + 1) := by ring
-        rw [this]
+        have heq : (k + 1) * (k + 1 - 1) = k * (k + 1) := by ring
+        rw [heq]
         exact h
     obtain ⟨t, ht⟩ := heven
     omega
@@ -405,7 +413,7 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
         · intro hj
           by_cases hjS : j ∈ S
           · exact Or.inl ⟨hjS, hj⟩
-          · exact Or.inr ⟨⟨Finset.mem_univ j, hjS⟩, hj⟩
+          · exact Or.inr ⟨hjS, hj⟩
         · intro hj
           rcases hj with ⟨-, hj⟩ | ⟨-, hj⟩ <;> exact hj
       calc (Finset.univ.filter (fun j : Fin n => r i j = true)).card
@@ -418,7 +426,7 @@ theorem Conjectures.MolsTen.TournamentSubsetScoreBound : ∀ (n : ℕ) (r : Fin 
             calc ((Finset.univ \ S).filter (fun j : Fin n => r i j = true)).card
                 ≤ (Finset.univ \ S).card := Finset.card_filter_le _ _
               _ = n - m := by
-                  rw [Finset.card_sdiff (Finset.subset_univ S),
+                  rw [Finset.card_sdiff, Finset.inter_univ,
                     Finset.card_univ, Fintype.card_fin, hm]
     calc (∑ i ∈ S, (Finset.univ.filter (fun j : Fin n => r i j = true)).card)
         ≤ ∑ i ∈ S, ((S.filter (fun j : Fin n => r i j = true)).card + (n - m)) :=
@@ -466,5 +474,5 @@ theorem Conjectures.MolsTen.SpreadPartitionCount : ∀ (α : Type) [Fintype α] 
       exact ⟨i, Finset.mem_erase.mpr ⟨hx.1, hi⟩⟩
   rw [hSeq, Finset.card_erase_of_mem (Finset.mem_univ z),
     Finset.card_univ] at hScard
-  exact hScard
+  exact hScard.symm
 
