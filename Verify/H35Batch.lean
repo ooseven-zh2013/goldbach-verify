@@ -290,7 +290,7 @@ theorem Conjectures.MolsTen.FrobeniusCoinProblem : ∀ (a b : ℕ), 0 < a → 0 
         simpa [hf] using this
       exact hval
     have hcancel : y1.val ≡ y2.val [MOD a] :=
-      Nat.ModEq.cancel_left_of_coprime (by rw [Nat.gcd_comm]; exact hcop) hmod
+      Nat.ModEq.cancel_left_of_coprime (by rw [Nat.gcd_comm]; exact hcop.gcd_eq_one) hmod
     apply Fin.ext
     have h1 : y1.val % a = y1.val := Nat.mod_eq_of_lt y1.isLt
     have h2 : y2.val % a = y2.val := Nat.mod_eq_of_lt y2.isLt
@@ -533,7 +533,7 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
     rw [hfilter]
     obtain ⟨k, hk⟩ := hInter A hA B hB
     rw [hk]
-    simp [Nat.cast_add, ← two_mul]
+    exact (CharP.cast_eq_zero_iff (ZMod 2) 2 _).mpr ⟨k, by ring⟩
   have hdot : ∀ w ∈ W, ∀ u ∈ W, (∑ t : Fin n, w t * u t) = 0 := by
     intro w hw
     induction hw using Submodule.span_induction with
@@ -614,7 +614,7 @@ theorem Conjectures.MolsTen.EventownBound : ∀ (n : ℕ) (F : Finset (Finset (F
       rw [Finset.sum_eq_single i]
       · simp [Pi.single_eq_same]
       · intro j _ hji
-        simp [Pi.single_eq_of_ne (Ne.symm hji)]
+        simp [Pi.single_apply, hji]
       · intro hmem
         exact absurd (Finset.mem_univ i) hmem
     have : x1 i = x2 i := by
