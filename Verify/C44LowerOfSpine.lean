@@ -77,10 +77,11 @@ theorem Conjectures.Bsd.PortLowerOfSpine : (by
     have hLW : IsLFunctionW Ew L := hL
     have hc' : c • Ew = WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ :
         WeierstrassCurve ℤ) (Int.castRingHom ℚ) := hc
-    obtain ⟨P, ind⟩ := spine a b hab k
+    have points := spine a b hab k
       (lt_of_lt_of_le (Nat.pos_of_ne_zero m0) hm)
       ⟨Ew, hEw, c, hc', L, hLW, hk⟩
-    rw [← hc'] at P ind
+    rw [← hc'] at points
+    obtain ⟨P, ind⟩ := points
     have hp : LinearIndependent ℤ P := Fintype.linearIndependent_iff.mpr
       fun g hg i => congrFun (ind g hg) i
     have hq := (hp.comp _ (Fin.castLE_injective hm)).map'
