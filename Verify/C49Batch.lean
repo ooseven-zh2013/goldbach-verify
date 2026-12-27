@@ -102,7 +102,7 @@ let Arithmetic : Prop :=
   have hanL : AnalyticOnNhd ℂ L {z : ℂ | 1 < z.re} :=
     hL.1.differentiableOn.analyticOnNhd hopen
   have hanL0 : AnalyticOnNhd ℂ L0 {z : ℂ | 1 < z.re} :=
-    (fun z hz => (hdiff0 z hz).differentiableWithinAt).analyticOnNhd hopen
+    (fun z hz => (hdiff0 z hz).1.differentiableWithinAt).analyticOnNhd hopen
   have hev : L =ᶠ[nhds (2 : ℂ)] L0 := by
     have hmem : {z : ℂ | 3 / 2 < z.re} ∈ nhds (2 : ℂ) :=
       (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by norm_num)
