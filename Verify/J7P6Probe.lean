@@ -45,6 +45,12 @@ private theorem castHom_inv (m n k : ℕ) (hmn : m ∣ n) (hk : k.Coprime n) :
   rw [map_mul, map_one, map_natCast] at h3
   linear_combination (-(ZMod.castHom hmn (ZMod m) ((k : ZMod n)⁻¹))) * h2 + (k : ZMod m)⁻¹ * h3
 
+private theorem inv_eq_of_mul_eq_one_coprime (n x : ℕ) (y : ZMod n)
+    (hx : x.Coprime n) (h : (x : ZMod n) * y = 1) :
+    ((x : ZMod n))⁻¹ = y := by
+  have hw := ZMod.coe_mul_inv_eq_one (n := n) x hx
+  linear_combination y * hw - ((x : ZMod n))⁻¹ * h
+
 private theorem pair_inv_add {R : Type*} [CommRing R] (p k u v : R) (hp : p ^ 2 = 0)
     (hu : k * u = 1) (hv : (p - k) * v = 1) : u + v = -(p * u ^ 2) := by
   linear_combination (1 + p * u) * (-u * hv - v * hu) + u ^ 2 * v * hp
@@ -224,8 +230,7 @@ private theorem inv_block (p q i : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) (hi : i < 
     have e : ((q * p + (i + 1) : ℕ) : ZMod (p ^ 2))
         = (q : ZMod (p ^ 2)) * (p : ZMod (p ^ 2)) + ((i + 1 : ℕ) : ZMod (p ^ 2)) := by
       push_cast; ring
-    rw [e] at h
-    rw [hv_def]
+    rw [hv_def, ← e]
     exact h
   linear_combination
     (u - (q : ZMod (p ^ 2)) * (p : ZMod (p ^ 2)) * u ^ 2) * hv
@@ -295,6 +300,7 @@ private theorem sum_inv_sq_S_p2 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
   have hp2 : (p : ZMod (p ^ 2)) ^ 2 = 0 := by
     have h0 : ((p ^ 2 : ℕ) : ZMod (p ^ 2)) = 0 := ZMod.natCast_self _
     rwa [Nat.cast_pow] at h0
+  have hpm' := hpm
   obtain ⟨s, hs⟩ := hpm
   have hm_cast : (m : ZMod (p ^ 2)) = (p : ZMod (p ^ 2)) * (s : ZMod (p ^ 2)) := by
     rw [hs]; push_cast; ring
@@ -309,7 +315,7 @@ private theorem sum_inv_sq_S_p2 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
       (coprime_pow p (i + 1) 2 hp (by omega) (by omega))]
   have hpB : (p : ZMod (p ^ 2))
       * ∑ q ∈ range m, (q : ZMod (p ^ 2)) = 0 := by
-    obtain ⟨t, ht⟩ := dvd_sum_range p m hp h5 hpm
+    obtain ⟨t, ht⟩ := dvd_sum_range p m hp h5 hpm'
     have hsum : ∑ q ∈ range m, (q : ZMod (p ^ 2))
         = (p : ZMod (p ^ 2)) * (t : ZMod (p ^ 2)) := by
       rw [← Nat.cast_sum, ht]; push_cast; ring
@@ -373,7 +379,7 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
       intro hdvd
       apply hkS.2.2
       have h1 : p ∣ p * m - (p * m - k) :=
-        Nat.dvd_sub' (dvd_mul_right p m) hdvd
+        Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
       rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
     · intro k hk k' hk' heq
       obtain ⟨-, hklt⟩ := hmem k hk
@@ -387,7 +393,7 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
       intro hdvd
       apply hkS.2.2
       have h1 : p ∣ p * m - (p * m - k) :=
-        Nat.dvd_sub' (dvd_mul_right p m) hdvd
+        Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
       rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
     · intro k _
       rfl
@@ -405,7 +411,7 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
       intro hdvd
       apply hkS.2.2
       have h1 : p ∣ p * m - (p * m - k) :=
-        Nat.dvd_sub' (dvd_mul_right p m) hdvd
+        Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
       rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
     have hu := ZMod.coe_mul_inv_eq_one (n := p ^ 6) k hcopk
     have hv := ZMod.coe_mul_inv_eq_one (n := p ^ 6) (p * m - k) hcopk'
@@ -419,8 +425,10 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
       have e : ((k * (p * m - k) : ℕ) : ZMod (p ^ 6))
           = (k : ZMod (p ^ 6)) * ((p * m - k : ℕ) : ZMod (p ^ 6)) := by
         push_cast; ring
+      refine inv_eq_of_mul_eq_one_coprime (p ^ 6) _ _
+        (Nat.Coprime.mul_left hcopk hcopk') ?_
       rw [e]
-      exact (eq_inv_of_mul_eq_one_right hmul).symm
+      exact hmul
     have hcast : ((p * m - k : ℕ) : ZMod (p ^ 6))
         = (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6)) - (k : ZMod (p ^ 6)) := by
       rw [Nat.cast_sub (le_of_lt hklt)]
@@ -466,14 +474,13 @@ private theorem prod_multiples (p m : ℕ) (hp : 0 < p) (f : ℕ → ℕ) :
   · intro j hj
     simp only [mem_Icc] at hj
     simp only [mem_filter, mem_Icc]
-    exact ⟨⟨by positivity, Nat.mul_le_mul_left p hj.2⟩, dvd_mul_right p j⟩
+    exact ⟨⟨Nat.mul_pos hp hj.1, Nat.mul_le_mul_left p hj.2⟩, dvd_mul_right p j⟩
   · intro j _ j' _ h
     exact Nat.mul_left_cancel hp h
   · intro k hk
     simp only [mem_filter, mem_Icc] at hk
     obtain ⟨j, hj⟩ := hk.2
-    refine ⟨j, ?_, hj.symm⟩
-    constructor
+    refine ⟨j, mem_Icc.mpr ⟨?_, ?_⟩, hj.symm⟩
     · by_contra h0
       push_neg at h0
       have hj0 : j = 0 := by omega
@@ -544,6 +551,7 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
     ∏ k ∈ S p m, (1 + (2 * (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6)))
         * ((k : ZMod (p ^ 6))⁻¹)) = 1 := by
   have : NeZero (p ^ 6) := ⟨(pow_pos hp.pos 6).ne'⟩
+  have hpm' := hpm
   obtain ⟨s, hs⟩ := hpm
   have hm_cast : (m : ZMod (p ^ 6)) = (p : ZMod (p ^ 6)) * (s : ZMod (p ^ 6)) := by
     rw [hs]; push_cast; ring
@@ -579,12 +587,12 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
           · exfalso; exact hk.2.2 (h ▸ dvd_mul_right p m)
           · exact h
         have hcop' : (k * (p * m - k)).Coprime (p ^ 6) := by
-          refine Nat.Coprime.mul (hcop k (by rw [mem_S]; exact hk)) ?_
+          refine Nat.Coprime.mul_left (hcop k (by rw [mem_S]; exact hk)) ?_
           refine coprime_pow_of_not_dvd p _ 6 hp ?_
           intro hdvd
           apply hk.2.2
           have h1 : p ∣ p * m - (p * m - k) :=
-            Nat.dvd_sub' (dvd_mul_right p m) hdvd
+            Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
           rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
         rw [castHom_inv (p ^ 2) (p ^ 6) _ hdvd2 hcop']
         have hpm0 : ((p * m : ℕ) : ZMod (p ^ 2)) = 0 := by
@@ -592,13 +600,22 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
           have e : p * (p * s) = p ^ 2 * s := by ring
           rw [e]
           push_cast
-          rw [ZMod.natCast_self, zero_mul]
+          have hp2' : (p : ZMod (p ^ 2)) ^ 2 = 0 := by
+            have h0 : ((p ^ 2 : ℕ) : ZMod (p ^ 2)) = 0 := ZMod.natCast_self _
+            rwa [Nat.cast_pow] at h0
+          rw [hp2', zero_mul]
         have e1 : ((k * (p * m - k) : ℕ) : ZMod (p ^ 2))
             = -((k : ZMod (p ^ 2)) ^ 2) := by
           rw [Nat.cast_mul, Nat.cast_sub (le_of_lt hklt), hpm0]
           ring
-        rw [e1, inv_neg, inv_pow]
-      rw [sum_congr rfl hterm, ← sum_neg_distrib, sum_inv_sq_S_p2 p m hp h5 hpm,
+        refine inv_eq_of_mul_eq_one_coprime (p ^ 2) _ _
+          (hcop'.coprime_dvd_right hdvd2) ?_
+        rw [e1]
+        have hu := ZMod.coe_mul_inv_eq_one (n := p ^ 2) k
+          (coprime_pow_of_not_dvd p k 2 hp hk.2.2)
+        linear_combination
+          ((k : ZMod (p ^ 2)) * ((k : ZMod (p ^ 2))⁻¹) + 1) * hu
+      rw [sum_congr rfl hterm, sum_neg_distrib, sum_inv_sq_S_p2 p m hp h5 hpm',
         neg_zero]
     rwa [Nat.cast_pow] at h0
   -- linear term vanishes
@@ -624,7 +641,7 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
         refine mul_eq_zero_of_castHom (p ^ 2) (p ^ 6) (p ^ 4) hdvd2
           (dvd_of_eq (by ring)) _ ?_
         rw [map_sub, map_pow, map_sum, map_sum, ← sum_inv_S p m hp h5,
-          ← sum_inv_sq_S_p2 p m hp h5 hpm]
+          ← sum_inv_sq_S_p2 p m hp h5 hpm']
         congr 1
         · congr 1
           refine sum_congr rfl (fun k hk => castHom_inv (p ^ 2) (p ^ 6) k hdvd2
@@ -642,8 +659,7 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
             - ∑ k ∈ S p m, (((k : ZMod (p ^ 6))⁻¹)) ^ 2)
           * ((m : ZMod (p ^ 6)) + (p : ZMod (p ^ 6)) * (s : ZMod (p ^ 6))))
         * hm_cast
-  have h := two_mul_prod t ht3 (fun k => ((k : ZMod (p ^ 6))⁻¹)) (S p m)
-  dsimp only at h
+  have h := two_mul_prod t ht3 (fun k : ℕ => ((k : ZMod (p ^ 6))⁻¹)) (S p m)
   have h2 : 2 * ∏ k ∈ S p m, (1 + t * ((k : ZMod (p ^ 6))⁻¹)) = 2 * 1 := by
     linear_combination h + hA + hB
   have hu2 : IsUnit (2 : ZMod (p ^ 6)) := by
@@ -706,5 +722,5 @@ theorem Conjectures.Oeis.A005809PrimePowerReductionModP6 :
   | succ a ha ih =>
     have h := A005809Aux.step_p6 p (p ^ a) hp h5
       (dvd_pow_self p (by omega))
-    rw [pow_succ']
+    rw [show p ^ (a + 1) = p * p ^ a from pow_succ' p a]
     exact h.trans ih
