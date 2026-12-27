@@ -7,10 +7,10 @@
    "type": "git",
    "subDir": "lean",
    "scope": "",
-   "rev": "2b46722b7a3f0f5f56f707d3300a4c17ebb85e7b",
+   "rev": "c1c4996153c0675b7d92da3eff668410ba65b51c",
    "name": "conjectures",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "2b46722b7a3f0f5f56f707d3300a4c17ebb85e7b",
+   "inputRev": "c1c4996153c0675b7d92da3eff668410ba65b51c",
    "inherited": false,
    "configFile": "lakefile.toml"
   },
