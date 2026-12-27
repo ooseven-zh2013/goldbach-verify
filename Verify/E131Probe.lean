@@ -7,7 +7,8 @@ open Conjectures.Bsd
 #check @SpineP677.PacketCoreFixed
 #check @SpineP677.PacketLawsFixed
 #check @SpineP677.PacketBasicFixed
-#check @Ring.inverse_eq_of_mul_eq_one
+#print RadcomMegaC07C08.Zonal
+#check @RadcomMegaC07C08.Zonal.mk
 #check @SeedC03.QMat.of
 #check @SeedC03.QMat.ext
 
@@ -49,7 +50,7 @@ theorem rfPacket07 {W : SeedC03.Coh} [RadcomMegaC04C06.Zonal W]
     (h : RadcomMegaC04C06.IsRFPacket F P a σ) :
     RadcomMegaC07C08.IsRFPacket F P a σ where
   fan B w := fan07 (h.fan B w)
-  spec_fan := fun hp hd B w => fan07 (h.spec_fan hp hd B w)
+  spec_fan := fun {p} hp {d} hd B w => fan07 (h.spec_fan hp hd B w)
   map_rad := h.map_rad
   map_res := h.map_res
 
@@ -65,32 +66,36 @@ theorem posDefOn04 {A : SeedC03.HMat ℕ} {s : Finset ℕ}
   have hx' : TowerUnified.QMatEquiv ℕ Unit x ≠ 0 := by
     intro hzero
     apply hx
-    have := congrArg (TowerUnified.QMatEquiv ℕ Unit).symm hzero
-    simpa using this
-  have hrows' : SeedEcTower.QMat.Rows (TowerUnified.QMatEquiv ℕ Unit x) s :=
-    fun hij => hrows hij
-  have := h hrows' hx'
-  simpa [SeedC03.HMat.quad, SeedEcTower.HMat.quad,
-    TowerUnified.qmatEquiv_adj, TowerUnified.qmatEquiv_mul] using this
+    apply SeedC03.QMat.ext
+    intro i j
+    have h1 := congrArg (fun M : SeedEcTower.QMat ℕ Unit => M.toMatrix i j) hzero
+    simpa using h1
+  have hrows' : SeedEcTower.QMat.Rows (TowerUnified.QMatEquiv ℕ Unit x) s := by
+    intro i j hij
+    exact hrows hij
+  have h2 := h hrows' hx'
+  rw [SeedEcTower.HMat.quad, ← TowerUnified.qmatEquiv_adj,
+    ← TowerUnified.qmatEquiv_mul, ← TowerUnified.qmatEquiv_mul] at h2
+  exact h2
 
 theorem ratReal04 {t : ℝ} (h : RadcomMegaC07C08.RatReal t) :
     SeedC04.RatReal t := h
 
 theorem coreFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
-    {P : SeedC04.GoodSet} [RadcomC06Faithful.RRegular W P]
+    {P : SeedC04.GoodSet} [instR : RadcomC06Faithful.RRegular W P]
     {E : SeedEcTower.Curve} {q : RadcomC06Faithful.PacketRF W P E}
     {s : Finset ℕ} {c : ℝ}
     (z07 : RadcomMegaC07C08.Zonal W)
     (hhere : z07.toHere = RadcomMegaC04C06.Zonal.toHere)
     (h : RadcomMegaC04C06.PacketRFCore q s c) :
     @SpineP677.PacketCoreFixed W z07.toHere P
-      (cast (by rw [hhere]) ‹RadcomC06Faithful.RRegular W P›) E
+      (cast (by rw [hhere]) instR) E
       (cast (by rw [hhere]) q) z07 s c := by
-  cases z07 with
-  | mk here kit =>
-    simp only [] at hhere
-    subst hhere
-    exact
+  letI : RadcomMegaC07C08.Zonal W := z07
+  cases z07
+  simp only [] at hhere
+  subst hhere
+  exact
       { wall := ⟨h.wall.laws, h.wall.cover, h.wall.rk⟩
         le := fun hv hr B w g b => h.le hv (packetRow04 hr) B w g b
         packet_ok := fun hv hpd hr =>
@@ -102,5 +107,54 @@ theorem coreFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
         inf_spec := fun hv hpd hr ht ht0 htle hp hd B w g =>
           h.inf_spec hv (posDefOn04 hpd) (packetRow04 hr) (ratReal04 ht) ht0 htle
             hp hd B w g }
+
+theorem span_unitRow_diag {A : SeedC03.HMat ℕ} {s : Finset ℕ} {i : ℕ}
+    (hi : i ∈ s) (hdiag : ∀ i j : ℕ, i ≠ j → A i j = 0)
+    (hpd : A.PosDefOn s) :
+    RadcomMegaC07C08.hmatDiagonal A i =
+      RadcomMegaC04C06.hmatSpan A s (SeedC03.QMat.unitRow i) := by
+  sorry
+
+theorem lawsFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
+    {P : SeedC04.GoodSet} [instR : RadcomC06Faithful.RRegular W P]
+    {E : SeedEcTower.Curve} {q : RadcomC06Faithful.PacketRF W P E}
+    {s : Finset ℕ} {c : ℝ}
+    (z07 : RadcomMegaC07C08.Zonal W)
+    (hhere : z07.toHere = RadcomMegaC04C06.Zonal.toHere)
+    (h : RadcomMegaC04C06.PacketRFLaws q s c) :
+    @SpineP677.PacketLawsFixed W z07.toHere P
+      (cast (by rw [hhere]) instR) E
+      (cast (by rw [hhere]) q) z07 s c := by
+  letI : RadcomMegaC07C08.Zonal W := z07
+  cases z07
+  simp only [] at hhere
+  subst hhere
+  exact
+    { toPacketCoreFixed := coreFixed _ rfl h.toPacketRFCore
+      fam := fun hv hpd hdiag B w =>
+        fanFam07 (fun i hi =>
+          span_unitRow_diag hi hdiag (posDefOn04 hpd))
+          (h.fam hv (posDefOn04 hpd) hdiag B w)
+      pair := fun hv hpd hdiag hi hj hij hz B w g g' hb hb' =>
+        h.pair hv (posDefOn04 hpd) hdiag hi hj hij hz B w g g' hb hb' }
+
+theorem basicFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
+    {P : SeedC04.GoodSet} [instR : RadcomC06Faithful.RRegular W P]
+    {E : SeedEcTower.Curve} {q : RadcomC06Faithful.PacketRF W P E}
+    {s : Finset ℕ} {c : ℝ}
+    (z07 : RadcomMegaC07C08.Zonal W)
+    (hhere : z07.toHere = RadcomMegaC04C06.Zonal.toHere)
+    (h : RadcomMegaC04C06.PacketRFBasic q s c) :
+    @SpineP677.PacketBasicFixed W z07.toHere P
+      (cast (by rw [hhere]) instR) E
+      (cast (by rw [hhere]) q) z07 s c := by
+  letI : RadcomMegaC07C08.Zonal W := z07
+  cases z07
+  simp only [] at hhere
+  subst hhere
+  exact
+    { toPacketLawsFixed := lawsFixed _ rfl h.toPacketRFLaws
+      reg := fun hv hr B w g hb =>
+        h.reg hv (packetRow04 hr) B w g (ratReal04 hb) }
 
 end E131
