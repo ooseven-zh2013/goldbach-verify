@@ -18,11 +18,8 @@ theorem Conjectures.Bsd.PortExistenceOrderOfLfunctionNumberField : (by
           (∀ s : ℂ, 3 / 2 < s.re → L s = E.LSeries s) ∧
           meromorphicOrderAt L 1 = Module.finrank ℤ E.Point)) := by
   intro hL hO K hF hNF E hE
-  haveI := hF
-  haveI := hNF
-  haveI := hE
-  obtain ⟨L, hM, hA⟩ := hL K E
-  exact ⟨L, hM, hA, hO K E L hM hA⟩
+  obtain ⟨L, hM, hA⟩ := @hL K hF hNF E hE
+  exact ⟨L, hM, hA, @hO K hF hNF E hE L hM hA⟩
 
 theorem Conjectures.Bsd.PortRankSaturationOfLowerCoreRational : (by
   classical
