@@ -44,15 +44,6 @@ theorem fanFam07 {L Λ ι : Type*} [Lattice L] {lo hi : L} {s : Set ι}
     rw [ha _ hi']
     exact fanStable07 (h.stable hi' hj' hij g t)
 
-theorem rfPacket07 {W : SeedC03.Coh} [RadcomMegaC04C06.Zonal W]
-    [RadcomMegaC07C08.Zonal W] {P : SeedC04.GoodSet} {E : SeedEcTower.Curve}
-    {F : W.C.RF} {a : ℝ} {σ : RadcomMegaC04C06.RFPacket W E}
-    (h : RadcomMegaC04C06.IsRFPacket F P a σ) :
-    RadcomMegaC07C08.IsRFPacket F P a σ where
-  fan B w := fan07 (h.fan B w)
-  spec_fan := fun {p} hp {d} hd B w => fan07 (h.spec_fan hp hd B w)
-  map_rad := h.map_rad
-  map_res := h.map_res
 
 theorem packetRow04 {s : Finset ℕ} {v : SeedC03.QRow ℕ}
     (h : SeedC04.PacketRow s v) : RadcomMegaC04C06.PacketRow s v := by
@@ -74,7 +65,7 @@ theorem posDefOn04 {A : SeedC03.HMat ℕ} {s : Finset ℕ}
     intro i j hij
     exact hrows hij
   have h2 := h hrows' hx'
-  rw [SeedEcTower.HMat.quad, ← TowerUnified.qmatEquiv_adj,
+  rw [SeedEcTower.HMat.quad, TowerUnified.hmatEquiv_mat, ← TowerUnified.qmatEquiv_adj,
     ← TowerUnified.qmatEquiv_mul, ← TowerUnified.qmatEquiv_mul] at h2
   exact h2
 
@@ -89,22 +80,33 @@ theorem coreFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
     (hhere : z07.toHere = RadcomMegaC04C06.Zonal.toHere)
     (h : RadcomMegaC04C06.PacketRFCore q s c) :
     @SpineP677.PacketCoreFixed W z07.toHere P
-      (cast (by rw [hhere]) instR) E
-      (cast (by rw [hhere]) q) z07 s c := by
+      (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
+        @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
+      (cast (show @RadcomC06Faithful.PacketRF W RadcomMegaC04C06.Zonal.toHere P instR E =
+        @RadcomC06Faithful.PacketRF W z07.toHere P
+          (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
+            @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
+        from by rw [hhere]) q) z07 s c := by
   letI : RadcomMegaC07C08.Zonal W := z07
   cases z07
   simp only [] at hhere
   subst hhere
+  letI : (RadcomC06Faithful.R W P).Length :=
+    (RadcomC06Faithful.rpack W P).length
   exact
       { wall := ⟨h.wall.laws, h.wall.cover, h.wall.rk⟩
         le := fun hv hr B w g b => h.le hv (packetRow04 hr) B w g b
         packet_ok := fun hv hpd hr =>
-          rfPacket07 (h.packet hv (posDefOn04 hpd) (packetRow04 hr))
+          let hpkt := h.packet hv (posDefOn04 hpd) (packetRow04 hr)
+          { fan := fun B w => fan07 (hpkt.fan B w)
+            spec_fan := fun {p} hp {d} hd B w => fan07 (hpkt.spec_fan hp hd B w)
+            map_rad := hpkt.map_rad
+            map_res := hpkt.map_res }
         map_wall := fun hv hp hr B w g b =>
           h.map_wall hv hp (packetRow04 hr) B w g b
         inf := fun hv hpd hr ht ht0 htle B w g =>
           h.inf hv (posDefOn04 hpd) (packetRow04 hr) (ratReal04 ht) ht0 htle B w g
-        inf_spec := fun hv hpd hr ht ht0 htle hp hd B w g =>
+        inf_spec := fun hv hpd hr ht ht0 htle {p} {d} hp hd B w g =>
           h.inf_spec hv (posDefOn04 hpd) (packetRow04 hr) (ratReal04 ht) ht0 htle
             hp hd B w g }
 
@@ -123,8 +125,13 @@ theorem lawsFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
     (hhere : z07.toHere = RadcomMegaC04C06.Zonal.toHere)
     (h : RadcomMegaC04C06.PacketRFLaws q s c) :
     @SpineP677.PacketLawsFixed W z07.toHere P
-      (cast (by rw [hhere]) instR) E
-      (cast (by rw [hhere]) q) z07 s c := by
+      (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
+        @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
+      (cast (show @RadcomC06Faithful.PacketRF W RadcomMegaC04C06.Zonal.toHere P instR E =
+        @RadcomC06Faithful.PacketRF W z07.toHere P
+          (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
+            @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
+        from by rw [hhere]) q) z07 s c := by
   letI : RadcomMegaC07C08.Zonal W := z07
   cases z07
   simp only [] at hhere
@@ -135,7 +142,7 @@ theorem lawsFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
         fanFam07 (fun i hi =>
           span_unitRow_diag hi hdiag (posDefOn04 hpd))
           (h.fam hv (posDefOn04 hpd) hdiag B w)
-      pair := fun hv hpd hdiag hi hj hij hz B w g g' hb hb' =>
+      pair := fun hv hpd hdiag hi hj hij hz B w g g' ⦃b b'⦄ hb hb' =>
         h.pair hv (posDefOn04 hpd) hdiag hi hj hij hz B w g g' hb hb' }
 
 theorem basicFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
@@ -146,15 +153,20 @@ theorem basicFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
     (hhere : z07.toHere = RadcomMegaC04C06.Zonal.toHere)
     (h : RadcomMegaC04C06.PacketRFBasic q s c) :
     @SpineP677.PacketBasicFixed W z07.toHere P
-      (cast (by rw [hhere]) instR) E
-      (cast (by rw [hhere]) q) z07 s c := by
+      (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
+        @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
+      (cast (show @RadcomC06Faithful.PacketRF W RadcomMegaC04C06.Zonal.toHere P instR E =
+        @RadcomC06Faithful.PacketRF W z07.toHere P
+          (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
+            @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
+        from by rw [hhere]) q) z07 s c := by
   letI : RadcomMegaC07C08.Zonal W := z07
   cases z07
   simp only [] at hhere
   subst hhere
   exact
     { toPacketLawsFixed := lawsFixed _ rfl h.toPacketRFLaws
-      reg := fun hv hr B w g hb =>
+      reg := fun hv hr B w g ⦃b⦄ hb =>
         h.reg hv (packetRow04 hr) B w g (ratReal04 hb) }
 
 end E131
