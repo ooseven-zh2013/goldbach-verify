@@ -31,6 +31,7 @@ theorem verify104_0 : (∀ n p : ℕ, Nat.Prime p → p ∣ n → p ∣ n / p - 
       omega
     rw [heq] at hsub
     exact hsub
+  have hp2 : 2 ≤ p := hp.two_le
   have hcop : Nat.Coprime p (p - 1) :=
     hp.coprime_iff_not_dvd.mpr (fun h => by
       have hle2 : p ≤ p - 1 := Nat.le_of_dvd (by omega) h
