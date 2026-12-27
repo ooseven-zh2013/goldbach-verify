@@ -146,7 +146,7 @@ private theorem sum_inv_eq_zero_mod16 (m : ℕ) (hm : 8 ∣ m) :
     ∑ k ∈ S 2 m, ((k : ZMod 16))⁻¹ = 0 := by
   obtain ⟨s, hs⟩ := hm
   have h16 : (16 : ℕ) ∣ 2 * m := ⟨s, by rw [hs]; ring⟩
-  refine Finset.sum_involution (fun k => 2 * m - k) ?_ ?_ ?_ ?_
+  refine Finset.sum_involution (fun k _ => 2 * m - k) ?_ ?_ ?_ ?_
   · intro k hk
     rw [mem_S] at hk
     have hcast : ((2 * m - k : ℕ) : ZMod 16) = -(k : ZMod 16) := by
@@ -197,7 +197,7 @@ private theorem prod_S_eq_one (m : ℕ) (hm : 8 ∣ m) :
   have hcast : ZMod.castHom (by norm_num : (16 : ℕ) ∣ 512) (ZMod 16)
       (∑ k ∈ S 2 m, ((k : ZMod 512))⁻¹) = 0 := by
     rw [map_sum]
-    rw [← sum_inv_eq_zero_mod16 m hm]
+    rw [← sum_inv_eq_zero_mod16 m ⟨s, hs⟩]
     refine Finset.sum_congr rfl (fun k hk => ?_)
     rw [mem_S] at hk
     have hcop : k.Coprime 512 := by
@@ -277,7 +277,7 @@ theorem Conjectures.Oeis.A005809TwoPowerExclusion : (∀ a : ℕ, 2 ≤ a → ¬
           exact h
         have h := A005809TwoPowerAux.step_two (2 ^ a) hm
         rw [show 2 ^ (a + 1) = 2 * 2 ^ a from pow_succ' 2 a]
-        exact h.trans ih
+        exact h.trans (ih (by omega))
     intro hcon
     have hdvd : (512 : ℕ) ∣ (2 ^ a) ^ 3 := by
       rw [← pow_mul]
