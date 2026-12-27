@@ -86,7 +86,7 @@ theorem coreFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
         @RadcomC06Faithful.PacketRF W z07.toHere P
           (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
             @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
-        from by rw [hhere]) q) z07 s c := by
+        from by cases z07; simp only [] at hhere; subst hhere; rfl) q) z07 s c := by
   letI : RadcomMegaC07C08.Zonal W := z07
   cases z07
   simp only [] at hhere
@@ -106,9 +106,10 @@ theorem coreFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
           h.map_wall hv hp (packetRow04 hr) B w g b
         inf := fun hv hpd hr ht ht0 htle B w g =>
           h.inf hv (posDefOn04 hpd) (packetRow04 hr) (ratReal04 ht) ht0 htle B w g
-        inf_spec := fun hv hpd hr ht ht0 htle {p} {d} hp hd B w g =>
-          h.inf_spec hv (posDefOn04 hpd) (packetRow04 hr) (ratReal04 ht) ht0 htle
-            hp hd B w g }
+        inf_spec := by
+          intro A v t hv hpd hr ht ht0 htle p d hp hd B w g
+          exact h.inf_spec hv (posDefOn04 hpd) (packetRow04 hr) (ratReal04 ht)
+            ht0 htle hp hd B w g }
 
 theorem span_unitRow_diag {A : SeedC03.HMat ℕ} {s : Finset ℕ} {i : ℕ}
     (hi : i ∈ s) (hdiag : ∀ i j : ℕ, i ≠ j → A i j = 0)
@@ -131,7 +132,7 @@ theorem lawsFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
         @RadcomC06Faithful.PacketRF W z07.toHere P
           (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
             @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
-        from by rw [hhere]) q) z07 s c := by
+        from by cases z07; simp only [] at hhere; subst hhere; rfl) q) z07 s c := by
   letI : RadcomMegaC07C08.Zonal W := z07
   cases z07
   simp only [] at hhere
@@ -159,7 +160,7 @@ theorem basicFixed {W : SeedC03.Coh} [RadcomMegaC04C06.Coords W]
         @RadcomC06Faithful.PacketRF W z07.toHere P
           (cast (show @RadcomC06Faithful.RRegular W RadcomMegaC04C06.Zonal.toHere P =
             @RadcomC06Faithful.RRegular W z07.toHere P from by rw [hhere]) instR) E
-        from by rw [hhere]) q) z07 s c := by
+        from by cases z07; simp only [] at hhere; subst hhere; rfl) q) z07 s c := by
   letI : RadcomMegaC07C08.Zonal W := z07
   cases z07
   simp only [] at hhere
