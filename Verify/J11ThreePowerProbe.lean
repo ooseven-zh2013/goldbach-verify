@@ -298,7 +298,7 @@ theorem Conjectures.Oeis.A005809ThreePowerExclusion : (∀ a : ℕ, 2 ≤ a → 
         exact h
       have h := A005809ThreePowerAux.step_three (3 ^ a) hm
       rw [show 3 ^ (a + 1) = 3 * 3 ^ a from pow_succ' 3 a]
-      exact h.trans (ih (by omega))
+      exact h.trans ih
   intro hcon
   have hdvd : (243 : ℕ) ∣ (3 ^ a) ^ 3 := by
     rw [← pow_mul]
