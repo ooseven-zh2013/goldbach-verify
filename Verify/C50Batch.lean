@@ -47,7 +47,7 @@ let Arithmetic : Prop :=
   obtain ⟨a', ha', hrank⟩ := hRB L hL
   have hEq : (a' : ℕ∞) = (a : ℕ∞) := ha'.symm.trans ha
   have haa : a' = a := by exact_mod_cast hEq
-  subst haa
+  rw [haa] at hrank
   show Module.rank ℤ E.toAffine.Point ≤ (a : Cardinal)
   exact hrank
 
@@ -64,6 +64,7 @@ theorem Conjectures.Bsd.PortOrderRationalOfNumberField : (by
         (∀ s : ℂ, 3 / 2 < s.re → L s = E.LSeries s) →
         meromorphicOrderAt L 1 = Module.finrank ℤ E.Point)) := by
   intro h E hE L hM hEq
+  haveI := hE
   exact h ℚ E L hM hEq
 
 theorem Conjectures.Bsd.PortLeadingUnconditionalOfShaRational : (by
@@ -158,6 +159,8 @@ theorem Conjectures.Bsd.PortLeadingUnconditionalOfShaRational : (by
         ((Ω * reg * Nat.card S * T / (Real.sqrt |(NumberField.discr K : ℝ)| *
           (Nat.card (AddCommGroup.torsion E.Point) : ℝ) ^ 2) : ℝ) : ℂ))) := by
   intro hLead hSha K E _instEll _instFin
-    _h _B _reg _instTop _instDisc _act _rep _S _dmin _Omega _factor _T
+    _h _B _reg _act _rep _S _dmin _Omega _factor _T
     L hM hEq hOrd
+  haveI := _instEll
+  haveI := _instFin
   exact hLead E L hM hEq hOrd (hSha E)
