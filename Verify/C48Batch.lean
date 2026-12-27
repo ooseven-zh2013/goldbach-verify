@@ -45,7 +45,11 @@ theorem Conjectures.Bsd.PortIndependentOfLower : (by
           ∀ v : Fin m → ℤ, IsOfFinAddOrder (∑ i, v i • P i) → v = 0)) := by
   intro lf IsL pr h E hE L hL m hm
   have hr : (m : Cardinal) ≤ Module.rank ℤ E.Point := h E L hL m hm
-  obtain ⟨P, hP⟩ := (Module.rank_le_iff_exists_linearIndependent).mp hr
+  obtain ⟨s, hs_card, hs⟩ := exists_finset_linearIndependent_of_le_rank hr
+  have hcard : Fintype.card s = m := by simp [hs_card]
+  let e := Fintype.equivFinOfCardEq hcard
+  let P : Fin m → E.Point := fun i => ((e.symm i : s) : E.Point)
+  have hP : LinearIndependent ℤ P := hs.comp e.symm e.symm.injective
   refine ⟨P, fun v hv => ?_⟩
   obtain ⟨n, hn, h0⟩ := hv.exists_nsmul_eq_zero
   have hsum : ∑ i, ((n : ℤ) * v i) • P i = 0 := by
