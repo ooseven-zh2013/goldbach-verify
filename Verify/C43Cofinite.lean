@@ -70,10 +70,7 @@ theorem Conjectures.Bsd.PortCofiniteOfFour :
       linarith
     refine le_trans ?_ (mul_le_mul_of_nonneg_right hD
       (Finset.sum_nonneg fun i _ => sq_nonneg (m i)))
-    convert hconst using 2
-    apply Finset.sum_congr rfl
-    intro q _
-    simp [Conjectures.Bsd.SeedTests.Window.mark]
+    simpa [Conjectures.Bsd.SeedTests.Window.mark] using hconst
   -- Long test: divert with `k = 24`; positive debit uses `hdebit`,
   -- nonpositive threshold uses the zero-debit spinless bound.
   have hlong : Conjectures.Bsd.SeedTests.Window.CellLong S e.θ e.flip r := by
