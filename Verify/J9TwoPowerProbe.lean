@@ -142,6 +142,12 @@ private theorem prod_one_add_of_sq_eq_zero {R ι : Type*} [CommRing R]
     rw [prod_insert ha, sum_insert ha, ih]
     linear_combination (x a * ∑ i ∈ s, x i) * ht
 
+private theorem inv_eq_of_mul_eq_one_coprime (n x : ℕ) (y : ZMod n)
+    (hx : x.Coprime n) (h : (x : ZMod n) * y = 1) :
+    ((x : ZMod n))⁻¹ = y := by
+  have hw := ZMod.coe_mul_inv_eq_one (n := n) x hx
+  linear_combination y * hw - ((x : ZMod n))⁻¹ * h
+
 private theorem sum_inv_eq_zero_mod16 (m : ℕ) (hm : 8 ∣ m) :
     ∑ k ∈ S 2 m, ((k : ZMod 16))⁻¹ = 0 := by
   obtain ⟨s, hs⟩ := hm
@@ -157,14 +163,33 @@ private theorem sum_inv_eq_zero_mod16 (m : ℕ) (hm : 8 ∣ m) :
         rw [h2]
         exact (ZMod.natCast_eq_zero_iff _ _).mpr h16
       exact eq_neg_of_add_eq_zero_left hsum
-    rw [hcast, inv_neg, add_neg_cancel]
+    have hcopk : k.Coprime 16 := by
+      have h := ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hk.2.2).symm
+      have h4 := h.pow_right 4
+      norm_num at h4
+      exact h4
+    have hcopg : (2 * m - k).Coprime 16 := by
+      have hodd : ¬ 2 ∣ (2 * m - k) := by
+        intro hdvd
+        apply hk.2.2
+        obtain ⟨t, ht⟩ := hdvd
+        exact ⟨m - t, by omega⟩
+      have h := ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hodd).symm
+      have h4 := h.pow_right 4
+      norm_num at h4
+      exact h4
+    have hu := ZMod.coe_mul_inv_eq_one (n := 16) k hcopk
+    have hmul : ((2 * m - k : ℕ) : ZMod 16) * (-((k : ZMod 16))⁻¹) = 1 := by
+      rw [hcast, neg_mul_neg]
+      exact hu
+    rw [inv_eq_of_mul_eq_one_coprime 16 (2 * m - k) _ hcopg hmul, add_neg_cancel]
   · intro k hk _
     rw [mem_S] at hk
     intro hkm
     have hkeq : k = m := by omega
     apply hk.2.2
     rw [hkeq, hs]
-    exact dvd_mul_right 2 (4 * s)
+    exact ⟨4 * s, by ring⟩
   · intro k hk
     rw [mem_S] at hk ⊢
     refine ⟨?_, by omega, ?_⟩
@@ -177,8 +202,8 @@ private theorem sum_inv_eq_zero_mod16 (m : ℕ) (hm : 8 ∣ m) :
       exact dvd_mul_right 2 m
     · intro hdvd
       apply hk.2.2
-      have h := Nat.dvd_sub' (dvd_mul_right 2 m) hdvd
-      rwa [show 2 * m - (2 * m - k) = k by omega] at h
+      obtain ⟨t, ht⟩ := hdvd
+      exact ⟨m - t, by omega⟩
   · intro k hk
     rw [mem_S] at hk
     omega
