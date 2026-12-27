@@ -379,7 +379,7 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
       intro hdvd
       apply hkS.2.2
       have h1 : p ∣ p * m - (p * m - k) :=
-        Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
+        Nat.dvd_sub (dvd_mul_right p m) hdvd
       rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
     · intro k hk k' hk' heq
       obtain ⟨-, hklt⟩ := hmem k hk
@@ -393,7 +393,7 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
       intro hdvd
       apply hkS.2.2
       have h1 : p ∣ p * m - (p * m - k) :=
-        Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
+        Nat.dvd_sub (dvd_mul_right p m) hdvd
       rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
     · intro k _
       rfl
@@ -411,7 +411,7 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
       intro hdvd
       apply hkS.2.2
       have h1 : p ∣ p * m - (p * m - k) :=
-        Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
+        Nat.dvd_sub (dvd_mul_right p m) hdvd
       rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
     have hu := ZMod.coe_mul_inv_eq_one (n := p ^ 6) k hcopk
     have hv := ZMod.coe_mul_inv_eq_one (n := p ^ 6) (p * m - k) hcopk'
@@ -592,7 +592,7 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
           intro hdvd
           apply hk.2.2
           have h1 : p ∣ p * m - (p * m - k) :=
-            Nat.dvd_sub (Nat.sub_le _ _) (dvd_mul_right p m) hdvd
+            Nat.dvd_sub (dvd_mul_right p m) hdvd
           rwa [Nat.sub_sub_self (le_of_lt hklt)] at h1
         rw [castHom_inv (p ^ 2) (p ^ 6) _ hdvd2 hcop']
         have hpm0 : ((p * m : ℕ) : ZMod (p ^ 2)) = 0 := by
@@ -638,16 +638,20 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
       have h0 : ((p ^ 4 : ℕ) : ZMod (p ^ 6))
           * ((∑ k ∈ S p m, ((k : ZMod (p ^ 6))⁻¹)) ^ 2
             - ∑ k ∈ S p m, (((k : ZMod (p ^ 6))⁻¹)) ^ 2) = 0 := by
+        have hS1 : ZMod.castHom hdvd2 (ZMod (p ^ 2))
+            (∑ k ∈ S p m, ((k : ZMod (p ^ 6))⁻¹)) = 0 := by
+          rw [map_sum, ← sum_inv_S p m hp h5]
+          exact sum_congr rfl (fun k hk => castHom_inv (p ^ 2) (p ^ 6) k hdvd2
+            (hcop k hk))
+        have hQ2 : ZMod.castHom hdvd2 (ZMod (p ^ 2))
+            (∑ k ∈ S p m, (((k : ZMod (p ^ 6))⁻¹)) ^ 2) = 0 := by
+          rw [map_sum, ← sum_inv_sq_S_p2 p m hp h5 hpm']
+          refine sum_congr rfl (fun k hk => ?_)
+          rw [map_pow, castHom_inv (p ^ 2) (p ^ 6) k hdvd2 (hcop k hk)]
         refine mul_eq_zero_of_castHom (p ^ 2) (p ^ 6) (p ^ 4) hdvd2
           (dvd_of_eq (by ring)) _ ?_
-        rw [map_sub, map_pow, map_sum, map_sum, ← sum_inv_S p m hp h5,
-          ← sum_inv_sq_S_p2 p m hp h5 hpm']
-        congr 1
-        · congr 1
-          refine sum_congr rfl (fun k hk => castHom_inv (p ^ 2) (p ^ 6) k hdvd2
-            (hcop k hk))
-        · refine sum_congr rfl (fun k hk => ?_)
-          rw [map_pow, castHom_inv (p ^ 2) (p ^ 6) k hdvd2 (hcop k hk)]
+        rw [map_sub, map_pow, hS1, hQ2]
+        simp
       rwa [Nat.cast_pow] at h0
     linear_combination
       ((t + 2 * (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6)))
