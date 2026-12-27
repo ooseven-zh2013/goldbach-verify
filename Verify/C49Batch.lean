@@ -52,14 +52,16 @@ let Arithmetic : Prop :=
       ∃ a : ℕ, analyticOrderAt L 1 = (a : ℕ∞) ∧ pointRank E ≤ (a : Cardinal))) := by
   intro lf IsL Euler IsC RankBound EllipticRH Radial Arithmetic h
     localFactor IsLFunction pointRank E hE L hL
-  obtain ⟨hRB, -, hRad⟩ := h E.toWeierstrassCurve inferInstance
-  have hL' : IsL E.toWeierstrassCurve L := hL
+  obtain ⟨hRB, -, hRad⟩ := h E hE
+  have hL' : IsL E L := hL
   obtain ⟨a, ha, hrank⟩ := hRB L hL'
   obtain ⟨L0, hEuler, hdiff0, -⟩ := hRad
-  refine ⟨fun s hs => ?_, a, ha, hrank⟩
-  have hEq : L s = L0 s := (hL'.2 s hs).unique (hEuler s hs)
-  rw [hEq]
-  exact (hdiff0 s (by linarith)).2
+  refine ⟨?_, a, ha, ?_⟩
+  · intro s hs
+    rw [(hL'.2 s hs).unique (hEuler s hs)]
+    exact (hdiff0 s (by linarith)).2
+  · show Module.rank ℤ E.toAffine.Point ≤ (a : Cardinal)
+    exact hrank
 
 theorem Conjectures.Bsd.PortStripOfErArithmeticRoot : (by
   classical
@@ -92,7 +94,7 @@ let Arithmetic : Prop :=
     (Arithmetic) →
     (∀ E : WeierstrassCurve ℚ, E.IsElliptic → ∀ L : ℂ → ℂ, IsL E L →
     ∀ s : ℂ, 1 < s.re → s.re ≤ 3/2 → L s ≠ 0)) := by
-  intro lf IsL Euler IsC RankBound EllipticRH Radial Arithmetic h E hE L hL s hs1 -
+  intro lf IsL Euler IsC RankBound EllipticRH Radial Arithmetic h E hE L hL s hs1 _hs2
   obtain ⟨-, -, hRad⟩ := h E hE
   obtain ⟨L0, hEuler, hdiff0, -⟩ := hRad
   have hopen : IsOpen {z : ℂ | 1 < z.re} :=
