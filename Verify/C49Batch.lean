@@ -3,7 +3,9 @@ import Mathlib
 #check @HasProd.unique
 #check @DifferentiableOn.analyticOnNhd
 #check @AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
-#check @Complex.convex_halfspace_re_gt
+#check @Complex.reLm
+#check @Convex.linear_preimage
+#check @convex_Ioi
 #check @Convex.isPreconnected
 
 theorem Conjectures.Bsd.PortUpperOfErArithmeticRoot : (by
@@ -33,7 +35,7 @@ let Radial : WeierstrassCurve ℚ → Prop := fun E =>
       ∀ c : ℝ, c < r → ∀ᶠ x : ℝ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
         c < x * (deriv L (1 + (x : ℂ)) / L (1 + (x : ℂ))).re
 let Arithmetic : Prop :=
-  ∀ E : WeierstrassCurve ℚ, E.IsElliptic → RankBound E ∧ EllipticRH E ∧ Radial E
+  ∀ E : WeierstrassCurve ℚ, E.IsElliptic → RankBound E ∧ EllipticRH E ∧ Radial E;
     (Arithmetic) →
     (let localFactor : (E : WeierstrassCurve.Affine ℚ) → ℂ → Nat.Primes → ℂ :=
       fun E s p =>
@@ -86,7 +88,7 @@ let Radial : WeierstrassCurve ℚ → Prop := fun E =>
       ∀ c : ℝ, c < r → ∀ᶠ x : ℝ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
         c < x * (deriv L (1 + (x : ℂ)) / L (1 + (x : ℂ))).re
 let Arithmetic : Prop :=
-  ∀ E : WeierstrassCurve ℚ, E.IsElliptic → RankBound E ∧ EllipticRH E ∧ Radial E
+  ∀ E : WeierstrassCurve ℚ, E.IsElliptic → RankBound E ∧ EllipticRH E ∧ Radial E;
     (Arithmetic) →
     (∀ E : WeierstrassCurve ℚ, E.IsElliptic → ∀ L : ℂ → ℂ, IsL E L →
     ∀ s : ℂ, 1 < s.re → s.re ≤ 3/2 → L s ≠ 0)) := by
@@ -106,6 +108,6 @@ let Arithmetic : Prop :=
     exact (hL.2 z hz).unique (hEuler z hz)
   have hEq : Set.EqOn L L0 {z : ℂ | 1 < z.re} :=
     hanL.eqOn_of_preconnected_of_eventuallyEq hanL0
-      (Complex.convex_halfspace_re_gt 1).isPreconnected (by norm_num) hev
+      ((convex_Ioi (1 : ℝ)).linear_preimage Complex.reLm).isPreconnected (by norm_num) hev
   rw [hEq hs1]
   exact (hdiff0 s hs1).2
