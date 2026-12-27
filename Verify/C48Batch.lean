@@ -56,10 +56,7 @@ theorem Conjectures.Bsd.PortIndependentOfLower : (by
     have h1 : (n : ℤ) • (∑ i, v i • P i) = 0 := by
       simpa using h0
     rw [Finset.smul_sum] at h1
-    refine h1.trans_eq ?_
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [smul_smul]
+    simpa [smul_smul] using h1
   have hcoeff := (linearIndependent_iff'.mp hP) Finset.univ
     (fun i => (n : ℤ) * v i) (by simpa using hsum)
   funext i
