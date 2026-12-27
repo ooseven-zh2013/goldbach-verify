@@ -49,7 +49,7 @@ private theorem pair_inv_add {R : Type*} [CommRing R] (p k u v : R) (hp : p ^ 2 
     (hu : k * u = 1) (hv : (p - k) * v = 1) : u + v = -(p * u ^ 2) := by
   linear_combination (1 + p * u) * (-u * hv - v * hu) + u ^ 2 * v * hp
 
-private theorem two_mul_prod {R ι : Type*} [CommRing R] (t : R) (ht : t ^ 3 = 0)
+private theorem two_mul_prod {R ι : Type*} [CommRing R] [DecidableEq ι] (t : R) (ht : t ^ 3 = 0)
     (x : ι → R) (s : Finset ι) :
     2 * ∏ i ∈ s, (1 + t * x i) = 2 + 2 * t * (∑ i ∈ s, x i)
       + t ^ 2 * ((∑ i ∈ s, x i) ^ 2 - ∑ i ∈ s, (x i) ^ 2) := by
@@ -144,7 +144,7 @@ private theorem not_dvd_block {p q i : ℕ} (hi : i < p - 1) (hp : 5 ≤ p) :
   intro h
   have hmod : (q * p + (i + 1)) % p = i + 1 := by
     have e : q * p + (i + 1) = (i + 1) + q * p := by ring
-    rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+    rw [e, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
   rw [Nat.dvd_iff_mod_eq_zero] at h
   omega
 
@@ -188,7 +188,7 @@ private theorem sum_S {M : Type*} [AddCommMonoid M] (p m : ℕ) (hp : 5 ≤ p) (
     have hmod : ∀ q i : ℕ, i < p - 1 → (q * p + (i + 1)) % p = i + 1 := by
       intro q i hi
       have e : q * p + (i + 1) = (i + 1) + q * p := by ring
-      rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+      rw [e, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
     have hi_eq : i = i' := by
       have h := congrArg (· % p) heq
       rw [hmod q i hqi.2, hmod q' i' hqi'.2] at h
@@ -202,7 +202,8 @@ private theorem sum_S {M : Type*} [AddCommMonoid M] (p m : ℕ) (hp : 5 ≤ p) (
       = ∑ x ∈ (range m) ×ˢ (range (p - 1)), f (x.1 * p + (x.2 + 1)) := by
         rw [hset]
         exact sum_image hinj
-    _ = ∑ q ∈ range m, ∑ i ∈ range (p - 1), f (q * p + (i + 1)) := sum_product
+    _ = ∑ q ∈ range m, ∑ i ∈ range (p - 1), f (q * p + (i + 1)) :=
+        sum_product (range m) (range (p - 1)) (fun x : ℕ × ℕ => f (x.1 * p + (x.2 + 1)))
 
 private theorem inv_block (p q i : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) (hi : i < p - 1) :
     (((q * p + (i + 1) : ℕ) : ZMod (p ^ 2))⁻¹)
@@ -224,6 +225,7 @@ private theorem inv_block (p q i : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) (hi : i < 
         = (q : ZMod (p ^ 2)) * (p : ZMod (p ^ 2)) + ((i + 1 : ℕ) : ZMod (p ^ 2)) := by
       push_cast; ring
     rw [e] at h
+    rw [hv_def]
     exact h
   linear_combination
     (u - (q : ZMod (p ^ 2)) * (p : ZMod (p ^ 2)) * u ^ 2) * hv
@@ -266,7 +268,6 @@ private theorem sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
         rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, ← sum_mul]
         congr 1
         rw [← sum_mul]
-        refine sum_congr rfl (fun q _ => by ring)
     _ = 0 := by
         rw [hA, mul_zero, zero_sub, neg_eq_zero]
         calc ((∑ q ∈ range m, (q : ZMod (p ^ 2))) * (p : ZMod (p ^ 2)))
@@ -335,8 +336,7 @@ private theorem sum_inv_sq_S_p2 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
             * ∑ i ∈ range (p - 1), (((i + 1 : ℕ) : ZMod (p ^ 2))⁻¹) ^ 3 := by
     intro q _
     rw [sum_sub_distrib, ← mul_sum]
-  rw [sum_congr rfl hinner, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul,
-    ← sum_mul]
+  rw [sum_congr rfl hinner, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul]
   have hfactor : ∀ q ∈ range m,
       (2 * (q : ZMod (p ^ 2)) * (p : ZMod (p ^ 2)))
         * ∑ i ∈ range (p - 1), (((i + 1 : ℕ) : ZMod (p ^ 2))⁻¹) ^ 3
@@ -420,7 +420,7 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
           = (k : ZMod (p ^ 6)) * ((p * m - k : ℕ) : ZMod (p ^ 6)) := by
         push_cast; ring
       rw [e]
-      exact (eq_inv_of_mul_eq_one_left hmul).symm
+      exact (eq_inv_of_mul_eq_one_right hmul).symm
     have hcast : ((p * m - k : ℕ) : ZMod (p ^ 6))
         = (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6)) - (k : ZMod (p ^ 6)) := by
       rw [Nat.cast_sub (le_of_lt hklt)]
@@ -440,26 +440,29 @@ private theorem two_mul_sum_inv_S (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
         sum_congr rfl hterm
     _ = _ := by rw [← mul_sum]
 
+private theorem prod_Icc_one (f : ℕ → ℕ) (n : ℕ) :
+    ∏ k ∈ Icc 1 n, f k = ∏ i ∈ range n, f (i + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [prod_Icc_succ_top (by omega : 1 ≤ n + 1), ih, prod_range_succ]
+
 private theorem prod_Icc_id (n : ℕ) : ∏ k ∈ Icc 1 n, k = n.factorial := by
-  rw [prod_Icc_eq_prod_range]
-  simp only [Nat.add_sub_cancel]
-  rw [← prod_range_add_one_eq_factorial]
-  refine prod_congr rfl (fun i _ => by ring)
+  rw [prod_Icc_one (fun k => k) n, ← prod_range_add_one_eq_factorial]
 
 private theorem prod_Icc_shift (n : ℕ) :
     ∏ k ∈ Icc 1 n, (2 * n + k) = n.factorial * Nat.choose (3 * n) n := by
-  have hasc := Nat.ascFactorial_eq_factorial_mul_choose (2 * n + 1) n
-  have e : 2 * n + 1 + n - 1 = 3 * n := by omega
-  rw [e, Nat.ascFactorial_eq_prod_range] at hasc
-  rw [prod_Icc_eq_prod_range]
-  simp only [Nat.add_sub_cancel]
-  rw [← hasc]
+  have hasc := Nat.ascFactorial_eq_factorial_mul_choose (2 * n) n
+  rw [Nat.ascFactorial_eq_prod_range] at hasc
+  have e : 2 * n + n = 3 * n := by ring
+  rw [e] at hasc
+  rw [prod_Icc_one (fun k => 2 * n + k) n, ← hasc]
   refine prod_congr rfl (fun i _ => by ring)
 
 private theorem prod_multiples (p m : ℕ) (hp : 0 < p) (f : ℕ → ℕ) :
     ∏ k ∈ (Icc 1 (p * m)).filter (fun k => p ∣ k), f k
       = ∏ j ∈ Icc 1 m, f (p * j) := by
-  refine Finset.prod_bij (fun j _ => p * j) ?_ ?_ ?_ ?_
+  refine (Finset.prod_bij (fun j _ => p * j) ?_ ?_ ?_ ?_).symm
   · intro j hj
     simp only [mem_Icc] at hj
     simp only [mem_filter, mem_Icc]
@@ -470,11 +473,11 @@ private theorem prod_multiples (p m : ℕ) (hp : 0 < p) (f : ℕ → ℕ) :
     simp only [mem_filter, mem_Icc] at hk
     obtain ⟨j, hj⟩ := hk.2
     refine ⟨j, ?_, hj.symm⟩
-    simp only [mem_Icc]
     constructor
     · by_contra h0
       push_neg at h0
-      interval_cases j
+      have hj0 : j = 0 := by omega
+      subst hj0
       simp at hj
       omega
     · have hle : p * j ≤ p * m := by rw [← hj]; exact hk.1.2
@@ -527,7 +530,7 @@ private theorem choose_identity (p m : ℕ) (hp : 0 < p) :
             * (Nat.choose (3 * m) m * ∏ k ∈ S p m, (k + 2 * (p * m))) := by ring
   exact Nat.mul_left_cancel (by positivity) key
 
-private theorem isUnit_prod {ι : Type*} (p : ℕ) (s : Finset ι) (f : ι → ZMod (p ^ 6))
+private theorem isUnit_prod {ι : Type*} [DecidableEq ι] (p : ℕ) (s : Finset ι) (f : ι → ZMod (p ^ 6))
     (h : ∀ k ∈ s, IsUnit (f k)) : IsUnit (∏ k ∈ s, f k) := by
   induction s using Finset.induction with
   | empty => simp
@@ -602,8 +605,9 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
   have hA : 2 * t * ∑ k ∈ S p m, ((k : ZMod (p ^ 6))⁻¹) = 0 := by
     have hpair := two_mul_sum_inv_S p m hp h5
     linear_combination
-      (2 * (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6))) * hpair
-      - (2 * (s : ZMod (p ^ 6)) ^ 2) * hp4T
+      (2 * ∑ k ∈ S p m, ((k : ZMod (p ^ 6))⁻¹)) * ht
+      + (2 * (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6))) * hpair
+      + (2 * (s : ZMod (p ^ 6)) ^ 2) * hp4T
       + (2 * (p : ZMod (p ^ 6)) ^ 2
           * (∑ k ∈ S p m, (((k * (p * m - k) : ℕ) : ZMod (p ^ 6))⁻¹))
           * ((m : ZMod (p ^ 6)) + (p : ZMod (p ^ 6)) * (s : ZMod (p ^ 6))))
@@ -629,13 +633,17 @@ private theorem prod_S_eq_one_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p)
           rw [map_pow, castHom_inv (p ^ 2) (p ^ 6) k hdvd2 (hcop k hk)]
       rwa [Nat.cast_pow] at h0
     linear_combination
-      (4 * (s : ZMod (p ^ 6)) ^ 2) * hp4y
+      ((t + 2 * (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6)))
+        * ((∑ k ∈ S p m, ((k : ZMod (p ^ 6))⁻¹)) ^ 2
+          - ∑ k ∈ S p m, (((k : ZMod (p ^ 6))⁻¹)) ^ 2)) * ht
+      + (4 * (s : ZMod (p ^ 6)) ^ 2) * hp4y
       + (4 * (p : ZMod (p ^ 6)) ^ 2
           * ((∑ k ∈ S p m, ((k : ZMod (p ^ 6))⁻¹)) ^ 2
             - ∑ k ∈ S p m, (((k : ZMod (p ^ 6))⁻¹)) ^ 2)
           * ((m : ZMod (p ^ 6)) + (p : ZMod (p ^ 6)) * (s : ZMod (p ^ 6))))
         * hm_cast
   have h := two_mul_prod t ht3 (fun k => ((k : ZMod (p ^ 6))⁻¹)) (S p m)
+  dsimp only at h
   have h2 : 2 * ∏ k ∈ S p m, (1 + t * ((k : ZMod (p ^ 6))⁻¹)) = 2 * 1 := by
     linear_combination h + hA + hB
   have hu2 : IsUnit (2 : ZMod (p ^ 6)) := by
@@ -669,7 +677,7 @@ theorem step_p6 (p m : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) (hpm : p ∣ m) :
         (coprime_pow_of_not_dvd p k 6 hp hk.2.2)
       push_cast
       linear_combination (-(2 * (p : ZMod (p ^ 6)) * (m : ZMod (p ^ 6)))) * hu
-    rw [prod_congr rfl hfactor, ← prod_mul_distrib, prod_S_eq_one_p6 p m hp h5 hpm,
+    rw [prod_congr rfl hfactor, prod_mul_distrib, prod_S_eq_one_p6 p m hp h5 hpm,
       mul_one]
   rw [hB] at hid'
   have hunit : IsUnit (∏ k ∈ S p m, (k : ZMod (p ^ 6))) := by
