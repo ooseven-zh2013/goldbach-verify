@@ -51,19 +51,15 @@ theorem Conjectures.Bsd.PortLowerOfSpine : (by
       Conjectures.Bsd.NonvanishingRational E L hL 2 (by norm_num)
     have hdiff : Differentiable ℂ L := hL.1
     have htop : analyticOrderAt L 1 ≠ ⊤ := by
-      rcases (hdiff.analyticAt (1 : ℂ)).eventually_eq_zero_or_eventually_ne_zero
-        with he | he
-      · exfalso
-        have ha : AnalyticOnNhd ℂ L Set.univ :=
-          fun z _ => hdiff.analyticAt z
-        have e : L = fun _ => (0 : ℂ) :=
-          ha.eq_of_eventuallyEq analyticOnNhd_const (z₀ := (1 : ℂ)) he
-        exact hne (congrFun e 2)
-      · intro htop
-        rw [analyticOrderAt_eq_top_iff] at htop
-        obtain ⟨z, hz1, hz2⟩ := (he.and htop).exists
-        exact hz1 hz2
-    exact ENat.ne_top_iff_exists.mp htop
+      intro htop
+      rw [analyticOrderAt_eq_top] at htop
+      have ha : AnalyticOnNhd ℂ L Set.univ :=
+        fun z _ => hdiff.analyticAt z
+      have e : L = fun _ => (0 : ℂ) :=
+        ha.eq_of_eventuallyEq analyticOnNhd_const (z₀ := (1 : ℂ)) htop
+      exact hne (congrFun e 2)
+    obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp htop
+    exact ⟨k, hk.symm⟩
   have indep : ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (L : ℂ → ℂ),
       IsLFunctionA E L → ∀ m : ℕ, (m : ℕ∞) ≤ analyticOrderAt L 1 →
       ∃ P : Fin m → E.Point,
@@ -79,10 +75,12 @@ theorem Conjectures.Bsd.PortLowerOfSpine : (by
     obtain ⟨a, b, hab, c, hc⟩ :=
       Conjectures.Bsd.ClosureLowShortBridge.1 Ew hEw
     have hLW : IsLFunctionW Ew L := hL
+    have hc' : c • Ew = WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ :
+        WeierstrassCurve ℤ) (Int.castRingHom ℚ) := hc
     obtain ⟨P, ind⟩ := spine a b hab k
       (lt_of_lt_of_le (Nat.pos_of_ne_zero m0) hm)
-      ⟨Ew, hEw, c, hc, L, hLW, hk⟩
-    rw [← hc] at P ind
+      ⟨Ew, hEw, c, hc', L, hLW, hk⟩
+    rw [← hc'] at P ind
     have hp : LinearIndependent ℤ P := Fintype.linearIndependent_iff.mpr
       fun g hg i => congrFun (ind g hg) i
     have hq := (hp.comp _ (Fin.castLE_injective hm)).map'
@@ -98,7 +96,7 @@ theorem Conjectures.Bsd.PortLowerOfSpine : (by
     rw [← Nat.cast_smul_eq_nsmul ℤ, Finset.smul_sum] at hz
     simpa only [mul_smul] using hz
   refine ⟨indep, fun E hE L hL m hm => ?_⟩
-  obtain ⟨P, hP⟩ := indep E hE L hL m hm
+  obtain ⟨P, hP⟩ := indep E L hL m hm
   have hi : LinearIndependent ℤ P := Fintype.linearIndependent_iff.mpr (by
     intro v hv i
     exact congrFun (hP v (by rw [hv]; simp)) i)

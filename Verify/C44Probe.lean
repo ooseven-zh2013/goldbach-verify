@@ -17,10 +17,3 @@ example (E : WeierstrassCurve.Affine ℚ) :
 example (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] :
     (⟨E.a₁, E.a₂, E.a₃, E.a₄, E.a₆⟩ : WeierstrassCurve ℚ).IsElliptic := inferInstance
 
-example (L : ℂ → ℂ) (h : Differentiable ℂ L)
-    (he : ∀ᶠ z : ℂ in 𝓝[≠] (1 : ℂ), L z ≠ 0) :
-    analyticOrderAt L 1 ≠ ⊤ := by
-  intro htop
-  rw [analyticOrderAt_eq_top_iff] at htop
-  exact (he.and (htop.mono fun z hz => hz)).exists.elim
-    fun z ⟨hz1, hz2⟩ => hz1 hz2
