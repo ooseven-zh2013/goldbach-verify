@@ -1,6 +1,6 @@
 import Mathlib
 
-theorem Conjectures.Bsd.PortRadcomEightysevenCoefficient : (by
+theorem Conjectures.Bsd.PortRadcomEightyeightCoefficient : (by
   classical
   exact
     let lf : WeierstrassCurve ℚ → ℂ → Nat.Primes → ℂ := fun E s p =>
@@ -25,34 +25,34 @@ theorem Conjectures.Bsd.PortRadcomEightysevenCoefficient : (by
         ∃ u : WeierstrassCurve.VariableChange ℚ,
           u • E = WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ : WeierstrassCurve ℤ)
             (Int.castRingHom ℚ) ∧
-          ∃ L : ℂ → ℂ, IsL E L ∧ analyticOrderAt L 1 = ((87 : ℕ) : ℕ∞)) →
-      ∃ P : Fin 87 → (WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ : WeierstrassCurve ℤ)
+          ∃ L : ℂ → ℂ, IsL E L ∧ analyticOrderAt L 1 = ((88 : ℕ) : ℕ∞)) →
+      ∃ P : Fin 88 → (WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ : WeierstrassCurve ℤ)
           (Int.castRingHom ℚ)).toAffine.Point,
-        (∀ i : Fin 87, P i ≠ 0) ∧
-        (∀ (i : Fin 87) (n : ℤ), n • P i = 0 → n = 0) ∧
-        (∀ v : Fin 87 → ℤ, (∑ i, v i • P i) = 0 → ∀ i : Fin 87, v i = 0) ∧
-        Function.Injective (fun v : Fin 87 → ℤ => ∑ i, v i • P i))) := by
+        (∀ i : Fin 88, P i ≠ 0) ∧
+        (∀ (i : Fin 88) (n : ℤ), n • P i = 0 → n = 0) ∧
+        (∀ v : Fin 88 → ℤ, (∑ i, v i • P i) = 0 → ∀ i : Fin 88, v i = 0) ∧
+        Function.Injective (fun v : Fin 88 → ℤ => ∑ i, v i • P i))) := by
   intro lf IsL Euler h a b hab hex
-  obtain ⟨P, hP⟩ := h a b hab 87 (by norm_num) hex
+  obtain ⟨P, hP⟩ := h a b hab 88 (by norm_num) hex
   refine ⟨P, ?_, ?_, ?_, ?_⟩
   · intro i hi
-    have hsum : (∑ j, (Pi.single i (1 : ℤ) : Fin 87 → ℤ) j • P j) = 0 := by
+    have hsum : (∑ j, (Pi.single i (1 : ℤ) : Fin 88 → ℤ) j • P j) = 0 := by
       rw [Finset.sum_eq_single i]
       · simp [hi]
       · intro j _ hji
         simp [Pi.single_eq_of_ne hji]
       · simp
-    have hv := hP (Pi.single i (1 : ℤ) : Fin 87 → ℤ) hsum
+    have hv := hP (Pi.single i (1 : ℤ) : Fin 88 → ℤ) hsum
     have hi1 := congrFun hv i
     simp at hi1
   · intro i n hn
-    have hsum : (∑ j, (Pi.single i n : Fin 87 → ℤ) j • P j) = n • P i := by
+    have hsum : (∑ j, (Pi.single i n : Fin 88 → ℤ) j • P j) = n • P i := by
       rw [Finset.sum_eq_single i]
       · simp
       · intro j _ hji
         simp [Pi.single_eq_of_ne hji]
       · simp
-    have hv := hP (Pi.single i n : Fin 87 → ℤ) (by rw [hsum]; exact hn)
+    have hv := hP (Pi.single i n : Fin 88 → ℤ) (by rw [hsum]; exact hn)
     have hi1 := congrFun hv i
     simpa using hi1
   · intro v hv i

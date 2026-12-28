@@ -1,6 +1,6 @@
 import Mathlib
 
-theorem Conjectures.Bsd.PortStripDeficitFiftyfiveFiftysixth : (by
+theorem Conjectures.Bsd.PortStripDeficitFiftysevenFiftyeighth : (by
   classical
   exact
     let lf : WeierstrassCurve ℚ → ℂ → Nat.Primes → ℂ := fun E s p =>
@@ -18,27 +18,27 @@ theorem Conjectures.Bsd.PortStripDeficitFiftyfiveFiftysixth : (by
         ∀ᶠ x : ℝ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
           (r : ℝ) - 1 / 2 < x * (deriv L (1 + (x : ℂ)) / L (1 + (x : ℂ))).re) →
     (∀ E : WeierstrassCurve ℚ, E.IsElliptic → ∀ L : ℂ → ℂ, IsL E L →
-      ((55 : ℕ) : Cardinal) ≤ Module.rank ℤ E.toAffine.Point →
+      ((57 : ℕ) : Cardinal) ≤ Module.rank ℤ E.toAffine.Point →
       (∀ᶠ x : ℝ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
-        (109 / 2 : ℝ) < x * (deriv L (1 + (x : ℂ)) / L (1 + (x : ℂ))).re) ∧
-      L ((41 / 40 : ℝ) : ℂ) ≠ 0 ∧ L ((40 / 39 : ℝ) : ℂ) ≠ 0 ∧
-      L ((39 / 38 : ℝ) : ℂ) ≠ 0)) := by
+        (113 / 2 : ℝ) < x * (deriv L (1 + (x : ℂ)) / L (1 + (x : ℂ))).re) ∧
+      L ((43 / 42 : ℝ) : ℂ) ≠ 0 ∧ L ((42 / 41 : ℝ) : ℂ) ≠ 0 ∧
+      L ((41 / 40 : ℝ) : ℂ) ≠ 0)) := by
   intro lf IsL Euler hstrip hdef E hE L hL hrank
-  have hev := hdef E hE L hL 55 (by norm_num) hrank
+  have hev := hdef E hE L hL 57 (by norm_num) hrank
   refine ⟨?_, ?_, ?_, ?_⟩
   · filter_upwards [hev] with x hx
     linarith [hx]
+  · exact hstrip E hE L hL ((43 / 42 : ℝ) : ℂ) (by
+      simp only [Complex.ofReal_re]
+      norm_num) (by
+      simp only [Complex.ofReal_re]
+      norm_num)
+  · exact hstrip E hE L hL ((42 / 41 : ℝ) : ℂ) (by
+      simp only [Complex.ofReal_re]
+      norm_num) (by
+      simp only [Complex.ofReal_re]
+      norm_num)
   · exact hstrip E hE L hL ((41 / 40 : ℝ) : ℂ) (by
-      simp only [Complex.ofReal_re]
-      norm_num) (by
-      simp only [Complex.ofReal_re]
-      norm_num)
-  · exact hstrip E hE L hL ((40 / 39 : ℝ) : ℂ) (by
-      simp only [Complex.ofReal_re]
-      norm_num) (by
-      simp only [Complex.ofReal_re]
-      norm_num)
-  · exact hstrip E hE L hL ((39 / 38 : ℝ) : ℂ) (by
       simp only [Complex.ofReal_re]
       norm_num) (by
       simp only [Complex.ofReal_re]
