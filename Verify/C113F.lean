@@ -1,6 +1,6 @@
 import Mathlib
 
-theorem Conjectures.Bsd.PortIndependentFortythreeCoefficient : (by
+theorem Conjectures.Bsd.PortIndependentFortysixCoefficient : (by
   classical
   exact
     let localFactor : (E : WeierstrassCurve.Affine ℚ) → ℂ → Nat.Primes → ℂ :=
@@ -16,37 +16,37 @@ theorem Conjectures.Bsd.PortIndependentFortythreeCoefficient : (by
         ∃ P : Fin m → E.Point,
           ∀ v : Fin m → ℤ, IsOfFinAddOrder (∑ i, v i • P i) → v = 0) →
     (∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (L : ℂ → ℂ), IsLFunction E L →
-      ((43 : ℕ) : ℕ∞) ≤ analyticOrderAt L 1 →
-        ∃ P : Fin 43 → E.Point,
-          (∀ v : Fin 43 → ℤ, (∑ i, v i • P i) = 0 → ∀ i : Fin 43, v i = 0) ∧
-          (∀ i : Fin 43, P i ≠ 0) ∧
-          (∀ (i : Fin 43) (n : ℤ), IsOfFinAddOrder (n • P i) → n = 0) ∧
-          (∀ v : Fin 43 → ℤ, IsOfFinAddOrder (∑ i, v i • P i) → v = 0))) := by
+      ((46 : ℕ) : ℕ∞) ≤ analyticOrderAt L 1 →
+        ∃ P : Fin 46 → E.Point,
+          (∀ v : Fin 46 → ℤ, (∑ i, v i • P i) = 0 → ∀ i : Fin 46, v i = 0) ∧
+          (∀ i : Fin 46, P i ≠ 0) ∧
+          (∀ (i : Fin 46) (n : ℤ), IsOfFinAddOrder (n • P i) → n = 0) ∧
+          (∀ v : Fin 46 → ℤ, IsOfFinAddOrder (∑ i, v i • P i) → v = 0))) := by
   intro localFactor IsLFunction h E instE L hL hm
-  obtain ⟨P, hP⟩ := h E L hL 43 hm
+  obtain ⟨P, hP⟩ := h E L hL 46 hm
   refine ⟨P, ?_, ?_, ?_, ?_⟩
   · intro v hv i
     have hv0 := hP v (by rw [hv]; exact ⟨1, by norm_num, by simp [Function.IsPeriodicPt, Function.IsFixedPt]⟩)
     rw [hv0]
     rfl
   · intro i hi
-    have hsum : (∑ j, (Pi.single i (1 : ℤ) : Fin 43 → ℤ) j • P j) = 0 := by
+    have hsum : (∑ j, (Pi.single i (1 : ℤ) : Fin 46 → ℤ) j • P j) = 0 := by
       rw [Finset.sum_eq_single i]
       · simp [hi]
       · intro j _ hji
         simp [Pi.single_eq_of_ne hji]
       · simp
-    have hv := hP (Pi.single i (1 : ℤ) : Fin 43 → ℤ) (by rw [hsum]; exact ⟨1, by norm_num, by simp [Function.IsPeriodicPt, Function.IsFixedPt]⟩)
+    have hv := hP (Pi.single i (1 : ℤ) : Fin 46 → ℤ) (by rw [hsum]; exact ⟨1, by norm_num, by simp [Function.IsPeriodicPt, Function.IsFixedPt]⟩)
     have hi1 := congrFun hv i
     simp at hi1
   · intro i n hn
-    have hsum : (∑ j, (Pi.single i n : Fin 43 → ℤ) j • P j) = n • P i := by
+    have hsum : (∑ j, (Pi.single i n : Fin 46 → ℤ) j • P j) = n • P i := by
       rw [Finset.sum_eq_single i]
       · simp
       · intro j _ hji
         simp [Pi.single_eq_of_ne hji]
       · simp
-    have hv := hP (Pi.single i n : Fin 43 → ℤ) (by rw [hsum]; exact hn)
+    have hv := hP (Pi.single i n : Fin 46 → ℤ) (by rw [hsum]; exact hn)
     have hi1 := congrFun hv i
     simpa using hi1
   · intro v hv

@@ -111,6 +111,6 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "c113verify",
+ "name": "c113verifyb",
  "lakeDir": ".lake"
 }
