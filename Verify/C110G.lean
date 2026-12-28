@@ -22,10 +22,10 @@ theorem Conjectures.Bsd.PortArithmeticRadialFortyfourFortyfifth : (by
       ∃ L : ℂ → ℂ, Euler E L ∧
         (∀ᶠ x : ℝ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
           (87 / 2 : ℝ) < x * (deriv L (1 + (x : ℂ)) / L (1 + (x : ℂ))).re) ∧
-        DifferentiableAt ℂ L ((44 / 44 : ℝ) : ℂ) ∧ L ((44 / 44 : ℝ) : ℂ) ≠ 0)) := by
+        DifferentiableAt ℂ L ((44 / 42 : ℝ) : ℂ) ∧ L ((44 / 42 : ℝ) : ℂ) ≠ 0)) := by
   intro lf IsL Euler h E hE hrank
   obtain ⟨L, hEuler, hstrip, hradial⟩ := h E hE
-  have hpoint := hstrip ((44 / 44 : ℝ) : ℂ) (by
+  have hpoint := hstrip ((44 / 42 : ℝ) : ℂ) (by
     simp only [Complex.ofReal_re]
     norm_num)
   exact ⟨L, hEuler, hradial 44 hrank (87 / 2) (by norm_num), hpoint.1, hpoint.2⟩
