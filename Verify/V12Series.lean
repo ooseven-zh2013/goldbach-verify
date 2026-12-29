@@ -58,9 +58,9 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
             · subst hij
               simp [Matrix.diagonal]
             · simp [Matrix.diagonal, hij]
-    rw [hadj, Matrix.mulVec_diagonal] at key
+    rw [hadj] at key
     have hi := congrFun key i
-    simp only [Pi.mul_apply] at hi
+    rw [Matrix.mulVec_diagonal] at hi
     rw [hi]
     simp [Matrix.mulVec, Matrix.dotProduct, map_sum, map_mul]
   obtain ⟨d0, hd0⟩ : ∃ d0 : Polynomial K, Ideal.span {d0} = S :=
@@ -128,5 +128,5 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
   have h2 : d' ∣ d := (hd'prop d).mpr ((hmem d).mp hd_mem)
   calc d' = normalize d' :=
         (Polynomial.Monic.normalize_eq_self hd'monic).symm
-    _ = normalize d := Associated.normalize_eq (associated_of_dvd_dvd h2 h1)
+    _ = normalize d := normalize_eq_normalize_iff_associated.mpr (associated_of_dvd_dvd h2 h1)
     _ = d := Polynomial.Monic.normalize_eq_self hdmonic
