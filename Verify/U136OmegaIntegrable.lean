@@ -510,7 +510,6 @@ theorem cubic_poly_eval {F : Type*} [Field F] (B e D x : F) :
     (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).eval x
       = 4 * x ^ 3 + B * x ^ 2 + e * x + D := by
   simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X]
-  ring
 
 theorem exists_factor_complex (B e D : ℂ) :
     ∃ a b c : ℂ, (∀ z : ℂ, 4 * z ^ 3 + B * z ^ 2 + e * z + D
@@ -532,20 +531,19 @@ theorem exists_factor_complex (B e D : ℂ) :
   refine ⟨a, b, c, fun z => ?_, ?_, ?_, ?_⟩
   · have h := congrArg (eval z) hfactor
     rw [hP, cubic_poly_eval] at h
-    rw [h]
-    simp
-    ring
-  · have h := congrArg (Polynomial.coeff · 2) hfactor
+    simp only [eval_mul, eval_sub, eval_C, eval_X, mul_one] at h
+    linear_combination h
+  · have h := congrArg (fun q : Polynomial ℂ => q.coeff 2) hfactor
     rw [hP, cubic_poly_coeff_two] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ]
     ring
-  · have h := congrArg (Polynomial.coeff · 1) hfactor
+  · have h := congrArg (fun q : Polynomial ℂ => q.coeff 1) hfactor
     rw [hP, cubic_poly_coeff_one] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ]
     ring
-  · have h := congrArg (Polynomial.coeff · 0) hfactor
+  · have h := congrArg (fun q : Polynomial ℂ => q.coeff 0) hfactor
     rw [hP, cubic_poly_coeff_zero] at h
     rw [h]
     simp
@@ -659,19 +657,19 @@ theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
     rw [h]
     simp [hQeval x]
   have hBrel : B = p1 - 4 * r := by
-    have h := congrArg (Polynomial.coeff · 2) hQ
+    have h := congrArg (fun q : Polynomial ℝ => q.coeff 2) hQ
     rw [hP, cubic_poly_coeff_two] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ, hQcoeff2, hp1]
     ring
   have herel : e = q1 - p1 * r := by
-    have h := congrArg (Polynomial.coeff · 1) hQ
+    have h := congrArg (fun q : Polynomial ℝ => q.coeff 1) hQ
     rw [hP, cubic_poly_coeff_one] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ, hQcoeff2, hp1, hq1]
     ring
   have hDrel : D = -q1 * r := by
-    have h := congrArg (Polynomial.coeff · 0) hQ
+    have h := congrArg (fun q : Polynomial ℝ => q.coeff 0) hQ
     rw [hP, cubic_poly_coeff_zero] at h
     rw [h]
     simp [hq1]
