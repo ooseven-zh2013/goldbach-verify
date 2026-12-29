@@ -1,13 +1,12 @@
 import Mathlib
-open MeasureTheory
-#check @measurable_const_mul
-#check @measurable_mul_const
-#check @continuous_const_mul
-#check @continuous_mul_const
-#check @MeasureTheory.Measure.IsOpenPosMeasure.open_pos
-#check @MeasureTheory.IntegrableOn.finset_sum
-#check @integrableOn_finset_sum
-#check @MeasureTheory.integrableOn_finset_sum
+#check @TopologicalSpace.SecondCountableTopology.of_subtype
+#check @IsClosed.locallyCompactSpace
+#check @IsClosed.locallyCompactSpace_of_isClosed
+example {G : Type} [Group G] [TopologicalSpace G] [SecondCountableTopology G]
+    (U : Subgroup G) : SecondCountableTopology U := by infer_instance
+example {G : Type} [Group G] [TopologicalSpace G] [LocallyCompactSpace G]
+    (U : Subgroup G) (hU : IsClosed (U : Set G)) : LocallyCompactSpace U := by
+  exact?
 
 
 namespace V249
@@ -173,7 +172,11 @@ lemma phi_locallyConstant (K : Subgroup G) (hKopen : IsOpen (K : Set G))
     rw [hk']
   · have hU : IsOpen (K : Set G)ᶜ := hKclosed.isOpen_compl
     filter_upwards [hU.mem_nhds hx] with y hy
-    exact (dif_neg hy).trans (dif_neg hx).symm
+    show (@dite ℂ (y ∈ K) (Classical.propDecidable _)
+        (fun h => LinearMap.trace ℂ V (ρ (r ⟨y, h⟩)).toLinearMap) (fun _ => 0))
+      = (@dite ℂ (x ∈ K) (Classical.propDecidable _)
+        (fun h => LinearMap.trace ℂ V (ρ (r ⟨x, h⟩)).toLinearMap) (fun _ => 0))
+    rw [dif_neg hy, dif_neg hx]
 
 end V249
 
@@ -597,12 +600,12 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
   haveI : ν.IsMulLeftInvariant := by
     constructor
     intro a
-    rw [hνdef, ← Measure.map_map (measurable_const_mul a) (measurable_mul_const t),
-      ← Measure.map_map (measurable_mul_const t) (measurable_const_mul a)]
     have hcomp : (fun u : U => a * u) ∘ (· * t) = (· * t) ∘ (fun u : U => a * u) := by
       funext u
       simp [mul_assoc]
-    rw [hcomp, MeasureTheory.Measure.IsMulLeftInvariant.map_mul_left_eq_self a]
+    rw [hνdef, Measure.map_map (measurable_const_mul a) (measurable_mul_const t),
+      hcomp, ← Measure.map_map (measurable_mul_const t) (measurable_const_mul a),
+      MeasureTheory.Measure.IsMulLeftInvariant.map_mul_left_eq_self a]
   haveI : IsFiniteMeasureOnCompacts ν := by
     constructor
     intro K hKcomp
@@ -618,16 +621,19 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
           simpa using hy
       rw [this]
       exact hKcomp.image (continuous_id.mul continuous_const)
-    exact hpre.measure_lt_top μ
+    exact hpre.measure_lt_top
   -- both μ and ν are scalar multiples of haarMeasure on D
   set K₀ : TopologicalSpace.PositiveCompacts U :=
-    ⟨D, hDcomp, by rwa [interior_eq_self.mpr hDopen]⟩ with hK₀def
-  have hμeq : μ = μ D • Measure.haarMeasure K₀ :=
-    Measure.haarMeasure_unique μ K₀
-  have hνeq : ν = ν D • Measure.haarMeasure K₀ :=
-    Measure.haarMeasure_unique ν K₀
-  have hμDpos : 0 < μ D := measure_open_pos μ hDopen hDnonempty
-  have hμDfin : μ D < ⊤ := hDcomp.measure_lt_top μ
+    ⟨D, hDcomp, by rw [hDopen.interior_eq]; exact hDnonempty⟩ with hK₀def
+  have hK₀coe : (K₀ : Set U) = D := rfl
+  have hμeq : μ = μ D • Measure.haarMeasure K₀ := by
+    have h := Measure.haarMeasure_unique μ K₀
+    rwa [hK₀coe] at h
+  have hνeq : ν = ν D • Measure.haarMeasure K₀ := by
+    have h := Measure.haarMeasure_unique ν K₀
+    rwa [hK₀coe] at h
+  have hμDpos : 0 < μ D := MeasureTheory.Measure.IsOpenPosMeasure.open_pos μ hDopen hDnonempty
+  have hμDfin : μ D < ⊤ := hDcomp.measure_lt_top
   have hνD : ν D = μ ((· * t⁻¹) '' D) := by
     rw [hνdef, Measure.map_apply (measurable_mul_const t) hDopen.measurableSet]
     congr 1
@@ -640,12 +646,12 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
       simpa using hy
   have hνDpos : 0 < ν D := by
     rw [hνD]
-    apply measure_open_pos μ
+    apply MeasureTheory.Measure.IsOpenPosMeasure.open_pos μ
     · exact (Homeomorph.mulRight t⁻¹).isOpenMap D hDopen
     · exact hDnonempty.image _
   have hνDfin : ν D < ⊤ := by
     rw [hνD]
-    exact (hDcomp.image (continuous_id.mul continuous_const)).measure_lt_top μ
+    exact (hDcomp.image (continuous_id.mul continuous_const)).measure_lt_top
   -- c = ν(D) / μ(D) in ℝ≥0
   set c : ℝ≥0 := (ν D).toNNReal / (μ D).toNNReal with hcdef
   have hcpos : 0 < c := by
@@ -654,7 +660,8 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
     · exact ENNReal.toNNReal_pos hνDpos.ne' hνDfin.ne
     · exact ENNReal.toNNReal_pos hμDpos.ne' hμDfin.ne
   have hcmap : ν = c • μ := by
-    rw [hνeq, hμeq, smul_smul]
+    rw [hνeq, hμeq]
+    show ν D • Measure.haarMeasure K₀ = ((c : ℝ≥0∞) * μ D) • Measure.haarMeasure K₀
     congr 1
     -- (c : ℝ≥0∞) * μ D = ν D
     have h1 : ((c : ℝ≥0) : ℝ≥0∞) * μ D = ν D := by
@@ -826,7 +833,7 @@ theorem depthZeroPoincare : (∀ (G F V : Type) [Group G] [TopologicalSpace G] [
       apply hWne
       exact Submodule.finrank_eq_zero.mp (by exact_mod_cast hfin)
   · -- Haar vanishing
-    intro U _ _ μ _ D _hUclosed hDcomp hDopen hfund h𝒩U g
+    intro U _ _ μ _ D hUclosed hDcomp hDopen hfund h𝒩U g
     have hPcont : Continuous P := hPloc.continuous
     have hfcont : Continuous (fun u : U => P (u.val * g)) :=
       hPcont.comp (continuous_subtype_val.mul continuous_const)
@@ -918,6 +925,10 @@ theorem depthZeroPoincare : (∀ (G F V : Type) [Group G] [TopologicalSpace G] [
         apply Subtype.ext
         have h' : (⟨δ1.val.val, δ1.property⟩ : Γ) = ⟨δ2.val.val, δ2.property⟩ := h
         exact congrArg (fun γ : Γ => γ.val) h'
+    haveI : SecondCountableTopology U := by
+      infer_instance
+    haveI : LocallyCompactSpace U := by
+      infer_instance
     -- apply scalar lemma for each a and average
     have hscalar : ∀ a : N, ∃ c : ℝ≥0, 0 < c ∧
         ∫ u in D, P (u.val * g * (kk a).val) ∂μ
@@ -947,21 +958,27 @@ theorem depthZeroPoincare : (∀ (G F V : Type) [Group G] [TopologicalSpace G] [
               (hPcont.comp ((continuous_subtype_val.mul continuous_const).mul
                 continuous_const)).continuousOn.integrableOn_compact hDcomp
             have hsumint : ∀ s : Finset N,
+                IntegrableOn (fun u : U => ∑ b ∈ s, P (u.val * g * (kk b).val)) D μ ∧
                 (∑ a ∈ s, ∫ u in D, P (u.val * g * (kk a).val) ∂μ)
                   = ∫ u in D, ∑ a ∈ s, P (u.val * g * (kk a).val) ∂μ := by
               intro s
               classical
               induction s using Finset.induction with
-              | empty => simp
+              | empty =>
+                constructor
+                · simpa using (integrable_const (0 : ℂ)).integrableOn
+                · simp
               | insert a s ha ih =>
                 have hpoint : ∀ u : U, (∑ b ∈ insert a s, P (u.val * g * (kk b).val))
                     = P (u.val * g * (kk a).val)
                       + ∑ b ∈ s, P (u.val * g * (kk b).val) :=
                   fun u => Finset.sum_insert ha
-                simp only [hpoint]
-                rw [Finset.sum_insert ha, ih, integral_add (hint a)]
-                exact IntegrableOn.sum s (fun b _ => hint b)
-            exact hsumint Finset.univ
+                constructor
+                · simp only [hpoint]
+                  exact (hint a).add ih.1
+                · simp only [hpoint]
+                  rw [Finset.sum_insert ha, ih.2, integral_add (hint a) ih.1]
+            exact (hsumint Finset.univ).2
         _ = 0 := by
             simp only [havg, integral_zero]
     have hcoeff : (∑ a : N, (cc a : ℂ)) ≠ 0 := by
