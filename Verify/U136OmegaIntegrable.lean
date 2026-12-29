@@ -5,7 +5,7 @@ open MeasureTheory Metric Set
 namespace U136
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasureSpace E]
+  [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [(volume : Measure E).IsAddHaarMeasure]
 
 theorem integrable_indicator_ball_norm_sub_rpow (c : E) {p r : ℝ}
@@ -268,7 +268,6 @@ theorem integrable_complex_norm_const_mul_prod_sub {k a b c : ℂ} (hk : k ≠ 0
   have h := (integrable_complex_norm_prod_sub hab hac hbc).const_mul ‖k‖⁻¹
   refine h.congr (Filter.Eventually.of_forall fun z => ?_)
   simp only [norm_mul, mul_inv]
-  ring
 
 theorem integrable_real_prod_abs_rpow_neg {a b c : ℝ}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
