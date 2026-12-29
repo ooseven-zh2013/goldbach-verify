@@ -43,13 +43,24 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
     have hadj : (Matrix.adjugate M).map Polynomial.toPowerSeries *
           M.map Polynomial.toPowerSeries =
         Matrix.diagonal (fun _ => M.det.toPowerSeries) := by
-      have h := Matrix.adjugate_mul M
-      have h2 := congrArg
-        (fun N : Matrix I I (Polynomial K) => N.map Polynomial.toPowerSeries) h
-      simpa [Matrix.map_mul, Matrix.map_smul, Matrix.map_one,
-        Matrix.smul_one_eq_diagonal] using h2
-    rw [hadj, Matrix.diagonal_mulVec] at key
+      have hψ : ∀ N : Matrix I I (Polynomial K),
+          N.map Polynomial.toPowerSeries =
+            N.map Polynomial.coeToPowerSeries.ringHom := fun N => rfl
+      calc (Matrix.adjugate M).map Polynomial.toPowerSeries *
+              M.map Polynomial.toPowerSeries
+          = ((Matrix.adjugate M * M).map
+              Polynomial.coeToPowerSeries.ringHom) := by
+            rw [hψ, hψ, Matrix.map_mul]
+        _ = Matrix.diagonal (fun _ => M.det.toPowerSeries) := by
+            rw [Matrix.adjugate_mul]
+            ext i j
+            by_cases hij : i = j
+            · subst hij
+              simp [Matrix.diagonal]
+            · simp [Matrix.diagonal, hij]
+    rw [hadj, Matrix.mulVec_diagonal] at key
     have hi := congrFun key i
+    simp only [Pi.mul_apply] at hi
     rw [hi]
     simp [Matrix.mulVec, Matrix.dotProduct, map_sum, map_mul]
   obtain ⟨d0, hd0⟩ : ∃ d0 : Polynomial K, Ideal.span {d0} = S :=
@@ -117,5 +128,5 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
   have h2 : d' ∣ d := (hd'prop d).mpr ((hmem d).mp hd_mem)
   calc d' = normalize d' :=
         (Polynomial.Monic.normalize_eq_self hd'monic).symm
-    _ = normalize d := (associated_of_dvd_dvd h2 h1).normalize_eq
+    _ = normalize d := Associated.normalize_eq (associated_of_dvd_dvd h2 h1)
     _ = d := Polynomial.Monic.normalize_eq_self hdmonic
