@@ -533,7 +533,14 @@ theorem coeff_two_quad (a b : ℂ) :
   rw [h]
   show ((C 4 * (X - C a)) * (X - C b)).coeff (1 + 1) = 4
   rw [coeff_mul_X_sub_C]
-  simp
+  have e1 : (C 4 * (X - C a)).coeff 1 = 4 := by
+    rw [coeff_C_mul]
+    simp
+  have e2 : (C 4 * (X - C a)).coeff 2 = 0 := by
+    rw [coeff_C_mul]
+    simp
+  rw [e1, e2]
+  ring
 
 theorem coeff_zero_quad (a b : ℂ) :
     (C 4 * (X - C a) * (X - C b)).coeff 0 = 4 * a * b := by
