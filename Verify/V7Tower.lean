@@ -19,7 +19,7 @@ theorem towerPrescribedDown (A : ℕ → Type) [∀ n, AddCommGroup (A n)]
       · simp
       · intro n hn
         by_cases hnk : n = k
-        · subst hnk
+        · rw [hnk]
           have e1 : (fun n => if h : n = k + 1 then h.symm ▸ a else x n) k
               = f k a + b k := by
             simp [hx, show ¬ k = k + 1 by omega]
@@ -52,15 +52,25 @@ theorem towerPrescribedUp (A : ℕ → Type) [∀ n, AddCommGroup (A n)]
         cast (congrArg A (by omega : k + (n - k) = n)) (y (n - k)) else 0)
         (k + m) = y m := by
     intro m
-    simp [show k + m - k = m by omega]
+    have e : k + m - k = m := by omega
+    have key : ∀ h : A (k + m) = A (k + m), cast h (y m) = y m := by
+      intro h
+      cases h
+      rfl
+    simp only [dif_pos (show k ≤ k + m by omega), e]
+    exact key _
   refine ⟨fun n => if h : k ≤ n then
     cast (congrArg A (by omega : k + (n - k) = n)) (y (n - k)) else 0, ?_, ?_⟩
   · simpa [hy0] using hx 0
   · intro n hn
     obtain ⟨m, hm⟩ : ∃ m, n = k + m := ⟨n - k, by omega⟩
     subst hm
-    rw [hx m, show k + m + 1 = k + (m + 1) by omega, hx (m + 1), hys m,
-      hs m (y m)]
+    show (fun n => if h : k ≤ n then
+        cast (congrArg A (by omega : k + (n - k) = n)) (y (n - k)) else 0)
+        (k + m) - f (k + m) ((fun n => if h : k ≤ n then
+        cast (congrArg A (by omega : k + (n - k) = n)) (y (n - k)) else 0)
+        (k + (m + 1))) = b (k + m)
+    rw [hx m, hx (m + 1), hys m, hs m (y m)]
     abel
 
 theorem towerPrescribedSolve (A : ℕ → Type) [∀ n, AddCommGroup (A n)]
