@@ -625,7 +625,8 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
   have hνeq : ν = ν D • Measure.haarMeasure K₀ := by
     have h := Measure.haarMeasure_unique ν K₀
     rwa [hK₀coe] at h
-  have hμDpos : 0 < μ D := MeasureTheory.Measure.IsOpenPosMeasure.open_pos μ hDopen hDnonempty
+  have hμDpos : 0 < μ D := pos_iff_ne_zero.mpr
+    (MeasureTheory.Measure.IsOpenPosMeasure.open_pos D hDopen hDnonempty)
   have hμDfin : μ D < ⊤ := hDcomp.measure_lt_top
   have hνD : ν D = μ ((· * t⁻¹) '' D) := by
     rw [hνdef, Measure.map_apply (measurable_mul_const t) hDopen.measurableSet]
