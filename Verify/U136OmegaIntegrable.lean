@@ -511,6 +511,54 @@ theorem cubic_poly_eval {F : Type*} [Field F] (B e D x : F) :
       = 4 * x ^ 3 + B * x ^ 2 + e * x + D := by
   simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X]
 
+theorem coeff_one_quad (a b : ℂ) :
+    (C 4 * (X - C a) * (X - C b)).coeff 1 = -4 * (a + b) := by
+  have h : C 4 * (X - C a) * (X - C b) = (C 4 * (X - C a)) * (X - C b) := by
+    ring
+  rw [h]
+  show ((C 4 * (X - C a)) * (X - C b)).coeff (0 + 1) = -4 * (a + b)
+  rw [coeff_mul_X_sub_C]
+  simp
+  ring
+
+theorem coeff_two_quad (a b : ℂ) :
+    (C 4 * (X - C a) * (X - C b)).coeff 2 = 4 := by
+  have h : C 4 * (X - C a) * (X - C b) = (C 4 * (X - C a)) * (X - C b) := by
+    ring
+  rw [h]
+  show ((C 4 * (X - C a)) * (X - C b)).coeff (1 + 1) = 4
+  rw [coeff_mul_X_sub_C]
+  simp
+
+theorem coeff_zero_quad (a b : ℂ) :
+    (C 4 * (X - C a) * (X - C b)).coeff 0 = 4 * a * b := by
+  simp [coeff_zero_eq_eval_zero]
+  ring
+
+theorem coeff_two_factor (a b c : ℂ) :
+    (C 4 * ((X - C a) * ((X - C b) * (X - C c)))).coeff 2
+      = -4 * (a + b + c) := by
+  have h : C 4 * ((X - C a) * ((X - C b) * (X - C c)))
+      = (C 4 * (X - C a) * (X - C b)) * (X - C c) := by
+    ring
+  rw [h]
+  show ((C 4 * (X - C a) * (X - C b)) * (X - C c)).coeff (1 + 1)
+    = -4 * (a + b + c)
+  rw [coeff_mul_X_sub_C, coeff_one_quad, coeff_two_quad]
+  ring
+
+theorem coeff_one_factor (a b c : ℂ) :
+    (C 4 * ((X - C a) * ((X - C b) * (X - C c)))).coeff 1
+      = 4 * (a * b + a * c + b * c) := by
+  have h : C 4 * ((X - C a) * ((X - C b) * (X - C c)))
+      = (C 4 * (X - C a) * (X - C b)) * (X - C c) := by
+    ring
+  rw [h]
+  show ((C 4 * (X - C a) * (X - C b)) * (X - C c)).coeff (0 + 1)
+    = 4 * (a * b + a * c + b * c)
+  rw [coeff_mul_X_sub_C, coeff_zero_quad, coeff_one_quad]
+  ring
+
 theorem exists_factor_complex (B e D : ℂ) :
     ∃ a b c : ℂ, (∀ z : ℂ, 4 * z ^ 3 + B * z ^ 2 + e * z + D
         = 4 * ((z - a) * (z - b) * (z - c)))
@@ -535,14 +583,10 @@ theorem exists_factor_complex (B e D : ℂ) :
     linear_combination h
   · have h := congrArg (fun q : Polynomial ℂ => q.coeff 2) hfactor
     rw [hP, cubic_poly_coeff_two] at h
-    rw [h]
-    simp [coeff_mul, Finset.sum_range_succ]
-    ring
+    rw [h, coeff_two_factor]
   · have h := congrArg (fun q : Polynomial ℂ => q.coeff 1) hfactor
     rw [hP, cubic_poly_coeff_one] at h
-    rw [h]
-    simp [coeff_mul, Finset.sum_range_succ]
-    ring
+    rw [h, coeff_one_factor]
   · have h := congrArg (fun q : Polynomial ℂ => q.coeff 0) hfactor
     rw [hP, cubic_poly_coeff_zero] at h
     rw [h]
