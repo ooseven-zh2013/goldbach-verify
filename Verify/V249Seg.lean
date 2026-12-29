@@ -1,12 +1,9 @@
 import Mathlib
-#check @TopologicalSpace.SecondCountableTopology.of_subtype
-#check @IsClosed.locallyCompactSpace
-#check @IsClosed.locallyCompactSpace_of_isClosed
+#check @TopologicalSpace.SecondCountableTopology.of_embedding
+#check @TopologicalSpace.SecondCountableTopology.of_isEmbedding
+#check @Subtype.val_embedding
 example {G : Type} [Group G] [TopologicalSpace G] [SecondCountableTopology G]
-    (U : Subgroup G) : SecondCountableTopology U := by infer_instance
-example {G : Type} [Group G] [TopologicalSpace G] [LocallyCompactSpace G]
-    (U : Subgroup G) (hU : IsClosed (U : Set G)) : LocallyCompactSpace U := by
-  exact?
+    (U : Subgroup G) : SecondCountableTopology U := by exact?
 
 
 namespace V249
@@ -176,7 +173,8 @@ lemma phi_locallyConstant (K : Subgroup G) (hKopen : IsOpen (K : Set G))
         (fun h => LinearMap.trace ℂ V (ρ (r ⟨y, h⟩)).toLinearMap) (fun _ => 0))
       = (@dite ℂ (x ∈ K) (Classical.propDecidable _)
         (fun h => LinearMap.trace ℂ V (ρ (r ⟨x, h⟩)).toLinearMap) (fun _ => 0))
-    rw [dif_neg hy, dif_neg hx]
+    have hy' : y ∉ K := hy
+    rw [dif_neg hy', dif_neg hx]
 
 end V249
 
@@ -661,10 +659,10 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
     · exact ENNReal.toNNReal_pos hμDpos.ne' hμDfin.ne
   have hcmap : ν = c • μ := by
     rw [hνeq, hμeq]
-    show ν D • Measure.haarMeasure K₀ = ((c : ℝ≥0∞) * μ D) • Measure.haarMeasure K₀
+    show ν D • Measure.haarMeasure K₀ = ((c : ENNReal) * μ D) • Measure.haarMeasure K₀
     congr 1
-    -- (c : ℝ≥0∞) * μ D = ν D
-    have h1 : ((c : ℝ≥0) : ℝ≥0∞) * μ D = ν D := by
+    -- (c : ENNReal) * μ D = ν D
+    have h1 : ((c : ℝ≥0) : ENNReal) * μ D = ν D := by
       rw [hcdef, ENNReal.coe_div, ENNReal.coe_toNNReal hνDfin.ne,
         ENNReal.coe_toNNReal hμDfin.ne]
       field_simp
@@ -925,10 +923,9 @@ theorem depthZeroPoincare : (∀ (G F V : Type) [Group G] [TopologicalSpace G] [
         apply Subtype.ext
         have h' : (⟨δ1.val.val, δ1.property⟩ : Γ) = ⟨δ2.val.val, δ2.property⟩ := h
         exact congrArg (fun γ : Γ => γ.val) h'
-    haveI : SecondCountableTopology U := by
-      infer_instance
-    haveI : LocallyCompactSpace U := by
-      infer_instance
+    haveI : SecondCountableTopology U :=
+      TopologicalSpace.SecondCountableTopology.of_embedding Subtype.val_embedding
+    haveI : LocallyCompactSpace U := hUclosed.locallyCompactSpace
     -- apply scalar lemma for each a and average
     have hscalar : ∀ a : N, ∃ c : ℝ≥0, 0 < c ∧
         ∫ u in D, P (u.val * g * (kk a).val) ∂μ
