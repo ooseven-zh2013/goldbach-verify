@@ -526,29 +526,27 @@ theorem exists_factor_complex (B e D : ℂ) :
       * (P.roots.map fun a => X - C a).prod :=
     (C_leadingCoeff_mul_prod_multiset_X_sub_C hcard).symm
   rw [hlead, hroots] at hfactor
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.prod_cons, Multiset.prod_singleton] at hfactor
   refine ⟨a, b, c, fun z => ?_, ?_, ?_, ?_⟩
   · have h := congrArg (eval z) hfactor
     rw [hP, cubic_poly_eval] at h
-    simp only [Multiset.map_cons, Multiset.map_singleton, Multiset.prod_cons,
-      Multiset.prod_singleton, eval_mul, eval_sub, eval_C, eval_X, mul_one] at h
+    simp only [eval_mul, eval_sub, eval_C, eval_X, mul_one] at h
     linear_combination h
   · have h := congrArg (fun q : Polynomial ℂ => q.coeff 2) hfactor
     rw [hP, cubic_poly_coeff_two] at h
     rw [h]
-    simp [Multiset.map_cons, Multiset.map_singleton, Multiset.prod_cons,
-      Multiset.prod_singleton, coeff_mul, Finset.sum_range_succ]
+    simp [coeff_mul, Finset.sum_range_succ]
     ring
   · have h := congrArg (fun q : Polynomial ℂ => q.coeff 1) hfactor
     rw [hP, cubic_poly_coeff_one] at h
     rw [h]
-    simp [Multiset.map_cons, Multiset.map_singleton, Multiset.prod_cons,
-      Multiset.prod_singleton, coeff_mul, Finset.sum_range_succ]
+    simp [coeff_mul, Finset.sum_range_succ]
     ring
   · have h := congrArg (fun q : Polynomial ℂ => q.coeff 0) hfactor
     rw [hP, cubic_poly_coeff_zero] at h
     rw [h]
-    simp [Multiset.map_cons, Multiset.map_singleton, Multiset.prod_cons,
-      Multiset.prod_singleton]
+    simp
     ring
 
 theorem integrable_complex_psi2sq (W : WeierstrassCurve.Affine ℂ)
@@ -665,14 +663,12 @@ theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
     rw [h]
     show (Q * (X - C r)).coeff (1 + 1) = p1 - 4 * r
     rw [coeff_mul_X_sub_C, hQcoeff2, ← hp1]
-    ring
   have herel : e = q1 - p1 * r := by
     have h := congrArg (fun q : Polynomial ℝ => q.coeff 1) hQ'
     rw [hP, cubic_poly_coeff_one] at h
     rw [h]
     show (Q * (X - C r)).coeff (0 + 1) = q1 - p1 * r
     rw [coeff_mul_X_sub_C, ← hp1, ← hq1]
-    ring
   have hDrel : D = -q1 * r := by
     have h := congrArg (fun q : Polynomial ℝ => q.coeff 0) hQ
     rw [hP, cubic_poly_coeff_zero] at h
