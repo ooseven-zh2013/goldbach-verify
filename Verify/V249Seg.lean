@@ -1,17 +1,19 @@
 import Mathlib
 open MeasureTheory
-open scoped NNReal
-example {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [MeasurableSpace G] [BorelSpace G] [LocallyCompactSpace G]
-    (μ ν : Measure G) [μ.IsHaarMeasure] [ν.IsHaarMeasure] :
-    ∃ c : ℝ≥0, 0 < c ∧ ν = c • μ := by apply?
-#check @Continuous.finset_sum
-#check @continuous_sum
-#check @MeasureTheory.Measure.isHaarMeasure_unique
-#check @MeasureTheory.Measure.IsHaarMeasure.unique
-#check @MeasureTheory.Measure.haarMeasure_unique
-#check @MeasureTheory.Measure.IsHaarMeasure.exists_eq_smul
-#check @MeasureTheory.Measure.exists_eq_smul_of_isHaarMeasure
+#check @measurable_mul_left
+#check @measurable_mul_right
+#check @continuous_mul_left
+#check @continuous_mul_right
+#check @MeasureTheory.measure_open_pos
+#check @IsCompact.measure_lt_top
+#check @MeasureTheory.IntegrableOn.sum
+#check @TopologicalSpace.PositiveCompacts.mk
+#check @MeasureTheory.Measure.IsMulLeftInvariant.mk
+#check @MeasureTheory.Measure.map_map
+#check @ENNReal.coe_div
+#check @ENNReal.coe_toNNReal
+#check @MeasureTheory.Measure.IsHaarMeasure.measure_open_pos
+#check @MeasureTheory.Measure.measure_univ_pos
 
 
 namespace V249
@@ -177,7 +179,9 @@ lemma phi_locallyConstant (K : Subgroup G) (hKopen : IsOpen (K : Set G))
     rw [hk']
   · have hU : IsOpen (K : Set G)ᶜ := hKclosed.isOpen_compl
     filter_upwards [hU.mem_nhds hx] with y hy
-    simp [hy, hx]
+    show (@dite ℂ (y ∈ K) (Classical.propDecidable _) _ _)
+      = (@dite ℂ (x ∈ K) (Classical.propDecidable _) _ _)
+    rw [dif_neg hy, dif_neg hx]
 
 end V249
 
@@ -557,13 +561,15 @@ lemma Ssum_one (hΓ : IsClosed (Γ : Set G)) (hK : IsCompact (K : Set G))
   set A : Finset Γ := (finite_support Γ K hΓ hK 1).toFinset with hA
   have hγK : ∀ γ : A, γ.val.val ∈ K := by
     intro γ
-    have hγ := γ.property
-    rw [hA, Set.Finite.mem_toFinset] at hγ
+    have hγ : γ.val ∈ (finite_support Γ K hΓ hK 1).toFinset := γ.property
+    rw [Set.Finite.mem_toFinset] at hγ
     simpa using hγ
   let e : A ≃ ↥(Γ ⊓ K) :=
     { toFun := fun γ => ⟨γ.val.val, ⟨γ.val.property, hγK γ⟩⟩
       invFun := fun h => ⟨⟨h.val, (Subgroup.mem_inf.mp h.property).1⟩, by
-        rw [hA, Set.Finite.mem_toFinset]
+        show (⟨h.val, (Subgroup.mem_inf.mp h.property).1⟩ : Γ)
+          ∈ (finite_support Γ K hΓ hK 1).toFinset
+        rw [Set.Finite.mem_toFinset]
         simpa using (Subgroup.mem_inf.mp h.property).2⟩
       left_inv := fun γ => Subtype.ext (Subtype.ext rfl)
       right_inv := fun h => Subtype.ext rfl }
@@ -889,10 +895,13 @@ theorem depthZeroPoincare : (∀ (G F V : Type) [Group G] [TopologicalSpace G] [
               induction s using Finset.induction with
               | empty => simp
               | insert a s ha ih =>
-                rw [Finset.sum_insert ha, Finset.sum_insert ha, ih, integral_add (hint a)]
-                exact (continuous_finset_sum s (fun b _ =>
-                  hPcont.comp ((continuous_subtype_val.mul continuous_const).mul
-                    continuous_const))).continuousOn.integrableOn_compact hDcomp
+                have hpoint : ∀ u : U, (∑ b ∈ insert a s, P (u.val * g * (kk b).val))
+                    = P (u.val * g * (kk a).val)
+                      + ∑ b ∈ s, P (u.val * g * (kk b).val) :=
+                  fun u => Finset.sum_insert ha
+                simp only [hpoint]
+                rw [Finset.sum_insert ha, ih, integral_add (hint a)]
+                exact IntegrableOn.sum s (fun b _ => hint b)
             exact hsumint Finset.univ
         _ = 0 := by
             simp only [havg, integral_zero]
