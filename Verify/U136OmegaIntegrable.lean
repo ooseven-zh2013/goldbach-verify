@@ -437,36 +437,299 @@ theorem integrable_real_sqrt_linear_quadratic {a u v : ℝ} (hv : v ≠ 0) :
 
 end U136
 
-open Polynomial in
-example (W : WeierstrassCurve.Affine ℝ) (x : ℝ) :
+namespace U137
+
+open Polynomial MeasureTheory
+
+theorem eval_psi2sq {F : Type*} [Field F] (W : WeierstrassCurve.Affine F) (x : F) :
     W.Ψ₂Sq.eval x = 4 * x ^ 3 + W.b₂ * x ^ 2 + 2 * W.b₄ * x + W.b₆ := by
   simp [WeierstrassCurve.Ψ₂Sq]
-  ring
 
-example (W : WeierstrassCurve.Affine ℝ) :
-    W.Δ = -W.b₂ ^ 2 * W.b₈ - 8 * W.b₄ ^ 3 - 27 * W.b₆ ^ 2
+theorem delta_eq {F : Type*} [Field F] (W : WeierstrassCurve.Affine F)
+    (h4 : (4 : F) ≠ 0) :
+    W.Δ = (W.b₂ ^ 2 * W.b₄ ^ 2 - 32 * W.b₄ ^ 3 - W.b₂ ^ 3 * W.b₆
+      - 108 * W.b₆ ^ 2 + 36 * W.b₂ * W.b₄ * W.b₆) / 4 := by
+  have hb := W.b_relation
+  have hΔ : W.Δ = -W.b₂ ^ 2 * W.b₈ - 8 * W.b₄ ^ 3 - 27 * W.b₆ ^ 2
       + 9 * W.b₂ * W.b₄ * W.b₆ := by
-  simp [WeierstrassCurve.Δ]
+    simp [WeierstrassCurve.Δ]
+  have h4Δ : 4 * W.Δ = W.b₂ ^ 2 * W.b₄ ^ 2 - 32 * W.b₄ ^ 3 - W.b₂ ^ 3 * W.b₆
+      - 108 * W.b₆ ^ 2 + 36 * W.b₂ * W.b₄ * W.b₆ := by
+    rw [hΔ]
+    linear_combination (-W.b₂ ^ 2) * hb
+  rw [eq_div_iff h4]
+  linear_combination h4Δ
 
-example (W : WeierstrassCurve.Affine ℝ) :
-    4 * W.b₈ = W.b₂ * W.b₆ - W.b₄ ^ 2 := W.b_relation
+theorem distinct_of_factor {F : Type*} [Field F] (W : WeierstrassCurve.Affine F)
+    (h4 : (4 : F) ≠ 0) (hΔ : W.Δ ≠ 0) {r s t : F}
+    (hB : W.b₂ = -4 * (r + s + t))
+    (hC : 2 * W.b₄ = 4 * (r * s + r * t + s * t))
+    (hD : W.b₆ = -4 * r * s * t) :
+    r ≠ s ∧ r ≠ t ∧ s ≠ t := by
+  have hb4 : W.b₄ = 2 * (r * s + r * t + s * t) := by
+    linear_combination hC / 2
+  have hdisc : W.Δ = 16 * (r - s) ^ 2 * (r - t) ^ 2 * (s - t) ^ 2 := by
+    rw [delta_eq W h4, hB, hb4, hD]
+    field_simp
+    ring
+  refine ⟨fun h => hΔ ?_, fun h => hΔ ?_, fun h => hΔ ?_⟩ <;> rw [hdisc, h] <;> simp
 
-example {K : Type*} [Field K] (E : WeierstrassCurve.Affine K) [E.IsElliptic]
-    (φ : K →+* ℝ) : (E.map φ).Δ = φ E.Δ := by
+theorem cubic_poly_natDegree {F : Type*} [Field F] (h4 : (4 : F) ≠ 0)
+    (B e D : F) :
+    (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).natDegree = 3 := by
+  compute_degree!
+
+theorem cubic_poly_leadingCoeff {F : Type*} [Field F] (h4 : (4 : F) ≠ 0)
+    (B e D : F) :
+    (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).leadingCoeff = 4 := by
+  rw [leadingCoeff, cubic_poly_natDegree h4]
   simp
 
-example {K : Type*} [Field K] (E : WeierstrassCurve.Affine K) [E.IsElliptic] :
-    IsUnit E.Δ := by
-  exact?
+theorem cubic_poly_coeff_two {F : Type*} [Field F] (B e D : F) :
+    (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).coeff 2 = B := by
+  simp
 
-example {K : Type*} [Field K] (E : WeierstrassCurve.Affine K) [E.IsElliptic]
-    (φ : K →+* ℝ) : (E.map φ).IsElliptic := by
-  infer_instance
+theorem cubic_poly_coeff_one {F : Type*} [Field F] (B e D : F) :
+    (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).coeff 1 = e := by
+  simp
 
-#check @Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C
-#check @IsAlgClosed.card_roots_eq_natDegree
+theorem cubic_poly_coeff_zero {F : Type*} [Field F] (B e D : F) :
+    (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).coeff 0 = D := by
+  simp
 
-open Polynomial in
-example (B C D : ℂ) :
-    (C 4 * X ^ 3 + C B * X ^ 2 + C C * X + C D : ℂ[X]).natDegree = 3 := by
-  compute_degree!
+theorem cubic_poly_eval {F : Type*} [Field F] (B e D x : F) :
+    (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).eval x
+      = 4 * x ^ 3 + B * x ^ 2 + e * x + D := by
+  simp
+  ring
+
+theorem exists_factor_complex (B e D : ℂ) :
+    ∃ a b c : ℂ, (∀ z : ℂ, 4 * z ^ 3 + B * z ^ 2 + e * z + D
+        = 4 * ((z - a) * (z - b) * (z - c)))
+      ∧ B = -4 * (a + b + c) ∧ e = 4 * (a * b + a * c + b * c)
+      ∧ D = -4 * a * b * c := by
+  set P : ℂ[X] := C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D with hP
+  have hdeg : P.natDegree = 3 := cubic_poly_natDegree (by norm_num) B e D
+  have hlead : P.leadingCoeff = 4 := cubic_poly_leadingCoeff (by norm_num) B e D
+  have hcard : P.roots.card = P.natDegree := IsAlgClosed.card_roots_eq_natDegree
+  rw [hdeg] at hcard
+  obtain ⟨a, b, c, hroots⟩ := Multiset.card_eq_three.mp hcard
+  have hfactor : P = C P.leadingCoeff
+      * (P.roots.map fun a => X - C a).prod :=
+    (C_leadingCoeff_mul_prod_multiset_X_sub_C hcard).symm
+  rw [hlead, hroots] at hfactor
+  simp only [Multiset.map_cons, Multiset.map_singleton, Multiset.prod_cons,
+    Multiset.prod_singleton] at hfactor
+  refine ⟨a, b, c, fun z => ?_, ?_, ?_, ?_⟩
+  · have h := congrArg (eval z) hfactor
+    rw [hP, cubic_poly_eval] at h
+    rw [h]
+    simp
+    ring
+  · have h := congrArg (coeff · 2) hfactor
+    rw [hP, cubic_poly_coeff_two] at h
+    rw [h]
+    simp [coeff_mul, Finset.sum_range_succ]
+    ring
+  · have h := congrArg (coeff · 1) hfactor
+    rw [hP, cubic_poly_coeff_one] at h
+    rw [h]
+    simp [coeff_mul, Finset.sum_range_succ]
+    ring
+  · have h := congrArg (coeff · 0) hfactor
+    rw [hP, cubic_poly_coeff_zero] at h
+    rw [h]
+    simp
+    ring
+
+theorem integrable_complex_psi2sq (W : WeierstrassCurve.Affine ℂ)
+    (hΔ : W.Δ ≠ 0) :
+    Integrable (fun z : ℂ => ‖W.Ψ₂Sq.eval z‖⁻¹) := by
+  obtain ⟨a, b, c, hfactor, hB, hC, hD⟩ :=
+    exists_factor_complex W.b₂ (2 * W.b₄) W.b₆
+  have hdist := distinct_of_factor W (by norm_num) hΔ hB hC hD
+  have h := U136.integrable_complex_norm_const_mul_prod_sub
+    (k := (4 : ℂ)) (by norm_num) hdist.1 hdist.2.1 hdist.2.2
+  refine h.congr (Filter.Eventually.of_forall fun z => ?_)
+  rw [eval_psi2sq, hfactor z]
+
+theorem exists_real_root_cubic (B e D : ℝ) :
+    ∃ r : ℝ, 4 * r ^ 3 + B * r ^ 2 + e * r + D = 0 := by
+  set P : ℝ[X] := C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D with hP
+  have hdeg : P.natDegree = 3 := cubic_poly_natDegree (by norm_num) B e D
+  have hodd : Odd P.natDegree := by rw [hdeg]; exact ⟨1, rfl⟩
+  obtain ⟨r, hr⟩ := P.exists_isRoot_of_odd_natDegree hodd
+  refine ⟨r, ?_⟩
+  have h := hr
+  rw [IsRoot, hP, cubic_poly_eval] at h
+  exact h
+
+theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
+    (hΔ : W.Δ ≠ 0) :
+    Integrable (fun x : ℝ => (√(W.Ψ₂Sq.eval x))⁻¹) := by
+  set B := W.b₂ with hBdef
+  set e := 2 * W.b₄ with hedef
+  set D := W.b₆ with hDdef
+  obtain ⟨r, hr⟩ := exists_real_root_cubic B e D
+  set P : ℝ[X] := C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D with hP
+  have hdeg : P.natDegree = 3 := cubic_poly_natDegree (by norm_num) B e D
+  have hlead : P.leadingCoeff = 4 := cubic_poly_leadingCoeff (by norm_num) B e D
+  have hPne : P ≠ 0 := by
+    intro h
+    rw [h] at hdeg
+    simp at hdeg
+  have hroot : P.IsRoot r := by
+    rw [IsRoot, hP, cubic_poly_eval]
+    exact hr
+  obtain ⟨Q, hQ⟩ := (dvd_iff_isRoot.mpr hroot)
+  have hQne : Q ≠ 0 := by
+    intro h
+    rw [h, mul_zero] at hQ
+    exact hPne hQ
+  have hQdeg : Q.natDegree = 2 := by
+    have h := congrArg natDegree hQ
+    rw [natDegree_mul (monic_X_sub_C r).ne_zero hQne,
+      (monic_X_sub_C r).natDegree, hdeg] at h
+    omega
+  have hQlead : Q.leadingCoeff = 4 := by
+    have h := congrArg leadingCoeff hQ
+    rw [leadingCoeff_mul, (monic_X_sub_C r).leadingCoeff, one_mul, hlead] at h
+    exact h.symm
+  have hQcoeff2 : Q.coeff 2 = 4 := by
+    rw [← hQlead, leadingCoeff, hQdeg]
+  set p1 := Q.coeff 1 with hp1
+  set q1 := Q.coeff 0 with hq1
+  have hQeval : ∀ x : ℝ, Q.eval x = 4 * x ^ 2 + p1 * x + q1 := by
+    intro x
+    rw [eval_eq_sum_range' (by rw [hQdeg])]
+    simp [Finset.sum_range_succ, hQcoeff2, hp1, hq1]
+    ring
+  have hfactor : ∀ x : ℝ, 4 * x ^ 3 + B * x ^ 2 + e * x + D
+      = (x - r) * (4 * x ^ 2 + p1 * x + q1) := by
+    intro x
+    have h := congrArg (eval x) hQ
+    rw [hP, cubic_poly_eval] at h
+    rw [h]
+    simp [hQeval x]
+  have hBrel : B = p1 - 4 * r := by
+    have h := congrArg (coeff · 2) hQ
+    rw [hP, cubic_poly_coeff_two] at h
+    rw [h]
+    simp [coeff_mul, Finset.sum_range_succ, hQcoeff2, hp1]
+    ring
+  have herel : e = q1 - p1 * r := by
+    have h := congrArg (coeff · 1) hQ
+    rw [hP, cubic_poly_coeff_one] at h
+    rw [h]
+    simp [coeff_mul, Finset.sum_range_succ, hQcoeff2, hp1, hq1]
+    ring
+  have hDrel : D = -q1 * r := by
+    have h := congrArg (coeff · 0) hQ
+    rw [hP, cubic_poly_coeff_zero] at h
+    rw [h]
+    simp [hq1]
+    ring
+  by_cases hdisc : p1 ^ 2 - 16 * q1 < 0
+  · set u := -p1 / 8 with hu
+    set v := √(16 * q1 - p1 ^ 2) / 8 with hvdef
+    have hvpos : 0 < 16 * q1 - p1 ^ 2 := by linarith
+    have hv : v ≠ 0 := by
+      rw [hvdef]
+      positivity
+    have hquad : ∀ x : ℝ, 4 * x ^ 2 + p1 * x + q1
+        = 4 * ((x - u) ^ 2 + v ^ 2) := by
+      intro x
+      rw [hu, hvdef, div_pow, Real.sq_sqrt hvpos.le]
+      ring
+    have h := U136.integrable_real_sqrt_const_mul (k := (4 : ℝ)) (by norm_num)
+      (U136.integrable_real_sqrt_linear_quadratic (a := r) (u := u) hv)
+    refine h.congr (Filter.Eventually.of_forall fun x => ?_)
+    rw [eval_psi2sq]
+    congr 2
+    rw [hfactor x, hquad x]
+    ring
+  · push_neg at hdisc
+    set d := √(p1 ^ 2 - 16 * q1) with hd
+    have hd2 : d ^ 2 = p1 ^ 2 - 16 * q1 := Real.sq_sqrt hdisc
+    set s := (-p1 + d) / 8 with hs
+    set t := (-p1 - d) / 8 with ht
+    have hquad : ∀ x : ℝ, 4 * x ^ 2 + p1 * x + q1
+        = 4 * ((x - s) * (x - t)) := by
+      intro x
+      rw [hs, ht]
+      have h : (4 : ℝ) * ((x - (-p1 + d) / 8) * (x - (-p1 - d) / 8))
+          = 4 * x ^ 2 + p1 * x + (p1 ^ 2 - d ^ 2) / 16 := by ring
+      rw [h, hd2]
+      ring
+    have hst_sum : s + t = -p1 / 4 := by
+      rw [hs, ht]
+      ring
+    have hst_prod : s * t = q1 / 4 := by
+      rw [hs, ht]
+      have h : ((-p1 + d) / 8) * ((-p1 - d) / 8) = (p1 ^ 2 - d ^ 2) / 64 := by
+        ring
+      rw [h, hd2]
+      ring
+    have hB' : W.b₂ = -4 * (r + s + t) := by
+      rw [← hBdef, hBrel, hst_sum]
+      ring
+    have hC' : 2 * W.b₄ = 4 * (r * s + r * t + s * t) := by
+      rw [← hedef, herel]
+      have h : r * s + r * t = r * (s + t) := by ring
+      rw [h, hst_sum, hst_prod]
+      ring
+    have hD' : W.b₆ = -4 * r * s * t := by
+      rw [← hDdef, hDrel]
+      have h : r * s * t = r * (s * t) := by ring
+      rw [h, hst_prod]
+      ring
+    have hdist := distinct_of_factor W (by norm_num) hΔ hB' hC' hD'
+    have h := U136.integrable_real_sqrt_const_mul (k := (4 : ℝ)) (by norm_num)
+      (U136.integrable_real_sqrt_prod_sub hdist.1 hdist.2.1 hdist.2.2)
+    refine h.congr (Filter.Eventually.of_forall fun x => ?_)
+    rw [eval_psi2sq]
+    congr 2
+    rw [hfactor x, hquad x]
+    ring
+
+theorem delta_map_ne_zero {K F : Type*} [Field K] [Field F]
+    (E : WeierstrassCurve.Affine K) [E.IsElliptic] (φ : K →+* F) :
+    (E.map φ).Δ ≠ 0 := by
+  have hunit : IsUnit E.Δ := (WeierstrassCurve.isElliptic_iff E).mp inferInstance
+  have hne : E.Δ ≠ 0 := hunit.ne_zero
+  have hmap : (E.map φ).Δ = φ E.Δ := by simp
+  rw [hmap]
+  exact fun h => hne ((RingHom.injective φ) (by rw [h, map_zero]))
+
+end U137
+
+namespace Conjectures
+
+namespace Bsd
+
+theorem OmegaIntegrableApi :
+    ∀ (K : Type*) [Field K] [NumberField K] [DecidableEq K]
+      (E : WeierstrassCurve.Affine K) [E.IsElliptic],
+      letI : ∀ v : NumberField.InfinitePlace K, Decidable v.IsReal :=
+        fun v => Classical.propDecidable _;
+      ∀ v : NumberField.InfinitePlace K,
+        if hv : v.IsReal then
+          MeasureTheory.Integrable
+            (fun x : ℝ =>
+              (Real.sqrt ((E.map
+                (NumberField.InfinitePlace.embedding_of_isReal hv)).Ψ₂Sq.eval x))⁻¹)
+        else
+          MeasureTheory.Integrable
+            (fun x : ℂ => ‖(E.map v.embedding).Ψ₂Sq.eval x‖⁻¹) := by
+  intro K _ _ _ E _ v
+  by_cases hv : v.IsReal
+  · rw [dif_pos hv]
+    exact U137.integrable_real_psi2sq _
+      (U137.delta_map_ne_zero E _)
+  · rw [dif_neg hv]
+    exact U137.integrable_complex_psi2sq _
+      (U137.delta_map_ne_zero E _)
+
+end Bsd
+
+end Conjectures
