@@ -5,7 +5,8 @@ open MeasureTheory Metric Set
 namespace U136
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasureSpace E]
+  [(volume : Measure E).IsAddHaarMeasure]
 
 theorem integrable_indicator_ball_norm_sub_rpow (c : E) {p r : ℝ}
     (hd : 1 ≤ Module.finrank ℝ E) (hp : p < Module.finrank ℝ E) :
@@ -59,7 +60,7 @@ theorem one_add_norm_le_mul_norm_sub {x a : E} {δ : ℝ} (hδ : 0 < δ)
       (show (0 : ℝ) ≤ (1 + ‖a‖) / δ by positivity)
     rwa [div_mul_cancel₀ _ hδ.ne'] at h2
   have h3 : ‖x‖ ≤ ‖x - a‖ + ‖a‖ := by
-    calc ‖x‖ = ‖(x - a) + a‖ := by ring_nf
+    calc ‖x‖ = ‖(x - a) + a‖ := by rw [sub_add_cancel]
     _ ≤ ‖x - a‖ + ‖a‖ := norm_add_le _ _
   have h4 : (1 + (1 + ‖a‖) / δ) * ‖x - a‖
       = ‖x - a‖ + ((1 + ‖a‖) / δ) * ‖x - a‖ := by ring
@@ -255,7 +256,7 @@ theorem integrable_complex_norm_prod_sub {a b c : ℂ}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     Integrable (fun z : ℂ => ‖(z - a) * (z - b) * (z - c)‖⁻¹) := by
   have h := integrable_prod_norm_sub_rpow_neg (E := ℂ) (α := 1) hab hac hbc
-    one_pos (by rw [Complex.finrank_real_complex])
+    one_pos (by rw [Complex.finrank_real_complex]; norm_num)
     (by rw [Complex.finrank_real_complex]; norm_num)
     (by rw [Complex.finrank_real_complex]; norm_num)
   refine h.congr (Filter.Eventually.of_forall fun z => ?_)
@@ -266,13 +267,16 @@ theorem integrable_complex_norm_const_mul_prod_sub {k a b c : ℂ} (hk : k ≠ 0
     Integrable (fun z : ℂ => ‖k * ((z - a) * (z - b) * (z - c))‖⁻¹) := by
   have h := (integrable_complex_norm_prod_sub hab hac hbc).const_mul ‖k‖⁻¹
   refine h.congr (Filter.Eventually.of_forall fun z => ?_)
-  simp [norm_mul, mul_inv]
+  simp only [norm_mul, mul_inv]
+  ring
 
 theorem integrable_real_prod_abs_rpow_neg {a b c : ℝ}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     Integrable (fun x : ℝ => (|x - a| * |x - b| * |x - c|) ^ (-(1 / 2 : ℝ))) := by
   have h := integrable_prod_norm_sub_rpow_neg (E := ℝ) (α := 1 / 2) hab hac hbc
-    (by norm_num) (by simp) (by simp; norm_num) (by simp; norm_num)
+    (by norm_num) (by rw [Module.finrank_self])
+    (by rw [Module.finrank_self]; norm_num)
+    (by rw [Module.finrank_self]; norm_num)
   refine h.congr (Filter.Eventually.of_forall fun x => ?_)
   simp [Real.norm_eq_abs]
 
@@ -283,17 +287,13 @@ theorem sqrt_inv_le_rpow_neg_half {y : ℝ} :
     exact Real.rpow_nonneg (abs_nonneg _) _
   push_neg at hy
   rw [abs_of_pos hy, Real.sqrt_eq_rpow, ← Real.rpow_neg hy.le]
-  congr 2
-  norm_num
 
 theorem integrable_real_sqrt_prod_sub {a b c : ℝ}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     Integrable (fun x : ℝ => (√((x - a) * (x - b) * (x - c)))⁻¹) := by
   refine (integrable_real_prod_abs_rpow_neg hab hac hbc).mono' ?_
     (Filter.Eventually.of_forall fun x => ?_)
-  · exact ((Real.measurable_sqrt.comp
-      (((measurable_id.sub_const a).mul (measurable_id.sub_const b)).mul
-        (measurable_id.sub_const c))).inv).aestronglyMeasurable
+  · exact ((Real.continuous_sqrt.comp (by fun_prop)).measurable.inv).aestronglyMeasurable
   · rw [Real.norm_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
     have h := sqrt_inv_le_rpow_neg_half (y := (x - a) * (x - b) * (x - c))
     rwa [abs_mul, abs_mul] at h
@@ -303,6 +303,7 @@ theorem integrable_real_sqrt_const_mul {k : ℝ} (hk : 0 < k) {f : ℝ → ℝ}
     Integrable (fun x : ℝ => (√(k * f x))⁻¹) := by
   have h := hf.const_mul (√k)⁻¹
   refine h.congr (Filter.Eventually.of_forall fun x => ?_)
+  show (√k)⁻¹ * (√(f x))⁻¹ = (√(k * f x))⁻¹
   by_cases hy : f x ≤ 0
   · have h1 : k * f x ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hk.le hy
     rw [Real.sqrt_eq_zero_of_nonpos h1, Real.sqrt_eq_zero_of_nonpos hy]
@@ -324,12 +325,13 @@ theorem integrable_real_linear_quadratic_rpow_neg {a u v : ℝ} (hv : v ≠ 0) :
   set ga : ℝ → ℝ := (Metric.ball a 1).indicator
     fun x : ℝ => ‖x - a‖ ^ (-(1 / 2 : ℝ)) with hga_def
   have hIa : Integrable (fun x : ℝ => (v ^ 2) ^ (-(1 / 2 : ℝ)) * ga x) :=
-    (integrable_indicator_ball_norm_sub_rpow (E := ℝ) a (by simp)
-      (by simp; norm_num)).const_mul _
+    (integrable_indicator_ball_norm_sub_rpow (E := ℝ) a
+      (by rw [Module.finrank_self])
+      (by rw [Module.finrank_self]; norm_num)).const_mul _
   have hIfar : Integrable
       (fun x : ℝ => (Ka / cq) ^ (1 / 2 : ℝ) * (1 + ‖x‖) ^ (-(3 / 2 : ℝ))) :=
     (integrable_one_add_norm (E := ℝ) (μ := volume) (r := 3 / 2)
-      (by simp; norm_num)).const_mul _
+      (by rw [Module.finrank_self]; norm_num)).const_mul _
   have hmeas : AEStronglyMeasurable
       (fun x : ℝ => (|x - a| * ((x - u) ^ 2 + v ^ 2)) ^ (-(1 / 2 : ℝ))) volume :=
     (((measurable_id.sub_const a).abs).mul
@@ -344,8 +346,7 @@ theorem integrable_real_linear_quadratic_rpow_neg {a u v : ℝ} (hv : v ≠ 0) :
     positivity
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) _)]
   by_cases hzero : |x - a| = 0
-  · rw [hzero]
-    simp [Real.zero_rpow (by norm_num : (-(1 / 2 : ℝ)) ≠ 0)]
+  · rw [hzero, zero_mul, Real.zero_rpow (by norm_num : (-(1 / 2 : ℝ)) ≠ 0)]
     linarith
   have ha0 : 0 < |x - a| := lt_of_le_of_ne (abs_nonneg _) (Ne.symm hzero)
   have hquad0 : 0 < (x - u) ^ 2 + v ^ 2 := by positivity
@@ -380,16 +381,18 @@ theorem integrable_real_linear_quadratic_rpow_neg {a u v : ℝ} (hv : v ≠ 0) :
       nlinarith
     have hq2 : (1 + |x|) ^ 2 ≤ 4 * (1 + u ^ 2) * (1 + (x - u) ^ 2) := by
       have hs : |x| ≤ |u| + |x - u| := by
-        calc |x| = |u + (x - u)| := by ring_nf
-        _ ≤ |u| + |x - u| := abs_add _ _
+        calc |x| = |u + (x - u)| := by congr 1; ring
+        _ ≤ |u| + |x - u| := abs_add_le _ _
       have ht : (0 : ℝ) ≤ |u| := abs_nonneg _
       have hw : (0 : ℝ) ≤ |x - u| := abs_nonneg _
       have e1 : u ^ 2 = |u| ^ 2 := (sq_abs u).symm
       have e2 : (x - u) ^ 2 = |x - u| ^ 2 := (sq_abs (x - u)).symm
       rw [e1, e2]
+      have hsq : (1 + |x|) ^ 2 ≤ (1 + |u| + |x - u|) ^ 2 :=
+        pow_le_pow_left₀ (by positivity) (by linarith) 2
       nlinarith [sq_nonneg (|u| - 1), sq_nonneg (|x - u| - 1),
         sq_nonneg (|u| - |x - u|), mul_nonneg ht hw,
-        sq_nonneg (|u| * |x - u| - 1), hs]
+        sq_nonneg (|u| * |x - u| - 1), hsq]
     have h3 : cq * (1 + |x|) ^ 2
         ≤ cq * (4 * (1 + u ^ 2) * (1 + (x - u) ^ 2)) :=
       mul_le_mul_of_nonneg_left hq2 hcq.le
@@ -397,7 +400,6 @@ theorem integrable_real_linear_quadratic_rpow_neg {a u v : ℝ} (hv : v ≠ 0) :
         = min 1 (v ^ 2) * (1 + (x - u) ^ 2) := by
       rw [hcq_def]
       field_simp
-      ring
     linarith
   have hpow : (1 + |x|) ^ 3
       ≤ (Ka / cq) * (|x - a| * ((x - u) ^ 2 + v ^ 2)) := by
@@ -425,11 +427,9 @@ theorem integrable_real_linear_quadratic_rpow_neg {a u v : ℝ} (hv : v ≠ 0) :
 
 theorem integrable_real_sqrt_linear_quadratic {a u v : ℝ} (hv : v ≠ 0) :
     Integrable (fun x : ℝ => (√((x - a) * ((x - u) ^ 2 + v ^ 2)))⁻¹) := by
-  refine (integrable_real_linear_quadratic_rpow_neg hv).mono' ?_
+  refine (integrable_real_linear_quadratic_rpow_neg (a := a) (u := u) hv).mono' ?_
     (Filter.Eventually.of_forall fun x => ?_)
-  · exact ((Real.measurable_sqrt.comp
-      ((measurable_id.sub_const a).mul
-        (((measurable_id.sub_const u).pow_const 2).add measurable_const))).inv).aestronglyMeasurable
+  · exact ((Real.continuous_sqrt.comp (by fun_prop)).measurable.inv).aestronglyMeasurable
   · rw [Real.norm_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
     have h := sqrt_inv_le_rpow_neg_half (y := (x - a) * ((x - u) ^ 2 + v ^ 2))
     have hquad : |(x - u) ^ 2 + v ^ 2| = (x - u) ^ 2 + v ^ 2 :=
