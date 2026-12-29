@@ -28,6 +28,10 @@ theorem velu_dual_composite_eq_duplication_x {K : Type*} [Field K] (a b x y : K)
   have key : (4 * y ^ 2) * ((x ^ 2 - b) ^ 2 / (4 * y ^ 2)
         - (((3 * x ^ 2 + 2 * a * x + b) / (2 * y)) ^ 2 - a - 2 * x))
       = 4 * (a + 2 * x) * (y ^ 2 - (x ^ 3 + a * x ^ 2 + b * x)) := by
+    have h4 : (4 : K) ≠ 0 := by
+      have h44 : (4 : K) = 2 * 2 := by norm_num
+      rw [h44]
+      exact mul_ne_zero h2 h2
     field_simp
     ring
   rw [h', mul_zero] at key
