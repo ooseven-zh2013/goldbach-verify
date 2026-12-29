@@ -324,10 +324,10 @@ theorem auxFamily {K V I : Type} [Field K] [AddCommGroup V] [Module K V]
       constructor
       · rintro ⟨h1, h2⟩ i (rfl | hi)
         · exact h2
-        · exact (Submodule.mem_iInf).mp h1 i hi
+        · exact (Submodule.mem_iInf _).mp h1 i hi
       · intro h
         constructor
-        · apply (Submodule.mem_iInf).mpr
+        · apply (Submodule.mem_iInf _).mpr
           intro i hi
           exact h i (Or.inr hi)
         · exact h a (Or.inl rfl)
@@ -467,10 +467,10 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
         constructor
         · rintro ⟨h1, h2⟩ j (rfl | hj)
           · exact h2
-          · exact (Submodule.mem_iInf).mp h1 j hj
+          · exact (Submodule.mem_iInf _).mp h1 j hj
         · intro h
           constructor
-          · apply (Submodule.mem_iInf).mpr
+          · apply (Submodule.mem_iInf _).mpr
             intro j hj
             exact h j (Or.inr hj)
           · exact h i (Or.inl rfl)
@@ -656,7 +656,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
         exact ⟨hW, fun j hj => by
           rcases hj with rfl | hj
           · exact hi
-          · exact (Submodule.mem_iInf).mp hF j hj⟩
+          · exact (Submodule.mem_iInf _).mp hF j hj⟩
       · rintro ⟨hW, hF⟩
         exact ⟨⟨hW, fun j hj => hF j (Or.inr hj)⟩, hF i (Or.inl rfl)⟩
     have hle : Ksub ⊓ LinearMap.ker (N i) ≤ Ksub := inf_le_left
@@ -696,16 +696,16 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
             exact ⟨hW, fun j hj => by
               rcases hj with rfl | hj
               · exact ha
-              · exact (Submodule.mem_iInf).mp hF j hj⟩
+              · exact (Submodule.mem_iInf _).mp hF j hj⟩
         rw [← h1]
         exact hbot
       have hKinv : ∀ x ∈ K, N a x ∈ K := by
         intro x hx
         constructor
-        · apply (Submodule.mem_iInf).mpr
+        · apply (Submodule.mem_iInf _).mpr
           intro i
           have hxW : x ∈ LinearMap.ker (N i ^ d) :=
-            (Submodule.mem_iInf).mp hx.1 i
+            (Submodule.mem_iInf _).mp hx.1 i
           show (N i ^ d) (N a x) = 0
           have hcom : Commute (N a) (N i ^ d) := (hNcomm a i).pow_right _
           have h1 := congrFun (congrArg DFunLike.coe hcom.eq) x
@@ -713,12 +713,12 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
           rw [← h1]
           have hx0 : (N i ^ d) x = 0 := hxW
           rw [hx0, map_zero]
-        · apply (Submodule.mem_iInf).mpr
+        · apply (Submodule.mem_iInf _).mpr
           intro j
-          apply (Submodule.mem_iInf).mpr
+          apply (Submodule.mem_iInf _).mpr
           intro hj
           have hxj : x ∈ LinearMap.ker (N j) :=
-            (Submodule.mem_iInf).mp ((Submodule.mem_iInf).mp hx.2 j) hj
+            (Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp hx.2 j) hj
           show N j (N a x) = 0
           have hcom := hNcomm a j
           have h1 := congrFun (congrArg DFunLike.coe hcom.eq) x
@@ -750,7 +750,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
       obtain ⟨x, hxK, hxne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ih
       apply hxne
       apply hiter d x hxK
-      have hxW : x ∈ LinearMap.ker (N a ^ d) := (Submodule.mem_iInf).mp hxK.1 a
+      have hxW : x ∈ LinearMap.ker (N a ^ d) := (Submodule.mem_iInf _).mp hxK.1 a
       exact hxW
   obtain ⟨v, hvK, hvne⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (hKne FK)
