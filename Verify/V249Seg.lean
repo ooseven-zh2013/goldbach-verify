@@ -1,9 +1,4 @@
 import Mathlib
-#check @TopologicalSpace.SecondCountableTopology.of_embedding
-#check @TopologicalSpace.SecondCountableTopology.of_isEmbedding
-#check @Subtype.val_embedding
-example {G : Type} [Group G] [TopologicalSpace G] [SecondCountableTopology G]
-    (U : Subgroup G) : SecondCountableTopology U := by exact?
 
 
 namespace V249
@@ -622,7 +617,7 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
     exact hpre.measure_lt_top
   -- both μ and ν are scalar multiples of haarMeasure on D
   set K₀ : TopologicalSpace.PositiveCompacts U :=
-    ⟨D, hDcomp, by rw [hDopen.interior_eq]; exact hDnonempty⟩ with hK₀def
+    ⟨⟨D, hDcomp⟩, by rw [hDopen.interior_eq]; exact hDnonempty⟩ with hK₀def
   have hK₀coe : (K₀ : Set U) = D := rfl
   have hμeq : μ = μ D • Measure.haarMeasure K₀ := by
     have h := Measure.haarMeasure_unique μ K₀
@@ -924,7 +919,7 @@ theorem depthZeroPoincare : (∀ (G F V : Type) [Group G] [TopologicalSpace G] [
         have h' : (⟨δ1.val.val, δ1.property⟩ : Γ) = ⟨δ2.val.val, δ2.property⟩ := h
         exact congrArg (fun γ : Γ => γ.val) h'
     haveI : SecondCountableTopology U :=
-      TopologicalSpace.SecondCountableTopology.of_embedding Subtype.val_embedding
+      TopologicalSpace.secondCountableTopology_induced U G Subtype.val
     haveI : LocallyCompactSpace U := hUclosed.locallyCompactSpace
     -- apply scalar lemma for each a and average
     have hscalar : ∀ a : N, ∃ c : ℝ≥0, 0 < c ∧
