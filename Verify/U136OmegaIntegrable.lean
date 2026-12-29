@@ -520,9 +520,9 @@ theorem coeff_one_quad (a b : ℂ) :
   rw [coeff_mul_X_sub_C]
   have e0 : (C 4 * (X - C a)).coeff 0 = -4 * a := by
     simp [coeff_zero_eq_eval_zero]
-    ring
   have e1 : (C 4 * (X - C a)).coeff 1 = 4 := by
-    simp [coeff_C_mul]
+    rw [coeff_C_mul]
+    simp
   rw [e0, e1]
   ring
 
