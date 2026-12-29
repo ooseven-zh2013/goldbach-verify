@@ -146,7 +146,7 @@ theorem integrable_prod_norm_sub_rpow_neg {a b c : E} {α : ℝ}
   by_cases hzero : ‖x - a‖ = 0 ∨ ‖x - b‖ = 0 ∨ ‖x - c‖ = 0
   · have hprod : ‖x - a‖ * ‖x - b‖ * ‖x - c‖ = 0 := by
       rcases hzero with h | h | h <;> simp [h]
-    rw [hprod, Real.zero_rpow (by positivity : (-α) ≠ 0)]
+    rw [hprod, Real.zero_rpow (neg_ne_zero.mpr hα.ne')]
     linarith
   push_neg at hzero
   have ha0 : 0 < ‖x - a‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hzero.1)
@@ -155,7 +155,7 @@ theorem integrable_prod_norm_sub_rpow_neg {a b c : E} {α : ℝ}
   have hprod0 : 0 < ‖x - a‖ * ‖x - b‖ * ‖x - c‖ := by positivity
   by_cases hxa : x ∈ Metric.ball a δ
   · have hga : ga x = ‖x - a‖ ^ (-α) := Set.indicator_of_mem hxa _
-    have hdist : dist x a < δ := hxa
+    have hdist : ‖x - a‖ < δ := by rw [← dist_eq_norm]; exact hxa
     have hxb : dab / 2 ≤ ‖x - b‖ := by
       have h1 : dab ≤ dist a x + dist x b := dist_triangle a x b
       rw [dist_comm a x, dist_eq_norm, dist_eq_norm] at h1
@@ -178,7 +178,7 @@ theorem integrable_prod_norm_sub_rpow_neg {a b c : E} {α : ℝ}
     linarith
   by_cases hxb_mem : x ∈ Metric.ball b δ
   · have hgb : gb x = ‖x - b‖ ^ (-α) := Set.indicator_of_mem hxb_mem _
-    have hdist : dist x b < δ := hxb_mem
+    have hdist : ‖x - b‖ < δ := by rw [← dist_eq_norm]; exact hxb_mem
     have hxa2 : dab / 2 ≤ ‖x - a‖ := by
       have h1 : dist b a ≤ dist b x + dist x a := dist_triangle b x a
       rw [dist_comm b a, dist_comm b x, dist_eq_norm, dist_eq_norm] at h1
@@ -201,7 +201,7 @@ theorem integrable_prod_norm_sub_rpow_neg {a b c : E} {α : ℝ}
     linarith
   by_cases hxc_mem : x ∈ Metric.ball c δ
   · have hgc : gc x = ‖x - c‖ ^ (-α) := Set.indicator_of_mem hxc_mem _
-    have hdist : dist x c < δ := hxc_mem
+    have hdist : ‖x - c‖ < δ := by rw [← dist_eq_norm]; exact hxc_mem
     have hxa2 : dac / 2 ≤ ‖x - a‖ := by
       have h1 : dist c a ≤ dist c x + dist x a := dist_triangle c x a
       rw [dist_comm c a, dist_comm c x, dist_eq_norm, dist_eq_norm] at h1
