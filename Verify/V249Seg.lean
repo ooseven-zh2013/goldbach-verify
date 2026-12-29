@@ -639,7 +639,8 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
       simpa using hy
   have hνDpos : 0 < ν D := by
     rw [hνD]
-    apply MeasureTheory.Measure.IsOpenPosMeasure.open_pos μ
+    apply pos_iff_ne_zero.mpr
+    apply MeasureTheory.Measure.IsOpenPosMeasure.open_pos
     · exact (Homeomorph.mulRight t⁻¹).isOpenMap D hDopen
     · exact hDnonempty.image _
   have hνDfin : ν D < ⊤ := by
