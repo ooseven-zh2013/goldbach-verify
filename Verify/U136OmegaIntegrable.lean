@@ -436,3 +436,37 @@ theorem integrable_real_sqrt_linear_quadratic {a u v : ℝ} (hv : v ≠ 0) :
     rwa [abs_mul, hquad] at h
 
 end U136
+
+open Polynomial in
+example (W : WeierstrassCurve.Affine ℝ) (x : ℝ) :
+    W.Ψ₂Sq.eval x = 4 * x ^ 3 + W.b₂ * x ^ 2 + 2 * W.b₄ * x + W.b₆ := by
+  simp [WeierstrassCurve.Ψ₂Sq]
+  ring
+
+example (W : WeierstrassCurve.Affine ℝ) :
+    W.Δ = -W.b₂ ^ 2 * W.b₈ - 8 * W.b₄ ^ 3 - 27 * W.b₆ ^ 2
+      + 9 * W.b₂ * W.b₄ * W.b₆ := by
+  simp [WeierstrassCurve.Δ]
+
+example (W : WeierstrassCurve.Affine ℝ) :
+    4 * W.b₈ = W.b₂ * W.b₆ - W.b₄ ^ 2 := W.b_relation
+
+example {K : Type*} [Field K] (E : WeierstrassCurve.Affine K) [E.IsElliptic]
+    (φ : K →+* ℝ) : (E.map φ).Δ = φ E.Δ := by
+  simp
+
+example {K : Type*} [Field K] (E : WeierstrassCurve.Affine K) [E.IsElliptic] :
+    IsUnit E.Δ := by
+  exact?
+
+example {K : Type*} [Field K] (E : WeierstrassCurve.Affine K) [E.IsElliptic]
+    (φ : K →+* ℝ) : (E.map φ).IsElliptic := by
+  infer_instance
+
+#check @Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C
+#check @IsAlgClosed.card_roots_eq_natDegree
+
+open Polynomial in
+example (B C D : ℂ) :
+    (C 4 * X ^ 3 + C B * X ^ 2 + C C * X + C D : ℂ[X]).natDegree = 3 := by
+  compute_degree!
