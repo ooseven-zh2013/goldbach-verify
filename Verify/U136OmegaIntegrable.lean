@@ -538,7 +538,7 @@ theorem coeff_two_quad (a b : ℂ) :
     simp
   have e2 : (C 4 * (X - C a)).coeff 2 = 0 := by
     rw [coeff_C_mul]
-    simp
+    simp [coeff_sub, coeff_X, coeff_C]
   rw [e1, e2]
   ring
 
