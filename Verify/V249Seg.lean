@@ -1,19 +1,13 @@
 import Mathlib
 open MeasureTheory
-#check @measurable_mul_left
-#check @measurable_mul_right
-#check @continuous_mul_left
-#check @continuous_mul_right
-#check @MeasureTheory.measure_open_pos
-#check @IsCompact.measure_lt_top
-#check @MeasureTheory.IntegrableOn.sum
-#check @TopologicalSpace.PositiveCompacts.mk
-#check @MeasureTheory.Measure.IsMulLeftInvariant.mk
-#check @MeasureTheory.Measure.map_map
-#check @ENNReal.coe_div
-#check @ENNReal.coe_toNNReal
-#check @MeasureTheory.Measure.IsHaarMeasure.measure_open_pos
-#check @MeasureTheory.Measure.measure_univ_pos
+#check @measurable_const_mul
+#check @measurable_mul_const
+#check @continuous_const_mul
+#check @continuous_mul_const
+#check @MeasureTheory.Measure.IsOpenPosMeasure.open_pos
+#check @MeasureTheory.IntegrableOn.finset_sum
+#check @integrableOn_finset_sum
+#check @MeasureTheory.integrableOn_finset_sum
 
 
 namespace V249
@@ -179,9 +173,7 @@ lemma phi_locallyConstant (K : Subgroup G) (hKopen : IsOpen (K : Set G))
     rw [hk']
   · have hU : IsOpen (K : Set G)ᶜ := hKclosed.isOpen_compl
     filter_upwards [hU.mem_nhds hx] with y hy
-    show (@dite ℂ (y ∈ K) (Classical.propDecidable _) _ _)
-      = (@dite ℂ (x ∈ K) (Classical.propDecidable _) _ _)
-    rw [dif_neg hy, dif_neg hx]
+    exact (dif_neg hy).trans (dif_neg hx).symm
 
 end V249
 
@@ -250,7 +242,7 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
   have hDtopen : IsOpen ((· * t) '' D) :=
     (Homeomorph.mulRight t).isOpenMap D hDopen
   have hEopen : ∀ δ : ΓU, IsOpen (E δ) := fun δ =>
-    hDopen.inter (hDtopen.preimage (continuous_const.mul continuous_id))
+    hDopen.inter (hDtopen.preimage (continuous_const_mul δ.val))
   -- E δ partition D
   have hEunion : ⋃ δ ∈ S, E δ = D := by
     apply Set.Subset.antisymm
@@ -365,7 +357,7 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
             ((fun u : U => δ.val * u) '' E δ)
           = (μ.restrict ((fun u : U => δ.val * u) ⁻¹'
               ((fun u : U => δ.val * u) '' E δ))).map (fun u : U => δ.val * u) :=
-        Measure.restrict_map (continuous_const.mul continuous_id).measurable
+        Measure.restrict_map (measurable_const_mul δ.val)
           ((Homeomorph.mulLeft δ.val).isOpenMap _ (hEopen δ)).measurableSet
       rw [MeasureTheory.Measure.IsMulLeftInvariant.map_mul_left_eq_self δ.val,
         Set.preimage_image_eq _ (mul_right_injective δ.val)] at h1
@@ -376,7 +368,7 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
           intro u _
           exact (hfinv δ u).symm
       _ = ∫ u, f u ∂((μ.restrict (E δ)).map (fun u : U => δ.val * u)) := by
-          rw [integral_map (continuous_const.mul continuous_id).measurable.aemeasurable
+          rw [integral_map (measurable_const_mul δ.val).aemeasurable
             hfcont.aestronglyMeasurable]
       _ = ∫ u in (fun u : U => δ.val * u) '' E δ, f u ∂μ := by rw [hmap]
   calc ∫ u in (· * t) '' D, f u ∂μ
@@ -576,7 +568,7 @@ lemma Ssum_one (hΓ : IsClosed (Γ : Set G)) (hK : IsCompact (K : Set G))
   apply Fintype.sum_equiv e
   intro γ
   show Phi K r ρ (γ.val.val * 1)
-    = (ρ (r ⟨(e γ).val, (Subgroup.mem_inf.mp (e γ).property).2⟩)).toLinearMap
+    = (ρ (r ⟨γ.val.val, hγK γ⟩)).toLinearMap
   rw [mul_one, Phi_of_mem (hγK γ)]
 
 end V249
@@ -590,25 +582,92 @@ namespace V249
 -- scalar right-translation lemma, using segE partition lemma
 lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
     [IsTopologicalGroup U] [MeasurableSpace U] [BorelSpace U] [T2Space U]
+    [SecondCountableTopology U] [LocallyCompactSpace U]
     (μ : Measure U) [μ.IsHaarMeasure] (ΓU : Subgroup U) (D : Set U)
     (hDopen : IsOpen D) (hDcomp : IsCompact D) (hfund : ∀ u : U, ∃! d : D, u * d.val⁻¹ ∈ ΓU)
     (f : U → ℂ) (hfcont : Continuous f)
     (hfinv : ∀ δ : ΓU, ∀ u : U, f (δ.val * u) = f u) (t : U)
     (hfin : {δ : ΓU | (D ∩ (fun u : U => δ.val * u) ⁻¹' ((· * t) '' D)).Nonempty}.Finite) :
     ∃ c : ℝ≥0, 0 < c ∧ ∫ u in D, f (u * t) ∂μ = (c : ℂ) • ∫ u in D, f u ∂μ := by
-  obtain ⟨c, hcpos, hcmap⟩ :
-      ∃ c : ℝ≥0, 0 < c ∧ μ.map (· * t) = c • μ := by
-    exact ⟨Measure.haarScalarFactor μ t,
-      Measure.haarScalarFactor_pos_of_isHaarMeasure μ t,
-      Measure.map_mul_right_eq_haarScalarFactor_smul μ t⟩
+  -- D is nonempty (fundamental domain)
+  obtain ⟨d0, -, -⟩ := hfund 1
+  have hDnonempty : D.Nonempty := ⟨d0.val, d0.property⟩
+  -- ν = μ.map (· * t) is left invariant and sigma-finite
+  set ν : Measure U := μ.map (· * t) with hνdef
+  haveI : ν.IsMulLeftInvariant := by
+    constructor
+    intro a
+    rw [hνdef, ← Measure.map_map (measurable_const_mul a) (measurable_mul_const t),
+      ← Measure.map_map (measurable_mul_const t) (measurable_const_mul a)]
+    have hcomp : (fun u : U => a * u) ∘ (· * t) = (· * t) ∘ (fun u : U => a * u) := by
+      funext u
+      simp [mul_assoc]
+    rw [hcomp, MeasureTheory.Measure.IsMulLeftInvariant.map_mul_left_eq_self a]
+  haveI : IsFiniteMeasureOnCompacts ν := by
+    constructor
+    intro K hKcomp
+    rw [hνdef, Measure.map_apply (measurable_mul_const t) hKcomp.measurableSet]
+    have hpre : IsCompact ((· * t) ⁻¹' K) := by
+      have : (· * t) ⁻¹' K = (· * t⁻¹) '' K := by
+        ext x
+        simp only [Set.mem_preimage, Set.mem_image]
+        constructor
+        · intro hx
+          exact ⟨x * t, hx, by group⟩
+        · rintro ⟨y, hy, rfl⟩
+          simpa using hy
+      rw [this]
+      exact hKcomp.image (continuous_id.mul continuous_const)
+    exact hpre.measure_lt_top μ
+  -- both μ and ν are scalar multiples of haarMeasure on D
+  set K₀ : TopologicalSpace.PositiveCompacts U :=
+    ⟨D, hDcomp, by rwa [interior_eq_self.mpr hDopen]⟩ with hK₀def
+  have hμeq : μ = μ D • Measure.haarMeasure K₀ :=
+    Measure.haarMeasure_unique μ K₀
+  have hνeq : ν = ν D • Measure.haarMeasure K₀ :=
+    Measure.haarMeasure_unique ν K₀
+  have hμDpos : 0 < μ D := measure_open_pos μ hDopen hDnonempty
+  have hμDfin : μ D < ⊤ := hDcomp.measure_lt_top μ
+  have hνD : ν D = μ ((· * t⁻¹) '' D) := by
+    rw [hνdef, Measure.map_apply (measurable_mul_const t) hDopen.measurableSet]
+    congr 1
+    ext x
+    simp only [Set.mem_preimage, Set.mem_image]
+    constructor
+    · intro hx
+      exact ⟨x * t, hx, by group⟩
+    · rintro ⟨y, hy, rfl⟩
+      simpa using hy
+  have hνDpos : 0 < ν D := by
+    rw [hνD]
+    apply measure_open_pos μ
+    · exact (Homeomorph.mulRight t⁻¹).isOpenMap D hDopen
+    · exact hDnonempty.image _
+  have hνDfin : ν D < ⊤ := by
+    rw [hνD]
+    exact (hDcomp.image (continuous_id.mul continuous_const)).measure_lt_top μ
+  -- c = ν(D) / μ(D) in ℝ≥0
+  set c : ℝ≥0 := (ν D).toNNReal / (μ D).toNNReal with hcdef
+  have hcpos : 0 < c := by
+    rw [hcdef]
+    apply div_pos
+    · exact ENNReal.toNNReal_pos hνDpos.ne' hνDfin.ne
+    · exact ENNReal.toNNReal_pos hμDpos.ne' hμDfin.ne
+  have hcmap : ν = c • μ := by
+    rw [hνeq, hμeq, smul_smul]
+    congr 1
+    -- (c : ℝ≥0∞) * μ D = ν D
+    have h1 : ((c : ℝ≥0) : ℝ≥0∞) * μ D = ν D := by
+      rw [hcdef, ENNReal.coe_div, ENNReal.coe_toNNReal hνDfin.ne,
+        ENNReal.coe_toNNReal hμDfin.ne]
+      field_simp
+    exact h1.symm
   refine ⟨c, hcpos, ?_⟩
-  have h1 : ∫ u in D, f (u * t) ∂μ = ∫ u in (· * t) '' D, f u ∂(μ.map (· * t)) := by
-    have hDtopen : IsOpen ((· * t) '' D) :=
-      (Homeomorph.mulRight t).isOpenMap D hDopen
-    rw [Measure.restrict_map (continuous_id.mul continuous_const).measurable
-      hDtopen.measurableSet, Set.preimage_image_eq _ (mul_left_injective t)]
-    rw [integral_map (continuous_id.mul continuous_const).measurable
-      hfcont.aestronglyMeasurable]
+  have h1 : ∫ u in D, f (u * t) ∂μ = ∫ u in (· * t) '' D, f u ∂ν := by
+    rw [hνdef, Measure.restrict_map (measurable_mul_const t)
+      ((Homeomorph.mulRight t).isOpenMap D hDopen).measurableSet,
+      Set.preimage_image_eq _ (mul_left_injective t),
+      integral_map (measurable_mul_const t).aemeasurable hfcont.aestronglyMeasurable]
   rw [h1, hcmap, integral_smul_measure,
     integral_image_mul_right_eq μ ΓU D hDopen hfund hDcomp f hfcont hfinv t hfin]
   simp [smul_eq_mul]
