@@ -62,7 +62,7 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
     have hi := congrFun key i
     rw [Matrix.mulVec_diagonal] at hi
     rw [hi]
-    simp [Matrix.mulVec, Matrix.dotProduct, map_sum, map_mul]
+    simp [Matrix.mulVec, dotProduct]
   obtain ⟨d0, hd0⟩ : ∃ d0 : Polynomial K, Ideal.span {d0} = S :=
     ⟨Submodule.IsPrincipal.generator S, Ideal.span_singleton_generator S⟩
   have hd0ne : d0 ≠ 0 := by
