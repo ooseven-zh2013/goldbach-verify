@@ -157,7 +157,7 @@ theorem Conjectures.Liuxiv.UnitaryNormSubgroup : (∀ (F E I : Type) [Field F] [
       have h := congrArg Matrix.det hA'
       simp only [Matrix.det_mul, Matrix.det_transpose] at h
       have hdetmap : (A.val.map φ).det = φ A.val.det :=
-        RingHom.map_det φ A.val
+        (RingHom.map_det φ A.val).symm
       have hφ : ∀ x : E, φ x = σ x := fun x => rfl
       rw [hmap, hdetmap, hφ] at h
       have h2 : (σ A.val.det * A.val.det) * H.det = 1 * H.det := by
