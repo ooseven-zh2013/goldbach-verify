@@ -102,15 +102,15 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
         have h := (Polynomial.dvd_iff_isRoot (p := u) (a := 0)).mpr hu0
         simpa using h
       refine ⟨u', ?_⟩
-      have hXne : Polynomial.X.toPowerSeries ≠ 0 := by
+      have hXne : (Polynomial.X : Polynomial K).toPowerSeries ≠ 0 := by
         simp
       apply mul_left_cancel₀ hXne
-      calc Polynomial.X.toPowerSeries * (e.toPowerSeries * v i)
+      calc (Polynomial.X : Polynomial K).toPowerSeries * (e.toPowerSeries * v i)
           = d.toPowerSeries * v i := by
             rw [he]
             simp only [Polynomial.coe_mul, mul_assoc]
         _ = u.toPowerSeries := hu
-        _ = Polynomial.X.toPowerSeries * u'.toPowerSeries := by
+        _ = (Polynomial.X : Polynomial K).toPowerSeries * u'.toPowerSeries := by
             rw [hu']
             simp only [Polynomial.coe_mul]
     obtain ⟨a, ha⟩ := (hdvd_iff e).mpr he_mem
