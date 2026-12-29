@@ -327,7 +327,6 @@ theorem auxFamily {K V I : Type} [Field K] [AddCommGroup V] [Module K V]
         · exact h1 i hi
       · intro h
         constructor
-        · apply (Submodule.mem_iInf _).mpr
           intro i hi
           exact h i (Or.inr hi)
         · exact h a (Or.inl rfl)
@@ -470,7 +469,6 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
           · exact h1 j hj
         · intro h
           constructor
-          · apply (Submodule.mem_iInf _).mpr
             intro j hj
             exact h j (Or.inr hj)
           · exact h i (Or.inl rfl)
