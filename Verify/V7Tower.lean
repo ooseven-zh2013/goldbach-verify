@@ -90,7 +90,7 @@ theorem towerPrescribedSolve (A : ℕ → Type) [∀ n, AddCommGroup (A n)]
       rw [e1, e2]
       exact hed n hnk
     · by_cases hnk2 : n = k
-      · subst hnk2
+      · rw [hnk2]
         have e1 : (fun n => if n ≤ k then xd n else xu n) k = a := by
           simp [hkd]
         have e2 : (fun n => if n ≤ k then xd n else xu n) (k + 1)
