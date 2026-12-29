@@ -1,18 +1,16 @@
 import Mathlib
-open MeasureTheory
-#check @MeasureTheory.Measure.IsMulLeftInvariant.map_mul_left_eq_self
-#check @MeasureTheory.Measure.map_mul_left_eq_self
-#check @integral_finset_sum
-#check @MeasureTheory.setIntegral_congr_fun
-#check @Fintype.ofEquiv
-#check @Set.Finite.fintype
-#check @Submodule.finrank_eq_zero
-#check @MeasureTheory.Measure.haarScalarFactor_def
-#check @MeasureTheory.Measure.haarScalarFactor_smul
-#check @MeasureTheory.Measure.smul_map_mul_right
-#check @MeasureTheory.Measure.map_mul_right_smul
-example (μ : MeasureTheory.Measure (Multiplicative ℤ)) [μ.IsHaarMeasure] (t : Multiplicative ℤ) :
-    ∃ c : ℝ≥0, 0 < c ∧ μ.map (· * t) = c • μ := by exact?
+#check @MeasureTheory.Measure.restrict_map
+#check @MeasureTheory.integral_biUnion_finset
+#check @local_compact_nhds
+#check @MeasureTheory.map_mul_right_eq_haarScalarFactor_smul
+#check @MeasureTheory.Measure.haarScalarFactor_map_mul_right
+#check @MeasureTheory.Measure.map_mul_right_haarScalarFactor_smul
+#check @MeasureTheory.Measure.haarScalarFactor_smul_map_mul_right_eq
+#check @MeasureTheory.Measure.IsHaarMeasure.haarScalarFactor
+#check @Finset.sum_smul
+#check @MeasureTheory.integral_finset_sum_measure
+#check @integral_finset_sum_measure
+#check @MeasureTheory.Integrable.integral_finset_sum
 
 
 namespace V249
@@ -30,7 +28,8 @@ lemma sum_sigma_apply_fixed (v : V) (b : A) :
   rw [← Equiv.sum_comp (Equiv.mulLeft b) (fun a => σ a v)]
   apply Finset.sum_congr rfl
   intro a _
-  rw [← sigma_mul_apply]
+  simp only [Equiv.mulLeft_apply]
+  exact (sigma_mul_apply σ b a v).symm
 
 lemma sum_sigma_eq_zero_of_fixed_trivial
     (hfix : ∀ v : V, (∀ a : A, σ a v = v) → v = 0) :
@@ -138,6 +137,7 @@ lemma isLocallyConstant_of_eventually {X Y : Type} [TopologicalSpace X] {f : X �
   rw [isOpen_iff_mem_nhds]
   intro x hx
   filter_upwards [h x] with y hy
+  show f y ∈ s
   rw [hy]
   exact hx
 
@@ -154,8 +154,8 @@ lemma phi_locallyConstant (K : Subgroup G) (hKopen : IsOpen (K : Set G))
       have hset : {k : K | r k = r ⟨x, hx⟩}
           = (fun k : K => (⟨x, hx⟩ : K)⁻¹ * k) ⁻¹' (r.ker : Set K) := by
         ext k
-        simp only [Set.mem_setOf_eq, Set.mem_preimage, MonoidHom.mem_ker,
-          map_mul, map_inv]
+        simp only [Set.mem_setOf_eq, Set.mem_preimage, SetLike.mem_coe,
+          MonoidHom.mem_ker, map_mul, map_inv]
         constructor
         · intro h; rw [h]; simp
         · intro h
@@ -164,7 +164,7 @@ lemma phi_locallyConstant (K : Subgroup G) (hKopen : IsOpen (K : Set G))
       rw [hset]
       exact hrker.preimage (continuous_const.mul continuous_id)
     have hU : IsOpen (Subtype.val '' {k : K | r k = r ⟨x, hx⟩}) :=
-      hKopen.trans hfiber
+      hfiber.trans hKopen
     have hxU : x ∈ Subtype.val '' {k : K | r k = r ⟨x, hx⟩} :=
       ⟨⟨x, hx⟩, rfl, rfl⟩
     filter_upwards [hU.mem_nhds hxU] with y hy
@@ -194,8 +194,10 @@ lemma periodize_locallyConstant (Γ K : Subgroup G) [DiscreteTopology Γ]
     IsLocallyConstant (fun g : G => ∑' γ : Γ, φ (γ.val * g)) := by
   apply isLocallyConstant_of_eventually
   intro g0
-  obtain ⟨C, ⟨hCnhds, hCcomp⟩, -⟩ :=
-    (local_compact_nhds g0).mem_iff.mp Filter.univ_mem
+  obtain ⟨C, hCcomp, hCnhds⟩ := by
+    have h := local_compact_nhds (x := g0) (n := Set.univ) Filter.univ_mem
+    obtain ⟨C, hCsub, hCnhds, hCcomp⟩ := h
+    exact ⟨C, hCcomp, hCnhds⟩
   have hAfin := finite_near Γ K hΓ hK hCcomp (C := C)
   set A : Finset Γ := hAfin.toFinset with hA
   have hsum : ∀ x ∈ C, (∑' γ : Γ, φ (γ.val * x))
@@ -255,14 +257,16 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
       obtain ⟨d', hd', -⟩ := hfund (d * t⁻¹)
       -- δ₀ = (d*t⁻¹)*d'⁻¹ ∈ ΓU, δ = δ₀⁻¹, then δ*d = d'*t
       set δ₀ : ΓU := ⟨(d * t⁻¹) * d'.val⁻¹, hd'⟩ with hδ₀
-      refine Set.mem_biUnion (δ := δ₀⁻¹) ?_ ?_
-      · rw [hS, Set.Finite.mem_toFinset]
+      have hδS : δ₀⁻¹ ∈ S := by
+        rw [hS, Set.Finite.mem_toFinset]
         exact ⟨d, hd, ⟨d'.val, d'.property, by
-          show δ₀⁻¹.val * d = d'.val * t
+          show d'.val * t = δ₀⁻¹.val * d
           simp [hδ₀]; group⟩⟩
-      · refine ⟨hd, d'.val, d'.property, ?_⟩
-        show δ₀⁻¹.val * d = d'.val * t
+      have hdE : d ∈ E δ₀⁻¹ := by
+        refine ⟨hd, d'.val, d'.property, ?_⟩
+        show d'.val * t = δ₀⁻¹.val * d
         simp [hδ₀]; group
+      exact Set.mem_biUnion hδS hdE
   have hEdisj : (S : Set ΓU).PairwiseDisjoint E := by
     intro δ _ ε _ hδε
     rw [Function.onFun]
@@ -273,8 +277,8 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
     have h1 : (⟨d1, hd1D⟩ : D) = d' := huniq ⟨d1, hd1D⟩ (by simp)
     have h2 : (⟨d2, hd2D⟩ : D) = d' := huniq ⟨d2, hd2D⟩ (by
       have hδε' : d1 * d2⁻¹ = δ.val * ε.val⁻¹ := by
-        have e1 : δ.val * d = d1 * t := hd1
-        have e2 : ε.val * d = d2 * t := hd2
+        have e1 : δ.val * d = d1 * t := hd1.symm
+        have e2 : ε.val * d = d2 * t := hd2.symm
         calc d1 * d2⁻¹ = (δ.val * d * t⁻¹) * (ε.val * d * t⁻¹)⁻¹ := by
               rw [← e1, ← e2]; group
           _ = δ.val * ε.val⁻¹ := by group
@@ -285,8 +289,8 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
       exact congrArg Subtype.val this
     apply hδε
     apply Subtype.ext
-    have e1 : δ.val * d = d1 * t := hd1
-    have e2 : ε.val * d = d2 * t := hd2
+    have e1 : δ.val * d = d1 * t := hd1.symm
+    have e2 : ε.val * d = d2 * t := hd2.symm
     rw [hd12] at e1
     exact mul_right_cancel (e1.trans e2.symm)
   -- F δ = (δ*·)''D ∩ (·*t)''D partition (·*t)''D
@@ -302,15 +306,17 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
     · intro x hx
       obtain ⟨d, hd, huniq⟩ := hfund x
       set δ : ΓU := ⟨x * d.val⁻¹, hd⟩ with hδ
-      refine Set.mem_biUnion (δ := δ) ?_ ?_
-      · rw [hS, Set.Finite.mem_toFinset]
+      have hδS : δ ∈ S := by
+        rw [hS, Set.Finite.mem_toFinset]
         refine ⟨d.val, d.property, ?_⟩
         show δ.val * d.val ∈ (· * t) '' D
         have : δ.val * d.val = x := by simp [hδ]; group
         rw [this]; exact hx
-      · constructor
+      have hxF : x ∈ F δ := by
+        constructor
         · exact ⟨d.val, d.property, by simp [hδ]; group⟩
         · exact hx
+      exact Set.mem_biUnion hδS hxF
   have hFdisj : (S : Set ΓU).PairwiseDisjoint F := by
     intro δ _ ε _ hδε
     rw [Function.onFun]
@@ -318,9 +324,11 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
     rintro x ⟨⟨d1, hd1D, hd1⟩, -⟩ ⟨⟨d2, hd2D, hd2⟩, -⟩
     obtain ⟨d', hd', huniq⟩ := hfund x
     have h1 : (⟨d1, hd1D⟩ : D) = d' := huniq ⟨d1, hd1D⟩ (by
+      show x * d1⁻¹ ∈ ΓU
       have : x * d1⁻¹ = δ.val := by rw [← hd1]; group
       rw [this]; exact δ.property)
     have h2 : (⟨d2, hd2D⟩ : D) = d' := huniq ⟨d2, hd2D⟩ (by
+      show x * d2⁻¹ ∈ ΓU
       have : x * d2⁻¹ = ε.val := by rw [← hd2]; group
       rw [this]; exact ε.property)
     have hd12 : d1 = d2 := congrArg Subtype.val (h1.trans h2.symm)
@@ -343,25 +351,25 @@ lemma integral_image_mul_right_eq (μ : Measure U) [μ.IsHaarMeasure]
         = μ.restrict ((fun u : U => δ.val * u) '' E δ) := by
       rw [← Measure.restrict_map (Homeomorph.mulLeft δ.val).measurableEmbedding]
       congr 1
-      exact MeasureTheory.Measure.map_mul_left_eq_self μ δ.val
+      exact MeasureTheory.Measure.IsMulLeftInvariant.map_mul_left_eq_self μ δ.val
     calc ∫ u in E δ, f u ∂μ
         = ∫ u in E δ, f (δ.val * u) ∂μ := by
           apply setIntegral_congr_fun (hEopen δ).measurableSet
           intro u _
           exact (hfinv δ u).symm
       _ = ∫ u, f u ∂((μ.restrict (E δ)).map (fun u : U => δ.val * u)) := by
-          rw [integral_map (continuous_const.mul continuous_id).measurable
-            hfcont.aestronglyMeasurable]
+          rw [integral_map hfcont.aestronglyMeasurable
+            (continuous_const.mul continuous_id).measurable]
       _ = ∫ u in (fun u : U => δ.val * u) '' E δ, f u ∂μ := by rw [hmap]
   calc ∫ u in (· * t) '' D, f u ∂μ
       = ∑ δ ∈ S, ∫ u in F δ, f u ∂μ := by
         rw [← hFunon]
-        exact integral_biUnion_finset hFdisj (fun δ _ => (hFopen δ).measurableSet) f
+        exact integral_biUnion_finset S hFdisj (fun δ _ => (hFopen δ).measurableSet) f
     _ = ∑ δ ∈ S, ∫ u in E δ, f u ∂μ :=
         Finset.sum_congr rfl (fun δ _ => (hEF δ).symm)
     _ = ∫ u in D, f u ∂μ := by
         rw [← hEunion]
-        exact (integral_biUnion_finset hEdisj (fun δ _ => (hEopen δ).measurableSet) f).symm
+        exact (integral_biUnion_finset S hEdisj (fun δ _ => (hEopen δ).measurableSet) f).symm
 
 end V249
 
@@ -455,7 +463,7 @@ lemma Ssum_mul_right_ker (hΓ : IsClosed (Γ : Set G)) (hK : IsCompact (K : Set 
     simp
 
 lemma Ssum_left_H (hΓ : IsClosed (Γ : Set G)) (hK : IsCompact (K : Set G))
-    (h : Γ ⊓ K) (g : G) :
+    (h : ↥(Γ ⊓ K)) (g : G) :
     (ρ (r ⟨h.val, (Subgroup.mem_inf.mp h.property).2⟩)).toLinearMap ∘ₗ
         Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓ hK g
       = Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓ hK g := by
@@ -520,14 +528,14 @@ lemma Ssum_mul_right_K (hΓ : IsClosed (Γ : Set G)) (hK : IsCompact (K : Set G)
   rfl
 
 lemma Ssum_one (hΓ : IsClosed (Γ : Set G)) (hK : IsCompact (K : Set G))
-    [Fintype (Γ ⊓ K)] :
+    [Fintype ↥(Γ ⊓ K)] :
     Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓ hK 1
-      = ∑ h : Γ ⊓ K, (ρ (r ⟨h.val, (Subgroup.mem_inf.mp h.property).2⟩)).toLinearMap := by
+      = ∑ h : ↥(Γ ⊓ K), (ρ (r ⟨h.val, (Subgroup.mem_inf.mp h.property).2⟩)).toLinearMap := by
   unfold Ssum
   apply Finset.sum_bij (fun γ hγ => (⟨γ.val, ⟨γ.property,
     by
       rw [Set.Finite.mem_toFinset] at hγ
-      simpa using hγ⟩⟩ : Γ ⊓ K))
+      simpa using hγ⟩⟩ : ↥(Γ ⊓ K))
   · intro γ _
     exact Finset.mem_univ _
   · intro γ1 _ γ2 _ h
@@ -542,5 +550,318 @@ lemma Ssum_one (hΓ : IsClosed (Γ : Set G)) (hK : IsCompact (K : Set G))
     rw [Set.Finite.mem_toFinset] at hγ
     simp only [Set.mem_setOf_eq, mul_one] at hγ
     rw [Phi_of_mem hγ]
+
+end V249
+
+
+open Topology Filter MeasureTheory
+
+namespace V249
+
+-- scalar right-translation lemma, using segE partition lemma
+lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
+    [IsTopologicalGroup U] [MeasurableSpace U] [BorelSpace U]
+    (μ : Measure U) [μ.IsHaarMeasure] (ΓU : Subgroup U) (D : Set U)
+    (hDopen : IsOpen D) (hfund : ∀ u : U, ∃! d : D, u * d.val⁻¹ ∈ ΓU)
+    (f : U → ℂ) (hfcont : Continuous f)
+    (hfinv : ∀ δ : ΓU, ∀ u : U, f (δ.val * u) = f u) (t : U)
+    (hfin : {δ : ΓU | (D ∩ (fun u : U => δ.val * u) ⁻¹' ((· * t) '' D)).Nonempty}.Finite) :
+    ∃ c : ℝ≥0, 0 < c ∧ ∫ u in D, f (u * t) ∂μ = (c : ℂ) • ∫ u in D, f u ∂μ := by
+  obtain ⟨c, hcpos, hcmap⟩ :
+      ∃ c : ℝ≥0, 0 < c ∧ μ.map (· * t) = c • μ := by
+    exact ⟨Measure.haarScalarFactor μ t,
+      Measure.haarScalarFactor_pos_of_isHaarMeasure μ t,
+      Measure.map_mul_right_eq_haarScalarFactor_smul μ t⟩
+  refine ⟨c, hcpos, ?_⟩
+  have h1 : ∫ u in D, f (u * t) ∂μ = ∫ u in (· * t) '' D, f u ∂(μ.map (· * t)) := by
+    rw [Measure.restrict_map (Homeomorph.mulRight t).measurableEmbedding]
+    rw [integral_map (continuous_id.mul continuous_const).measurable
+      hfcont.aestronglyMeasurable]
+  rw [h1, hcmap, integral_smul_measure,
+    integral_image_mul_right_eq μ ΓU D hDopen hfund f hfcont hfinv t hfin]
+  simp [smul_eq_mul]
+
+end V249
+
+
+open Topology Filter MeasureTheory
+open scoped Pointwise
+
+namespace V249
+
+theorem depthZeroPoincare : (∀ (G F V : Type) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [T2Space G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    [Group F] [Finite F] [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+    (Γ K : Subgroup G) [DiscreteTopology Γ] (r : K →* F)
+    (ρ : F →* (V ≃ₗ[ℂ] V)) (𝒩 : Set (Subgroup F)),
+    IsClosed (Γ : Set G) → IsCompact (K : Set G) → IsOpen (K : Set G) →
+    Function.Surjective r → IsOpen (r.ker : Set K) →
+    (∀ N ∈ 𝒩, ∀ v : V, (∀ a ∈ N, ρ a v = v) → v = 0) →
+    let φ : G → ℂ := fun g => @dite ℂ (g ∈ K) (Classical.propDecidable _)
+      (fun h => LinearMap.trace ℂ V (ρ (r ⟨g, h⟩)).toLinearMap) (fun _ => 0)
+    let P := fun g : G => ∑' γ : Γ, φ (γ.val * g)
+    ∀ W : Submodule ℂ V,
+    (∀ v, v ∈ W ↔ ∀ k : K, k.val ∈ Γ → ρ (r k) v = v) →
+    (∀ g, {γ : Γ | γ.val * g ∈ K}.Finite) ∧
+    (∀ (γ : Γ) (g : G) (k : K), r k = 1 → P (γ.val * g * k.val) = P g) ∧
+    IsLocallyConstant P ∧
+    P 1 = (Nat.card ↥(Γ ⊓ K) : ℂ) * Module.finrank ℂ W ∧
+    ((∃ g, P g ≠ 0) ↔ W ≠ ⊥) ∧
+    ∀ (U : Subgroup G) [MeasurableSpace U] [BorelSpace U]
+      (μ : MeasureTheory.Measure U) [MeasureTheory.Measure.IsHaarMeasure μ] (D : Set U),
+      IsClosed (U : Set G) → IsCompact D → IsOpen D →
+      (∀ u : U, ∃! d : D, (u * d.val⁻¹).val ∈ Γ) →
+      (∀ y : G, ∃ N ∈ 𝒩, ∀ a ∈ N, ∃ k : K, r k = a ∧ y⁻¹ * k.val * y ∈ U) →
+      ∀ g : G, MeasureTheory.IntegrableOn (fun u : U => P (u.val * g)) D μ ∧
+        MeasureTheory.integral (μ.restrict D) (fun u : U => P (u.val * g)) = 0) := by
+  intro G F V _ _ _ _ _ _ _ _ _ _ _ Γ K _ r ρ 𝒩 hΓclosed hKcomp hKopen _hrsurj hrker h𝒩 W hW
+  -- unfold the lets and name φ, P
+  set φ : G → ℂ := fun g => @dite ℂ (g ∈ K) (Classical.propDecidable _)
+    (fun h => LinearMap.trace ℂ V (ρ (r ⟨g, h⟩)).toLinearMap) (fun _ => 0) with hφdef
+  set P : G → ℂ := fun g => ∑' γ : Γ, φ (γ.val * g) with hPdef
+  have hKclosed : IsClosed (K : Set G) := hKcomp.isClosed
+  -- φ = trace ∘ Phi
+  have hφtrace : ∀ x : G, φ x = LinearMap.trace ℂ V (Phi K r ρ x) := by
+    intro x
+    by_cases hx : x ∈ K
+    · simp [hφdef, Phi_of_mem hx]
+    · simp [hφdef, Phi_of_not_mem hx]
+  have hPtrace : ∀ g : G, P g
+      = LinearMap.trace ℂ V (Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp g) := by
+    intro g
+    unfold Ssum
+    rw [map_sum]
+    have h1 : P g = ∑ γ ∈ (finite_support Γ K hΓclosed hKcomp g).toFinset, φ (γ.val * g) := by
+      rw [hPdef]
+      apply tsum_eq_sum
+      intro γ hγ
+      rw [Set.Finite.mem_toFinset] at hγ
+      simp only [Set.mem_setOf_eq, not_not] at hγ
+      simp [hφdef, hγ]
+    rw [h1]
+    apply Finset.sum_congr rfl
+    intro γ _
+    exact hφtrace _
+  -- Fintype ↥(Γ ⊓ K)
+  haveI : Fintype ↥(Γ ⊓ K) := by
+    have e : ↥(Γ ⊓ K) ≃ {γ : Γ // γ.val * 1 ∈ K} :=
+      { toFun := fun h => ⟨⟨h.val, (Subgroup.mem_inf.mp h.property).1⟩,
+          by simpa using (Subgroup.mem_inf.mp h.property).2⟩
+        invFun := fun γ => ⟨γ.val.val, ⟨γ.val.property, by simpa using γ.property⟩⟩
+        left_inv := fun h => Subtype.ext rfl
+        right_inv := fun γ => Subtype.ext (Subtype.ext rfl) }
+    haveI := (finite_support Γ K hΓclosed hKcomp 1).fintype
+    exact Fintype.ofEquiv _ e.symm
+  -- σH : ↥(Γ ⊓ K) →* (V ≃ₗ[ℂ] V)
+  set σH : ↥(Γ ⊓ K) →* (V ≃ₗ[ℂ] V) :=
+    ρ.comp (r.comp (Subgroup.inclusion inf_le_right)) with hσHdef
+  have hσH : ∀ h : ↥(Γ ⊓ K), σH h = ρ (r ⟨h.val, (Subgroup.mem_inf.mp h.property).2⟩) :=
+    fun h => rfl
+  have hWfixed : ∀ v : V, v ∈ W ↔ ∀ h : ↥(Γ ⊓ K), σH h v = v := by
+    intro v
+    constructor
+    · intro hv h
+      rw [hσH]
+      exact (hW v).mp hv ⟨h.val, (Subgroup.mem_inf.mp h.property).2⟩
+        (Subgroup.mem_inf.mp h.property).1
+    · intro hv
+      apply (hW v).mpr
+      intro k hkΓ
+      have := hv ⟨k.val, ⟨hkΓ, k.property⟩⟩
+      rwa [hσH] at this
+  have hcardH : (Nat.card ↥(Γ ⊓ K) : ℂ) ≠ 0 := by
+    exact_mod_cast Nat.card_pos.ne'
+  -- component 4 : P 1
+  have hP1 : P 1 = (Nat.card ↥(Γ ⊓ K) : ℂ) * Module.finrank ℂ W := by
+    rw [hPtrace 1, Ssum_one hΓclosed hKcomp]
+    have hsum : (∑ h : ↥(Γ ⊓ K), (ρ (r ⟨h.val, (Subgroup.mem_inf.mp h.property).2⟩)).toLinearMap)
+        = ∑ h : ↥(Γ ⊓ K), (σH h).toLinearMap := by
+      apply Finset.sum_congr rfl
+      intro h _
+      rw [hσH]
+    rw [hsum]
+    exact trace_sum_sigma σH W hWfixed
+  -- W = ⊥ → P ≡ 0
+  have hPzero : W = ⊥ → ∀ g : G, P g = 0 := by
+    intro hWbot g
+    have hsum0 : (∑ h : ↥(Γ ⊓ K), (σH h).toLinearMap) = 0 := by
+      apply sum_sigma_eq_zero_of_fixed_trivial
+      intro v hv
+      have hvW : v ∈ W := (hWfixed v).mpr hv
+      rw [hWbot] at hvW
+      exact Submodule.mem_bot.mp hvW
+    have hS : Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp g = 0 := by
+      have h1 : (Nat.card ↥(Γ ⊓ K) : ℂ) •
+            Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp g
+          = (∑ h : ↥(Γ ⊓ K), (σH h).toLinearMap) ∘ₗ
+            Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp g := by
+        ext v
+        rw [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sum_apply]
+        have h2 : ∀ h : ↥(Γ ⊓ K), (σH h).toLinearMap
+              (Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp g v)
+            = Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp g v := by
+          intro h
+          have := Ssum_left_H (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp h g
+          rw [← hσH h] at this
+          exact LinearMap.congr_fun this v
+        rw [Finset.sum_congr rfl (fun h _ => h2 h), Finset.sum_const, Finset.card_univ,
+          Nat.card_eq_fintype_card]
+        simp [Nat.cast_smul_eq_nsmul]
+      rw [hsum0, LinearMap.zero_comp] at h1
+      exact (smul_eq_zero.mp h1.symm).resolve_left hcardH
+    rw [hPtrace g, hS]
+    simp
+  -- component 3 : locally constant
+  have hφloc : IsLocallyConstant φ :=
+    phi_locallyConstant K hKopen hKclosed r hrker ρ
+  have hPloc : IsLocallyConstant P := by
+    have h := periodize_locallyConstant Γ K hΓclosed hKcomp φ hφloc (by
+      intro g hg
+      simp [hφdef, hg])
+    exact h
+  refine ⟨fun g => finite_support Γ K hΓclosed hKcomp g, ?_, hPloc, hP1, ?_, ?_⟩
+  · -- invariance
+    intro γ g k hk
+    rw [hPtrace, hPtrace, Ssum_mul_right_ker hΓclosed hKcomp γ g k hk]
+  · -- nonvanishing criterion
+    constructor
+    · rintro ⟨g, hg⟩ hWbot
+      exact hg (hPzero hWbot g)
+    · intro hWne
+      refine ⟨1, ?_⟩
+      rw [hP1]
+      apply mul_ne_zero hcardH
+      intro hfin
+      apply hWne
+      exact Submodule.finrank_eq_zero.mp (by exact_mod_cast hfin)
+  · -- Haar vanishing
+    intro U _ _ μ _ D _hUclosed hDcomp hDopen hfund h𝒩U g
+    have hPcont : Continuous P := hPloc.continuous
+    have hfcont : Continuous (fun u : U => P (u.val * g)) :=
+      hPcont.comp (continuous_subtype_val.mul continuous_const)
+    refine ⟨hfcont.continuousOn.integrableOn_compact hDcomp, ?_⟩
+    -- ΓU = comap of Γ to U
+    set ΓU : Subgroup U := Γ.comap U.subtype with hΓUdef
+    have hfund' : ∀ u : U, ∃! d : D, u * d.val⁻¹ ∈ ΓU := by
+      intro u
+      obtain ⟨d, hd, huniq⟩ := hfund u
+      refine ⟨d, hd, fun d' hd' => huniq d' hd'⟩
+    have hfinv : ∀ δ : ΓU, ∀ u : U, P ((δ.val * u).val * g) = P (u.val * g) := by
+      intro δ u
+      have hδΓ : δ.val.val ∈ Γ := δ.property
+      have h1 : (δ.val * u).val * g = (⟨δ.val.val, hδΓ⟩ : Γ).val * (u.val * g) * (1 : K).val := by
+        simp [mul_assoc]
+      rw [h1, hPtrace, hPtrace,
+        Ssum_mul_right_ker hΓclosed hKcomp ⟨δ.val.val, hδΓ⟩ (u.val * g) 1 (by simp)]
+    -- choose N and lifts
+    obtain ⟨N, hNmem, hN⟩ := h𝒩U g⁻¹
+    haveI : Fintype N := Fintype.ofFinite N
+    have hchoice : ∀ a : N, ∃ k : K, r k = a.val ∧ g * k.val * g⁻¹ ∈ U := by
+      intro a
+      obtain ⟨k, hk1, hk2⟩ := hN a.val a.property
+      exact ⟨k, hk1, by simpa using hk2⟩
+    choose kk hkk_r hkk_U using hchoice
+    -- pointwise average vanishing
+    have havg : ∀ x : G, ∑ a : N, P (x * (kk a).val) = 0 := by
+      intro x
+      have hsumρ : (∑ a : N, (ρ a.val).toLinearMap) = 0 := by
+        have h := sum_sigma_eq_zero_of_fixed_trivial (ρ.comp N.subtype) (by
+          intro v hv
+          apply h𝒩 N hNmem v
+          intro a ha
+          exact hv ⟨a, ha⟩)
+        simpa using h
+      calc ∑ a : N, P (x * (kk a).val)
+          = LinearMap.trace ℂ V (∑ a : N,
+              Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp (x * (kk a).val)) := by
+            rw [map_sum]
+            exact Finset.sum_congr rfl (fun a _ => hPtrace _)
+        _ = LinearMap.trace ℂ V
+              (Ssum (Γ := Γ) (K := K) (r := r) (ρ := ρ) hΓclosed hKcomp x ∘ₗ
+                (∑ a : N, (ρ a.val).toLinearMap)) := by
+            congr 1
+            ext v
+            rw [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.sum_apply]
+            apply Finset.sum_congr rfl
+            intro a _
+            rw [Ssum_mul_right_K hΓclosed hKcomp x (kk a), hkk_r a]
+            rfl
+        _ = 0 := by rw [hsumρ]; simp
+    -- finiteness of relevant δ, for each a
+    have hfin : ∀ a : N,
+        {δ : ΓU | (D ∩ (fun u : U => δ.val * u) ⁻¹'
+          ((· * (⟨g * (kk a).val * g⁻¹, hkk_U a⟩ : U)) '' D)).Nonempty}.Finite := by
+      intro a
+      -- image under δ ↦ δ.val.val lands in Γ ∩ compact
+      set t : U := ⟨g * (kk a).val * g⁻¹, hkk_U a⟩ with htdef
+      set C : Set G := ((fun u : U => u.val) '' D * {t.val}) * ((fun u : U => u.val) '' D)⁻¹ with hCdef
+      have hCcomp : IsCompact C := by
+        apply IsCompact.mul _ _
+        · exact (hDcomp.image continuous_subtype_val).mul isCompact_singleton
+        · exact (hDcomp.image continuous_subtype_val).inv
+      have hΓCfin : {γ : Γ | γ.val ∈ C}.Finite := by
+        have hcomp : IsCompact {γ : Γ | γ.val ∈ C} :=
+          hΓclosed.isClosedEmbedding_subtypeVal.isCompact_preimage hCcomp
+        exact hcomp.finite_of_discrete
+      apply Set.Finite.of_finite_image (f := fun δ : ΓU => (⟨δ.val.val, δ.property⟩ : Γ))
+      · -- image finite
+        apply Set.Finite.subset hΓCfin
+        rintro γ ⟨δ, hδ, rfl⟩
+        obtain ⟨d, hdD, d', hd'D, hd'⟩ := hδ
+        -- δ.val * d = d' * t, so δ.val.val = d'.val * t.val * d.val⁻¹ ∈ C
+        have h1 : δ.val.val = d'.val * t.val * d.val⁻¹ := by
+          have h2 : δ.val * d = d' * t := hd'
+          have h3 : δ.val.val * d.val = d'.val * t.val := by
+            have := congrArg Subtype.val h2
+            simpa using this
+          calc δ.val.val = (δ.val.val * d.val) * d.val⁻¹ := by group
+            _ = d'.val * t.val * d.val⁻¹ := by rw [h3]
+        rw [hCdef]
+        simp only [Set.mem_mul, Set.mem_inv, Set.mem_image, Set.mem_singleton_iff]
+        exact ⟨⟨d'.val, ⟨d', hd'D, rfl⟩, t.val, rfl, rfl⟩, d.val⁻¹,
+          ⟨d, hdD, rfl⟩, by rw [h1]; group⟩
+      · -- injective on the set
+        intro δ1 _ δ2 _ h
+        apply Subtype.ext
+        apply Subtype.ext
+        exact congrArg Subtype.val h
+    -- apply scalar lemma for each a and average
+    have hscalar : ∀ a : N, ∃ c : ℝ≥0, 0 < c ∧
+        ∫ u in D, P (u.val * g * (kk a).val) ∂μ
+          = (c : ℂ) • ∫ u in D, P (u.val * g) ∂μ := by
+      intro a
+      obtain ⟨c, hcpos, hc⟩ := integral_mul_right_fund μ ΓU D hDopen hfund'
+        (fun u : U => P (u.val * g)) hfcont hfinv
+        (⟨g * (kk a).val * g⁻¹, hkk_U a⟩ : U) (hfin a)
+      refine ⟨c, hcpos, ?_⟩
+      have hfun : (fun u : U => P (u.val * g * (kk a).val))
+          = (fun u : U => P ((u * (⟨g * (kk a).val * g⁻¹, hkk_U a⟩ : U)).val * g)) := by
+        funext u
+        congr 1
+        group
+      rw [hfun]
+      exact hc
+    choose cc hccpos hcc using hscalar
+    have hsum0 : (∑ a : N, (cc a : ℂ)) • (∫ u in D, P (u.val * g) ∂μ) = 0 := by
+      rw [Finset.sum_smul]
+      calc ∑ a : N, (cc a : ℂ) • (∫ u in D, P (u.val * g) ∂μ)
+          = ∑ a : N, ∫ u in D, P (u.val * g * (kk a).val) ∂μ :=
+            Finset.sum_congr rfl (fun a _ => (hcc a).symm)
+        _ = ∫ u in D, ∑ a : N, P (u.val * g * (kk a).val) ∂μ := by
+            rw [integral_finset_sum]
+            intro a _
+            exact ((hPcont.comp ((continuous_subtype_val.mul continuous_const).mul
+              continuous_const)).continuousOn.integrableOn_compact hDcomp)
+        _ = 0 := by
+            simp only [havg, integral_zero]
+    have hcoeff : (∑ a : N, (cc a : ℂ)) ≠ 0 := by
+      have hpos : 0 < ∑ a : N, cc a :=
+        Finset.sum_pos (fun a _ => hccpos a) Finset.univ_nonempty
+      have : ((∑ a : N, cc a : ℝ≥0) : ℂ) ≠ 0 := by
+        exact_mod_cast hpos.ne'
+      simpa using this
+    have hI : (∫ u in D, P (u.val * g) ∂μ) = 0 :=
+      (smul_eq_zero.mp hsum0).resolve_left hcoeff
+    exact hI
 
 end V249
