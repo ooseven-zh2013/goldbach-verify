@@ -324,7 +324,7 @@ theorem auxFamily {K V I : Type} [Field K] [AddCommGroup V] [Module K V]
       constructor
       · rintro ⟨h1, h2⟩ i (rfl | hi)
         · exact h2
-        · exact (Submodule.mem_iInf _).mp h1 i hi
+        · exact h1 i hi
       · intro h
         constructor
         · apply (Submodule.mem_iInf _).mpr
@@ -467,7 +467,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
         constructor
         · rintro ⟨h1, h2⟩ j (rfl | hj)
           · exact h2
-          · exact (Submodule.mem_iInf _).mp h1 j hj
+          · exact h1 j hj
         · intro h
           constructor
           · apply (Submodule.mem_iInf _).mpr
@@ -656,7 +656,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
         exact ⟨hW, fun j hj => by
           rcases hj with rfl | hj
           · exact hi
-          · exact (Submodule.mem_iInf _).mp hF j hj⟩
+          · exact hF j hj⟩
       · rintro ⟨hW, hF⟩
         exact ⟨⟨hW, fun j hj => hF j (Or.inr hj)⟩, hF i (Or.inl rfl)⟩
     have hle : Ksub ⊓ LinearMap.ker (N i) ≤ Ksub := inf_le_left
@@ -696,7 +696,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
             exact ⟨hW, fun j hj => by
               rcases hj with rfl | hj
               · exact ha
-              · exact (Submodule.mem_iInf _).mp hF j hj⟩
+              · exact hF j hj⟩
         rw [← h1]
         exact hbot
       have hKinv : ∀ x ∈ K, N a x ∈ K := by
