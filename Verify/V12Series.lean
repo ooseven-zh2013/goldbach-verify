@@ -20,13 +20,14 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
         obtain ⟨u, hu⟩ := ha i
         obtain ⟨t, ht⟩ := hb i
         refine ⟨u + t, ?_⟩
-        rw [map_add, map_add, add_mul, hu, ht],
+        rw [Polynomial.coe_add, Polynomial.coe_add]
+        linear_combination hu + ht,
       smul_mem' := by
         intro a b hb i
         obtain ⟨u, hu⟩ := hb i
         refine ⟨a * u, ?_⟩
         show (a • b).toPowerSeries * v i = (a * u).toPowerSeries
-        rw [smul_eq_mul, map_mul, map_mul, mul_assoc, hu] }
+        rw [smul_eq_mul, Polynomial.coe_mul, Polynomial.coe_mul, mul_assoc, hu] }
   have hmem : ∀ p : Polynomial K, p ∈ S ↔
       ∀ i, ∃ u : Polynomial K, p.toPowerSeries * v i = u.toPowerSeries :=
     fun p => Iff.rfl
@@ -38,7 +39,7 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
         ((Matrix.adjugate M).map Polynomial.toPowerSeries).mulVec
           (fun i => (w i).toPowerSeries) := by
       rw [hMv]
-    rw [← Matrix.mulVec_mulVec] at key
+    rw [Matrix.mulVec_mulVec] at key
     have hadj : (Matrix.adjugate M).map Polynomial.toPowerSeries *
           M.map Polynomial.toPowerSeries =
         Matrix.diagonal (fun _ => M.det.toPowerSeries) := by
@@ -65,24 +66,26 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
   have hdvd_iff : ∀ p : Polynomial K, d ∣ p ↔ p ∈ S := by
     intro p
     rw [← hd0, Ideal.mem_span_singleton]
-    exact ⟨fun h => dvd_trans hassoc.dvd h,
-      fun h => dvd_trans hassoc.symm.dvd h⟩
+    exact ⟨fun h => dvd_trans hassoc.symm.dvd h,
+      fun h => dvd_trans hassoc.dvd h⟩
   have hd_mem : d ∈ S := (hdvd_iff d).mp dvd_rfl
   have hd_det : d ∣ M.det := (hdvd_iff M.det).mpr hdet_mem
   have hd_eval : d.eval 0 ≠ 0 := by
     intro hev
     obtain ⟨e, he⟩ : Polynomial.X ∣ d := by
-      rw [Polynomial.dvd_iff_isRoot]
-      exact hev
+      have h := (Polynomial.dvd_iff_isRoot (p := d) (a := 0)).mpr hev
+      simpa using h
     have he_mem : e ∈ S := by
       intro i
       obtain ⟨u, hu⟩ := (hmem d).mp hd_mem i
       have hu0 : u.eval 0 = 0 := by
         have hc := congrArg PowerSeries.constantCoeff hu
-        simpa [map_mul, hev] using hc
+        simp only [map_mul, Polynomial.constantCoeff_coe,
+          Polynomial.coeff_zero_eq_eval_zero, hev, zero_mul] at hc
+        exact hc.symm
       obtain ⟨u', hu'⟩ : Polynomial.X ∣ u := by
-        rw [Polynomial.dvd_iff_isRoot]
-        exact hu0
+        have h := (Polynomial.dvd_iff_isRoot (p := u) (a := 0)).mpr hu0
+        simpa using h
       refine ⟨u', ?_⟩
       have hXne : Polynomial.X.toPowerSeries ≠ 0 := by
         simp
@@ -90,11 +93,11 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
       calc Polynomial.X.toPowerSeries * (e.toPowerSeries * v i)
           = d.toPowerSeries * v i := by
             rw [he]
-            simp [map_mul, mul_assoc]
+            simp only [Polynomial.coe_mul, mul_assoc]
         _ = u.toPowerSeries := hu
         _ = Polynomial.X.toPowerSeries * u'.toPowerSeries := by
             rw [hu']
-            simp [map_mul]
+            simp only [Polynomial.coe_mul]
     obtain ⟨a, ha⟩ := (hdvd_iff e).mpr he_mem
     have hdne : d ≠ 0 := hdmonic.ne_zero
     have h1 : (1 : Polynomial K) = Polynomial.X * a := by
@@ -112,4 +115,7 @@ theorem Conjectures.Liuxiv.SeriesLeastDenominator : (∀ (K I : Type) [Field K] 
   obtain ⟨hd'monic, -, -, hd'prop⟩ := hd'
   have h1 : d ∣ d' := (hdvd_iff d').mpr ((hd'prop d').mp dvd_rfl)
   have h2 : d' ∣ d := (hd'prop d).mpr ((hmem d).mp hd_mem)
-  exact hd'monic.eq_of_associated hdmonic (associated_of_dvd_dvd h2 h1)
+  calc d' = normalize d' :=
+        (Polynomial.Monic.normalize_eq_self hd'monic).symm
+    _ = normalize d := (associated_of_dvd_dvd h2 h1).normalize_eq
+    _ = d := Polynomial.Monic.normalize_eq_self hdmonic
