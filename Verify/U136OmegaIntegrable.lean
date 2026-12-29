@@ -466,8 +466,17 @@ theorem distinct_of_factor {F : Type*} [Field F] (W : WeierstrassCurve.Affine F)
     (hC : 2 * W.b₄ = 4 * (r * s + r * t + s * t))
     (hD : W.b₆ = -4 * r * s * t) :
     r ≠ s ∧ r ≠ t ∧ s ≠ t := by
+  have h2 : (2 : F) ≠ 0 := by
+    intro h
+    apply h4
+    calc (4 : F) = 2 * 2 := by norm_num
+    _ = 0 := by rw [h]; ring
   have hb4 : W.b₄ = 2 * (r * s + r * t + s * t) := by
-    linear_combination hC / 2
+    have h := congrArg (· / 2) hC
+    rw [mul_div_cancel_left₀ _ h2] at h
+    rw [h]
+    field_simp
+    ring
   have hdisc : W.Δ = 16 * (r - s) ^ 2 * (r - t) ^ 2 * (s - t) ^ 2 := by
     rw [delta_eq W h4, hB, hb4, hD]
     field_simp
@@ -500,7 +509,7 @@ theorem cubic_poly_coeff_zero {F : Type*} [Field F] (B e D : F) :
 theorem cubic_poly_eval {F : Type*} [Field F] (B e D x : F) :
     (C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D : F[X]).eval x
       = 4 * x ^ 3 + B * x ^ 2 + e * x + D := by
-  simp
+  simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X]
   ring
 
 theorem exists_factor_complex (B e D : ℂ) :
@@ -512,8 +521,8 @@ theorem exists_factor_complex (B e D : ℂ) :
   have hdeg : P.natDegree = 3 := cubic_poly_natDegree (by norm_num) B e D
   have hlead : P.leadingCoeff = 4 := cubic_poly_leadingCoeff (by norm_num) B e D
   have hcard : P.roots.card = P.natDegree := IsAlgClosed.card_roots_eq_natDegree
-  rw [hdeg] at hcard
-  obtain ⟨a, b, c, hroots⟩ := Multiset.card_eq_three.mp hcard
+  have hcard3 : P.roots.card = 3 := by rw [hcard, hdeg]
+  obtain ⟨a, b, c, hroots⟩ := Multiset.card_eq_three.mp hcard3
   have hfactor : P = C P.leadingCoeff
       * (P.roots.map fun a => X - C a).prod :=
     (C_leadingCoeff_mul_prod_multiset_X_sub_C hcard).symm
@@ -526,17 +535,17 @@ theorem exists_factor_complex (B e D : ℂ) :
     rw [h]
     simp
     ring
-  · have h := congrArg (coeff · 2) hfactor
+  · have h := congrArg (Polynomial.coeff · 2) hfactor
     rw [hP, cubic_poly_coeff_two] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ]
     ring
-  · have h := congrArg (coeff · 1) hfactor
+  · have h := congrArg (Polynomial.coeff · 1) hfactor
     rw [hP, cubic_poly_coeff_one] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ]
     ring
-  · have h := congrArg (coeff · 0) hfactor
+  · have h := congrArg (Polynomial.coeff · 0) hfactor
     rw [hP, cubic_poly_coeff_zero] at h
     rw [h]
     simp
@@ -551,18 +560,56 @@ theorem integrable_complex_psi2sq (W : WeierstrassCurve.Affine ℂ)
   have h := U136.integrable_complex_norm_const_mul_prod_sub
     (k := (4 : ℂ)) (by norm_num) hdist.1 hdist.2.1 hdist.2.2
   refine h.congr (Filter.Eventually.of_forall fun z => ?_)
+  show ‖(4 : ℂ) * ((z - a) * (z - b) * (z - c))‖⁻¹ = ‖W.Ψ₂Sq.eval z‖⁻¹
   rw [eval_psi2sq, hfactor z]
 
 theorem exists_real_root_cubic (B e D : ℝ) :
     ∃ r : ℝ, 4 * r ^ 3 + B * r ^ 2 + e * r + D = 0 := by
-  set P : ℝ[X] := C 4 * X ^ 3 + C B * X ^ 2 + C e * X + C D with hP
-  have hdeg : P.natDegree = 3 := cubic_poly_natDegree (by norm_num) B e D
-  have hodd : Odd P.natDegree := by rw [hdeg]; exact ⟨1, rfl⟩
-  obtain ⟨r, hr⟩ := P.exists_isRoot_of_odd_natDegree hodd
-  refine ⟨r, ?_⟩
-  have h := hr
-  rw [IsRoot, hP, cubic_poly_eval] at h
-  exact h
+  set S := |B| + |e| + |D| with hSdef
+  set M := S + 1 with hMdef
+  have hS : 0 ≤ S := by positivity
+  have hM : 1 ≤ M := by rw [hMdef]; linarith
+  have hMpos : 0 < M := by linarith
+  have hbound : |B| * M ^ 2 + |e| * M + |D| ≤ S * M ^ 2 := by
+    have h1 : |e| * M ≤ |e| * M ^ 2 := by
+      apply mul_le_mul_of_nonneg_left _ (abs_nonneg e)
+      nlinarith
+    have h2 : |D| ≤ |D| * M ^ 2 := by
+      have h : (1 : ℝ) ≤ M ^ 2 := by nlinarith
+      calc |D| = |D| * 1 := by ring
+      _ ≤ |D| * M ^ 2 := mul_le_mul_of_nonneg_left h (abs_nonneg D)
+    rw [hSdef]
+    nlinarith
+  have hlt : S * M ^ 2 < 4 * M ^ 3 := by
+    have h1 : S < 4 * M := by rw [hMdef]; linarith
+    have h2 : (0 : ℝ) < M ^ 2 := by positivity
+    calc S * M ^ 2 < (4 * M) * M ^ 2 := mul_lt_mul_of_pos_right h1 h2
+    _ = 4 * M ^ 3 := by ring
+  have hpos : 0 < 4 * M ^ 3 + B * M ^ 2 + e * M + D := by
+    have h1 : -(|B| * M ^ 2) ≤ B * M ^ 2 := by
+      have h := mul_le_mul_of_nonneg_right (neg_abs_le B) (sq_nonneg M)
+      nlinarith
+    have h2 : -(|e| * M) ≤ e * M := by
+      have h := mul_le_mul_of_nonneg_right (neg_abs_le e) hMpos.le
+      nlinarith
+    have h3 : -|D| ≤ D := neg_abs_le D
+    linarith
+  have hneg : 4 * (-M) ^ 3 + B * (-M) ^ 2 + e * (-M) + D < 0 := by
+    have h1 : B * M ^ 2 ≤ |B| * M ^ 2 :=
+      mul_le_mul_of_nonneg_right (le_abs_self B) (sq_nonneg M)
+    have h2 : -(e * M) ≤ |e| * M := by
+      have h := mul_le_mul_of_nonneg_right (neg_abs_le e) hMpos.le
+      nlinarith
+    have h3 : D ≤ |D| := le_abs_self D
+    nlinarith
+  have hcont : Continuous fun x : ℝ => 4 * x ^ 3 + B * x ^ 2 + e * x + D := by
+    fun_prop
+  have hmem : (0 : ℝ) ∈ Set.Icc (4 * (-M) ^ 3 + B * (-M) ^ 2 + e * (-M) + D)
+      (4 * M ^ 3 + B * M ^ 2 + e * M + D) := ⟨hneg.le, hpos.le⟩
+  have hsub := intermediate_value_Icc (show -M ≤ M by linarith)
+    hcont.continuousOn
+  obtain ⟨r, _, hr⟩ := hsub hmem
+  exact ⟨r, hr⟩
 
 theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
     (hΔ : W.Δ ≠ 0) :
@@ -589,7 +636,7 @@ theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
   have hQdeg : Q.natDegree = 2 := by
     have h := congrArg natDegree hQ
     rw [natDegree_mul (monic_X_sub_C r).ne_zero hQne,
-      (monic_X_sub_C r).natDegree, hdeg] at h
+      natDegree_X_sub_C r, hdeg] at h
     omega
   have hQlead : Q.leadingCoeff = 4 := by
     have h := congrArg leadingCoeff hQ
@@ -601,7 +648,7 @@ theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
   set q1 := Q.coeff 0 with hq1
   have hQeval : ∀ x : ℝ, Q.eval x = 4 * x ^ 2 + p1 * x + q1 := by
     intro x
-    rw [eval_eq_sum_range' (by rw [hQdeg])]
+    rw [eval_eq_sum_range' (show Q.natDegree < 3 by rw [hQdeg]; norm_num)]
     simp [Finset.sum_range_succ, hQcoeff2, hp1, hq1]
     ring
   have hfactor : ∀ x : ℝ, 4 * x ^ 3 + B * x ^ 2 + e * x + D
@@ -612,19 +659,19 @@ theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
     rw [h]
     simp [hQeval x]
   have hBrel : B = p1 - 4 * r := by
-    have h := congrArg (coeff · 2) hQ
+    have h := congrArg (Polynomial.coeff · 2) hQ
     rw [hP, cubic_poly_coeff_two] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ, hQcoeff2, hp1]
     ring
   have herel : e = q1 - p1 * r := by
-    have h := congrArg (coeff · 1) hQ
+    have h := congrArg (Polynomial.coeff · 1) hQ
     rw [hP, cubic_poly_coeff_one] at h
     rw [h]
     simp [coeff_mul, Finset.sum_range_succ, hQcoeff2, hp1, hq1]
     ring
   have hDrel : D = -q1 * r := by
-    have h := congrArg (coeff · 0) hQ
+    have h := congrArg (Polynomial.coeff · 0) hQ
     rw [hP, cubic_poly_coeff_zero] at h
     rw [h]
     simp [hq1]
@@ -644,6 +691,8 @@ theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
     have h := U136.integrable_real_sqrt_const_mul (k := (4 : ℝ)) (by norm_num)
       (U136.integrable_real_sqrt_linear_quadratic (a := r) (u := u) hv)
     refine h.congr (Filter.Eventually.of_forall fun x => ?_)
+    show (√(4 * ((x - r) * ((x - u) ^ 2 + v ^ 2))))⁻¹
+      = (√(W.Ψ₂Sq.eval x))⁻¹
     rw [eval_psi2sq]
     congr 2
     rw [hfactor x, hquad x]
@@ -671,22 +720,20 @@ theorem integrable_real_psi2sq (W : WeierstrassCurve.Affine ℝ)
       rw [h, hd2]
       ring
     have hB' : W.b₂ = -4 * (r + s + t) := by
-      rw [← hBdef, hBrel, hst_sum]
-      ring
+      rw [← hBdef, hBrel]
+      linear_combination 4 * hst_sum
     have hC' : 2 * W.b₄ = 4 * (r * s + r * t + s * t) := by
       rw [← hedef, herel]
-      have h : r * s + r * t = r * (s + t) := by ring
-      rw [h, hst_sum, hst_prod]
-      ring
+      linear_combination (-4 * r) * hst_sum + (-4) * hst_prod
     have hD' : W.b₆ = -4 * r * s * t := by
       rw [← hDdef, hDrel]
-      have h : r * s * t = r * (s * t) := by ring
-      rw [h, hst_prod]
-      ring
+      linear_combination (4 * r) * hst_prod
     have hdist := distinct_of_factor W (by norm_num) hΔ hB' hC' hD'
     have h := U136.integrable_real_sqrt_const_mul (k := (4 : ℝ)) (by norm_num)
       (U136.integrable_real_sqrt_prod_sub hdist.1 hdist.2.1 hdist.2.2)
     refine h.congr (Filter.Eventually.of_forall fun x => ?_)
+    show (√(4 * ((x - r) * (x - s) * (x - t))))⁻¹
+      = (√(W.Ψ₂Sq.eval x))⁻¹
     rw [eval_psi2sq]
     congr 2
     rw [hfactor x, hquad x]
