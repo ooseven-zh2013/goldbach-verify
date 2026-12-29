@@ -15,39 +15,44 @@ theorem Conjectures.Liuxiv.UnitaryNormSubgroup : (∀ (F E I : Type) [Field F] [
     ext x
     simp [h x]
   have hli : LinearIndependent F ![1, t] := by
-    rw [linearIndependent_pair_iff]
-    intro a c hab
-    by_cases hc : c = 0
-    · subst hc
-      simp only [zero_smul, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.head_cons] at hab
-      constructor
-      · have h2 : algebraMap F E a = 0 := by
-          simpa [Algebra.smul_def] using hab
-        exact (map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective F E)).mp h2
-      · rfl
-    · exfalso
-      apply ht
-      have h1 : algebraMap F E c * t = algebraMap F E (-a) := by
-        have h2 := hab
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-          Algebra.smul_def, mul_one] at h2
-        rw [map_neg]
-        linear_combination h2
-      have h3 : t = algebraMap F E (-a / c) := by
-        have hc' : algebraMap F E c ≠ 0 := by
-          exact fun h => hc ((map_eq_zero_iff _
-            (FaithfulSMul.algebraMap_injective F E)).mp h)
-        field_simp
-        rw [map_div₀, map_neg]
-        field_simp
-        rw [mul_comm]
-        exact h1
-      rw [h3]
-      exact σ.commutes _
+    rw [Fintype.linearIndependent_iff]
+    intro g hg
+    rw [Fin.sum_univ_two] at hg
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons] at hg
+    have key : g 0 = 0 ∧ g 1 = 0 := by
+      by_cases hc : g 1 = 0
+      · constructor
+        · rw [hc, zero_smul] at hg
+          simp only [smul_eq_zero] at hg
+          rcases hg with h | h
+          · exact h
+          · exact absurd h one_ne_zero
+        · exact hc
+      · exfalso
+        apply ht
+        have h1 : algebraMap F E (g 1) * t = algebraMap F E (-g 0) := by
+          have h2 := hg
+          simp only [Algebra.smul_def, mul_one] at h2
+          rw [map_neg]
+          linear_combination h2
+        have h3 : t = algebraMap F E (-g 0 / g 1) := by
+          have hc' : algebraMap F E (g 1) ≠ 0 := by
+            exact fun h => hc ((map_eq_zero_iff _
+              (FaithfulSMul.algebraMap_injective F E)).mp h)
+          field_simp
+          rw [map_div₀, map_neg]
+          field_simp
+          rw [mul_comm]
+          exact h1
+        rw [h3]
+        exact σ.commutes _
+    intro i
+    fin_cases i
+    · exact key.1
+    · exact key.2
   set b := basisOfLinearIndependentOfCardEqFinrank hli (by simp [hfin]) with hbdef
-  have hb0 : b 0 = 1 := rfl
-  have hb1 : b 1 = t := rfl
+  have hb0 : b 0 = 1 := by simp [hbdef]
+  have hb1 : b 1 = t := by simp [hbdef]
   have coord : ∀ x : E, ∃ u v : F,
       x = algebraMap F E u + algebraMap F E v * t := by
     intro x
