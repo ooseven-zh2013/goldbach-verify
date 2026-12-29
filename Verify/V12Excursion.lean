@@ -120,8 +120,12 @@ theorem auxFitting {K V : Type} [Field K] [AddCommGroup V] [Module K V]
         have hfx : f x ∈ LinearMap.ker (f ^ (n + 1)) := by
           show (f ^ (n + 1)) (f x) = 0
           have h1 : (f ^ (n + 1)) (f x) = (f ^ (n + 2)) x := by
-            rw [pow_succ]
-            simp [Module.End.mul_apply]
+            have h2 : f ^ (n + 1) * f = f ^ (n + 2) := by
+              rw [← pow_add]
+              congr 1
+              ring
+            have h3 := congrFun (congrArg DFunLike.coe h2) x
+            simpa [Module.End.mul_apply] using h3
           rw [h1]
           exact hx0
         rw [← hn] at hfx
@@ -222,7 +226,7 @@ theorem auxFitting {K V : Type} [Field K] [AddCommGroup V] [Module K V]
   have hsup := Submodule.finrank_sup_add_finrank_inf_eq
     (LinearMap.ker (f ^ d)) (LinearMap.range (f ^ d))
   have hinf : LinearMap.ker (f ^ d) ⊓ LinearMap.range (f ^ d) = ⊥ :=
-    disjoint_iff_inf_le.mp hdisj le_rfl
+    eq_bot_iff.mpr (disjoint_iff_inf_le.mp hdisj)
   rw [hinf, finrank_bot] at hsup
   omega
 
@@ -318,14 +322,14 @@ theorem auxFamily {K V I : Type} [Field K] [AddCommGroup V] [Module K V]
           rw [Module.End.mul_apply, hfixQ y hy.2, hfixPF y hy.1]
       rw [hrange, hPFrange, hQrange]
       ext x
-      simp only [Submodule.mem_inf, mem_iInf, Finset.mem_insert]
+      simp only [Submodule.mem_inf, Submodule.mem_iInf, Finset.mem_insert]
       constructor
       · rintro ⟨h1, h2⟩ i (rfl | hi)
         · exact h2
-        · exact mem_iInf.mp h1 i hi
+        · exact Submodule.mem_iInf.mp h1 i hi
       · intro h
         constructor
-        · apply mem_iInf.mpr
+        · apply Submodule.mem_iInf.mpr
           intro i hi
           exact h i (Or.inr hi)
         · exact h a (Or.inl rfl)
@@ -368,20 +372,19 @@ theorem auxFamily {K V I : Type} [Field K] [AddCommGroup V] [Module K V]
           apply iSup_le
           intro hi
           apply le_iSup_of_le i
-          apply le_iSup
-          exact Or.inr hi
+          exact le_iSup _ (Finset.mem_insert.mpr (Or.inr hi))
         · apply le_iSup_of_le a
-          apply le_iSup
-          exact Or.inl rfl
+          exact le_iSup _ (Finset.mem_insert.mpr (Or.inl rfl))
       · apply iSup_le
         intro i
         apply iSup_le
-        rintro (rfl | hi)
+        intro hi
+        rw [Finset.mem_insert] at hi
+        rcases hi with rfl | hi
         · exact le_sup_right
         · apply le_trans _ le_sup_left
           apply le_iSup_of_le i
-          apply le_iSup
-          exact hi
+          exact le_iSup _ hi
     · intro S hS
       apply Commute.mul_left
       · apply hPFcomm
@@ -454,7 +457,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
         Module.finrank K ↥(⨅ i ∈ F, LinearMap.ker (N i ^ d)) ≤
           Module.finrank K ↥(⨅ i ∈ G, LinearMap.ker (N i ^ d)) := by
       intro G
-      rw [← hF]
+      rw [hF]
       exact Nat.sInf_le ⟨G, rfl⟩
     refine ⟨F, le_antisymm ?_ ?_⟩
     · apply le_iInf
@@ -462,21 +465,20 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
       have h1 : (⨅ j ∈ F, LinearMap.ker (N j ^ d)) ⊓ LinearMap.ker (N i ^ d) =
           ⨅ j ∈ insert i F, LinearMap.ker (N j ^ d) := by
         ext x
-        simp only [Submodule.mem_inf, mem_iInf, Finset.mem_insert]
+        simp only [Submodule.mem_inf, Submodule.mem_iInf, Finset.mem_insert]
         constructor
         · rintro ⟨h1, h2⟩ j (rfl | hj)
           · exact h2
-          · exact mem_iInf.mp h1 j hj
+          · exact Submodule.mem_iInf.mp h1 j hj
         · intro h
           constructor
-          · apply mem_iInf.mpr
+          · apply Submodule.mem_iInf.mpr
             intro j hj
             exact h j (Or.inr hj)
           · exact h i (Or.inl rfl)
       have hle : (⨅ j ∈ F, LinearMap.ker (N j ^ d)) ⊓ LinearMap.ker (N i ^ d) ≤
           ⨅ j ∈ F, LinearMap.ker (N j ^ d) := inf_le_left
-      have hfin : Module.finrank K
-            ((⨅ j ∈ F, LinearMap.ker (N j ^ d)) ⊓ LinearMap.ker (N i ^ d)) =
+      have hfin : Module.finrank K ↥((⨅ j ∈ F, LinearMap.ker (N j ^ d)) ⊓ LinearMap.ker (N i ^ d)) =
           Module.finrank K ↥(⨅ j ∈ F, LinearMap.ker (N j ^ d)) := by
         apply le_antisymm
         · exact Submodule.finrank_mono hle
@@ -504,14 +506,14 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
         Module.finrank K ↥(⨆ i ∈ H, LinearMap.range (N i ^ d)) ≤
           Module.finrank K ↥(⨆ i ∈ G, LinearMap.range (N i ^ d)) := by
       intro H
-      rw [← hG]
+      rw [hG]
       exact Nat.le_sSup hbdd ⟨H, rfl⟩
     refine ⟨G, le_antisymm ?_ ?_⟩
     · apply iSup_le
       intro i
       apply iSup_le
       intro _
-      exact le_iSup _ i
+      exact le_iSup (fun i => LinearMap.range (N i ^ d)) i
     · apply iSup_le
       intro i
       have h1 : (⨆ j ∈ G, LinearMap.range (N j ^ d)) ⊔
@@ -524,25 +526,23 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
             apply iSup_le
             intro hj
             apply le_iSup_of_le j
-            apply le_iSup
-            exact Or.inr hj
+            exact le_iSup _ (Finset.mem_insert.mpr (Or.inr hj))
           · apply le_iSup_of_le i
-            apply le_iSup
-            exact Or.inl rfl
+            exact le_iSup _ (Finset.mem_insert.mpr (Or.inl rfl))
         · apply iSup_le
           intro j
           apply iSup_le
-          rintro (rfl | hj)
+          intro hj
+          rw [Finset.mem_insert] at hj
+          rcases hj with rfl | hj
           · exact le_sup_right
           · apply le_trans _ le_sup_left
             apply le_iSup_of_le j
-            apply le_iSup
-            exact hj
+            exact le_iSup _ hj
       have hle : (⨆ j ∈ G, LinearMap.range (N j ^ d)) ≤
           (⨆ j ∈ G, LinearMap.range (N j ^ d)) ⊔ LinearMap.range (N i ^ d) :=
         le_sup_left
-      have hfin : Module.finrank K
-            ((⨆ j ∈ G, LinearMap.range (N j ^ d)) ⊔
+      have hfin : Module.finrank K ↥((⨆ j ∈ G, LinearMap.range (N j ^ d)) ⊔
               LinearMap.range (N i ^ d)) =
           Module.finrank K ↥(⨆ j ∈ G, LinearMap.range (N j ^ d)) := by
         apply le_antisymm
@@ -577,7 +577,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
       intro i
       apply iSup_le
       intro _
-      exact le_iSup _ i
+      exact le_iSup (fun i => LinearMap.range (N i ^ d)) i
     · calc (⨆ i, LinearMap.range (N i ^ d)) =
             ⨆ i ∈ GU, LinearMap.range (N i ^ d) := hGU.symm
         _ ≤ ⨆ i ∈ F, LinearMap.range (N i ^ d) := by
@@ -586,8 +586,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
             apply iSup_le
             intro hi
             apply le_iSup_of_le i
-            apply le_iSup
-            exact Finset.mem_union_right FW hi
+            exact le_iSup _ (Finset.mem_union_right FW hi)
   obtain ⟨P, hPidem, hPrange, hPker, hPcomm⟩ := auxFamily T χ hcomm F
   have hPrange' : LinearMap.range P = ⨅ i, LinearMap.ker (N i ^ d) := by
     rw [hPrange]
@@ -643,7 +642,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
       ⟨_, ∅, rfl⟩
     obtain ⟨F, hF⟩ := Nat.sInf_mem hne
     refine ⟨F, fun G => ?_⟩
-    rw [← hF]
+    rw [hF]
     exact Nat.sInf_le ⟨G, rfl⟩
   set Ksub := (⨅ i, LinearMap.ker (N i ^ d)) ⊓
     ⨅ i ∈ FK, LinearMap.ker (N i) with hKdef
@@ -653,18 +652,18 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
         (⨅ j, LinearMap.ker (N j ^ d)) ⊓
           ⨅ j ∈ insert i FK, LinearMap.ker (N j) := by
       ext x
-      simp only [hKdef, Submodule.mem_inf, mem_iInf, Finset.mem_insert]
+      simp only [hKdef, Submodule.mem_inf, Submodule.mem_iInf, Finset.mem_insert]
       constructor
       · rintro ⟨⟨hW, hF⟩, hi⟩
         exact ⟨hW, fun j hj => by
           rcases hj with rfl | hj
           · exact hi
-          · exact mem_iInf.mp hF j hj⟩
+          · exact Submodule.mem_iInf.mp hF j hj⟩
       · rintro ⟨hW, hF⟩
         exact ⟨⟨hW, fun j hj => hF j (Or.inr hj)⟩, hF i (Or.inl rfl)⟩
     have hle : Ksub ⊓ LinearMap.ker (N i) ≤ Ksub := inf_le_left
-    have hfin : Module.finrank K (Ksub ⊓ LinearMap.ker (N i)) =
-        Module.finrank K Ksub := by
+    have hfin : Module.finrank K ↥(Ksub ⊓ LinearMap.ker (N i)) =
+        Module.finrank K ↥Ksub := by
       apply le_antisymm
       · exact Submodule.finrank_mono hle
       · rw [h1]
@@ -677,7 +676,10 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
     intro G
     induction G using Finset.induction with
     | empty =>
-      simp only [Finset.biInf_empty, inf_top_eq]
+      have hempty : (⨅ i ∈ (∅ : Finset I), LinearMap.ker (N i)) = ⊤ := by
+        ext x
+        simp [Submodule.mem_iInf]
+      rw [hempty, inf_top_eq]
       exact hWne
     | insert a G ha ih =>
       intro hbot
@@ -688,7 +690,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
               ⨅ i ∈ insert a G, LinearMap.ker (N i) =
             K ⊓ LinearMap.ker (N a) := by
           ext x
-          simp only [hK2def, Submodule.mem_inf, mem_iInf, Finset.mem_insert]
+          simp only [hK2def, Submodule.mem_inf, Submodule.mem_iInf, Finset.mem_insert]
           constructor
           · rintro ⟨hW, hF⟩
             exact ⟨⟨hW, fun j hj => hF j (Or.inr hj)⟩, hF a (Or.inl rfl)⟩
@@ -696,16 +698,16 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
             exact ⟨hW, fun j hj => by
               rcases hj with rfl | hj
               · exact ha
-              · exact mem_iInf.mp hF j hj⟩
+              · exact Submodule.mem_iInf.mp hF j hj⟩
         rw [← h1]
         exact hbot
       have hKinv : ∀ x ∈ K, N a x ∈ K := by
         intro x hx
         constructor
-        · apply mem_iInf.mpr
+        · apply Submodule.mem_iInf.mpr
           intro i
           have hxW : x ∈ LinearMap.ker (N i ^ d) :=
-            mem_iInf.mp hx.1 i
+            Submodule.mem_iInf.mp hx.1 i
           show (N i ^ d) (N a x) = 0
           have hcom : Commute (N a) (N i ^ d) := (hNcomm a i).pow_right _
           have h1 := congrFun (congrArg DFunLike.coe hcom.eq) x
@@ -713,12 +715,12 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
           rw [← h1]
           have hx0 : (N i ^ d) x = 0 := hxW
           rw [hx0, map_zero]
-        · apply mem_iInf.mpr
+        · apply Submodule.mem_iInf.mpr
           intro j
-          apply mem_iInf.mpr
+          apply Submodule.mem_iInf.mpr
           intro hj
           have hxj : x ∈ LinearMap.ker (N j) :=
-            mem_iInf.mp (mem_iInf.mp hx.2 j) hj
+            Submodule.mem_iInf.mp (Submodule.mem_iInf.mp hx.2 j) hj
           show N j (N a x) = 0
           have hcom := hNcomm a j
           have h1 := congrFun (congrArg DFunLike.coe hcom.eq) x
@@ -750,7 +752,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
       obtain ⟨x, hxK, hxne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ih
       apply hxne
       apply hiter d x hxK
-      have hxW : x ∈ LinearMap.ker (N a ^ d) := mem_iInf.mp hxK.1 a
+      have hxW : x ∈ LinearMap.ker (N a ^ d) := Submodule.mem_iInf.mp hxK.1 a
       exact hxW
   obtain ⟨v, hvK, hvne⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (hKne FK)
