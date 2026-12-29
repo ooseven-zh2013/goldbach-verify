@@ -42,7 +42,7 @@ theorem Conjectures.Liuxiv.UnitaryNormSubgroup : (∀ (F E I : Type) [Field F] [
           calc t = (algebraMap F E (g 1))⁻¹ * (algebraMap F E (g 1) * t) := by
                 rw [← mul_assoc, inv_mul_cancel₀ hc', one_mul]
             _ = algebraMap F E (-g 0 / g 1) := by
-                rw [h1, ← map_div₀, div_eq_mul_inv, mul_comm]
+                rw [h1, map_div₀, div_eq_mul_inv, mul_comm]
         rw [h3]
         exact σ.commutes _
     intro i
@@ -58,8 +58,7 @@ theorem Conjectures.Liuxiv.UnitaryNormSubgroup : (∀ (F E I : Type) [Field F] [
     refine ⟨b.repr x 0, b.repr x 1, ?_⟩
     have h := b.sum_repr x
     rw [Fin.sum_univ_two, hb0, hb1] at h
-    rw [← h]
-    simp only [Algebra.smul_def, mul_one]
+    exact h.symm.trans (by simp only [Algebra.smul_def, mul_one])
   have repr_coord : ∀ (x : E) (u v : F),
       x = algebraMap F E u + algebraMap F E v * t →
       b.repr x 0 = u ∧ b.repr x 1 = v := by
@@ -90,21 +89,21 @@ theorem Conjectures.Liuxiv.UnitaryNormSubgroup : (∀ (F E I : Type) [Field F] [
       simp only [map_add, map_mul]
       linear_combination (algebraMap F E c) * ht2
     have hnorm : Algebra.norm F d = a * (a + c * q) - c * p * c := by
+      have hlmul : ∀ y : E, Algebra.lmul F E d y = d * y := fun y => rfl
       rw [Algebra.norm_apply, ← LinearMap.det_toMatrix b, Matrix.det_fin_two]
       have e00 : LinearMap.toMatrix b b (Algebra.lmul F E d) 0 0 = a := by
-        simp only [LinearMap.toMatrix_apply, hb0, Algebra.lmul_apply, mul_one]
+        simp only [LinearMap.toMatrix_apply, hb0, hlmul, mul_one]
         exact (repr_coord d a c hd).1
       have e10 : LinearMap.toMatrix b b (Algebra.lmul F E d) 1 0 = c := by
-        simp only [LinearMap.toMatrix_apply, hb0, Algebra.lmul_apply, mul_one]
+        simp only [LinearMap.toMatrix_apply, hb0, hlmul, mul_one]
         exact (repr_coord d a c hd).2
       have e01 : LinearMap.toMatrix b b (Algebra.lmul F E d) 0 1 = c * p := by
-        simp only [LinearMap.toMatrix_apply, hb1, Algebra.lmul_apply]
+        simp only [LinearMap.toMatrix_apply, hb1, hlmul]
         exact (repr_coord (d * t) (c * p) (a + c * q) hdt).1
       have e11 : LinearMap.toMatrix b b (Algebra.lmul F E d) 1 1 = a + c * q := by
-        simp only [LinearMap.toMatrix_apply, hb1, Algebra.lmul_apply]
+        simp only [LinearMap.toMatrix_apply, hb1, hlmul]
         exact (repr_coord (d * t) (c * p) (a + c * q) hdt).2
       rw [e00, e11, e01, e10]
-      ring
     rw [hnorm]
     simp only [map_sub, map_add, map_mul]
     rw [hσd, hd, hσt]
@@ -117,7 +116,7 @@ theorem Conjectures.Liuxiv.UnitaryNormSubgroup : (∀ (F E I : Type) [Field F] [
     rw [hmap, hmap, hmap, Matrix.map_mul]
   have hmap_one : (1 : Matrix I I E).map σ = 1 := by
     rw [hmap]
-    exact Matrix.map_one (map_zero φ) (map_one φ)
+    exact Matrix.map_one φ (map_zero φ) (map_one φ)
   refine ⟨{ carrier := {A | (A.val.map σ).transpose * H * A.val = H},
             one_mem' := ?_, mul_mem' := ?_, inv_mem' := ?_ }, ?_, ?_⟩
   · intro A B hA hB
@@ -157,9 +156,10 @@ theorem Conjectures.Liuxiv.UnitaryNormSubgroup : (∀ (F E I : Type) [Field F] [
     have hdet : σ A.val.det * A.val.det = 1 := by
       have h := congrArg Matrix.det hA'
       simp only [Matrix.det_mul, Matrix.det_transpose] at h
-      rw [hmap, ← RingHom.map_det] at h
+      have hdetmap : (A.val.map φ).det = φ A.val.det :=
+        RingHom.map_det φ A.val
       have hφ : ∀ x : E, φ x = σ x := fun x => rfl
-      rw [hφ] at h
+      rw [hmap, hdetmap, hφ] at h
       have h2 : (σ A.val.det * A.val.det) * H.det = 1 * H.det := by
         linear_combination h
       exact mul_right_cancel₀ hHdet h2
