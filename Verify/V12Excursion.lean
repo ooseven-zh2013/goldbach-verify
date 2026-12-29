@@ -327,7 +327,7 @@ theorem auxFamily {K V I : Type} [Field K] [AddCommGroup V] [Module K V]
         · exact h1 i hi
       · intro h
         constructor
-          intro i hi
+        · intro i hi
           exact h i (Or.inr hi)
         · exact h a (Or.inl rfl)
     · have hker : LinearMap.ker (PF * Q) =
@@ -469,7 +469,7 @@ theorem Conjectures.Liuxiv.ExcursionFitting : (∀ (K V I : Type) [Field K] [Add
           · exact h1 j hj
         · intro h
           constructor
-            intro j hj
+          · intro j hj
             exact h j (Or.inr hj)
           · exact h i (Or.inl rfl)
       have hle : (⨅ j ∈ F, LinearMap.ker (N j ^ d)) ⊓ LinearMap.ker (N i ^ d) ≤
