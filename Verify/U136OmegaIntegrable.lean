@@ -181,7 +181,7 @@ theorem integrable_prod_norm_sub_rpow_neg {a b c : E} {α : ℝ}
     have hdist : ‖x - b‖ < δ := by rw [← dist_eq_norm]; exact hxb_mem
     have hxa2 : dab / 2 ≤ ‖x - a‖ := by
       have h1 : dist b a ≤ dist b x + dist x a := dist_triangle b x a
-      rw [dist_comm b a, dist_comm b x, dist_eq_norm, dist_eq_norm, ← hdab_def] at h1
+      rw [dist_comm b a, ← hdab_def, dist_comm b x, dist_eq_norm, dist_eq_norm] at h1
       linarith
     have hxc : dbc / 2 ≤ ‖x - c‖ := by
       have h1 : dbc ≤ dist b x + dist x c := dist_triangle b x c
@@ -204,11 +204,11 @@ theorem integrable_prod_norm_sub_rpow_neg {a b c : E} {α : ℝ}
     have hdist : ‖x - c‖ < δ := by rw [← dist_eq_norm]; exact hxc_mem
     have hxa2 : dac / 2 ≤ ‖x - a‖ := by
       have h1 : dist c a ≤ dist c x + dist x a := dist_triangle c x a
-      rw [dist_comm c a, dist_comm c x, dist_eq_norm, dist_eq_norm, ← hdac_def] at h1
+      rw [dist_comm c a, ← hdac_def, dist_comm c x, dist_eq_norm, dist_eq_norm] at h1
       linarith
     have hxb2 : dbc / 2 ≤ ‖x - b‖ := by
       have h1 : dist c b ≤ dist c x + dist x b := dist_triangle c x b
-      rw [dist_comm c b, dist_comm c x, dist_eq_norm, dist_eq_norm, ← hdbc_def] at h1
+      rw [dist_comm c b, ← hdbc_def, dist_comm c x, dist_eq_norm, dist_eq_norm] at h1
       linarith
     have hle : dac / 2 * (dbc / 2) * ‖x - c‖ ≤ ‖x - a‖ * ‖x - b‖ * ‖x - c‖ := by
       calc dac / 2 * (dbc / 2) * ‖x - c‖
