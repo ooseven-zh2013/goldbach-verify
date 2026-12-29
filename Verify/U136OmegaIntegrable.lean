@@ -804,24 +804,7 @@ theorem delta_map_ne_zero {K F : Type*} [Field K] [Field F]
 
 end U137
 
-namespace Conjectures
-
-namespace Bsd
-
-theorem OmegaIntegrableApi :
-    ∀ (K : Type*) [Field K] [NumberField K] [DecidableEq K]
-      (E : WeierstrassCurve.Affine K) [E.IsElliptic],
-      letI : ∀ v : NumberField.InfinitePlace K, Decidable v.IsReal :=
-        fun v => Classical.propDecidable _;
-      ∀ v : NumberField.InfinitePlace K,
-        if hv : v.IsReal then
-          MeasureTheory.Integrable
-            (fun x : ℝ =>
-              (Real.sqrt ((E.map
-                (NumberField.InfinitePlace.embedding_of_isReal hv)).Ψ₂Sq.eval x))⁻¹)
-        else
-          MeasureTheory.Integrable
-            (fun x : ℂ => ‖(E.map v.embedding).Ψ₂Sq.eval x‖⁻¹) := by
+theorem Conjectures.Bsd.OmegaIntegrableApi : (∀ (K : Type*) [Field K] [NumberField K] [DecidableEq K] (E : WeierstrassCurve.Affine K) [E.IsElliptic], letI : ∀ v : NumberField.InfinitePlace K, Decidable v.IsReal := fun v => Classical.propDecidable _; ∀ v : NumberField.InfinitePlace K, if hv : v.IsReal then MeasureTheory.Integrable (fun x : ℝ => (Real.sqrt ((E.map (NumberField.InfinitePlace.embedding_of_isReal hv)).Ψ₂Sq.eval x))⁻¹) else MeasureTheory.Integrable (fun x : ℂ => ‖(E.map v.embedding).Ψ₂Sq.eval x‖⁻¹)) := by
   intro K _ _ _ E _ v
   by_cases hv : v.IsReal
   · rw [dif_pos hv]
@@ -831,6 +814,3 @@ theorem OmegaIntegrableApi :
     exact U137.integrable_complex_psi2sq _
       (U137.delta_map_ne_zero E _)
 
-end Bsd
-
-end Conjectures
