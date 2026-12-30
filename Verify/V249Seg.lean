@@ -660,7 +660,7 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
         ENNReal.coe_toNNReal hμDfin.ne, ENNReal.div_mul_cancel hμDpos.ne' hμDfin.ne]
     calc ν = ν D • Measure.haarMeasure K₀ := hνeq
       _ = ((c : ENNReal) * μ D) • Measure.haarMeasure K₀ := by rw [h1]
-      _ = c • μ := by rw [smul_smul, ← hμeq]
+      _ = c • μ := by rw [← hμeq, ← smul_smul]
   refine ⟨c, hcpos, ?_⟩
   have h1 : ∫ u in D, f (u * t) ∂μ = ∫ u in (· * t) '' D, f u ∂ν := by
     rw [hνdef, Measure.restrict_map (measurable_mul_const t)
@@ -668,7 +668,10 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
         ((Homeomorph.mulRight t).isOpenMap D hDopen).measurableSet),
       Set.preimage_image_eq _ (mul_left_injective t),
       integral_map (measurable_mul_const t).aemeasurable hfcont.aestronglyMeasurable]
-  rw [h1, hcmap, Measure.restrict_smul, integral_smul_measure,
+  rw [h1, hcmap, Measure.restrict_smul]
+  show (∫ u, f u ∂((c : ENNReal) • μ.restrict ((· * t) '' D)))
+    = (c : ℂ) • ∫ u in D, f u ∂μ
+  rw [integral_smul_measure,
     integral_image_mul_right_eq μ ΓU D hDopen hfund hDcomp f hfcont hfinv t hfin]
   simp [smul_eq_mul]
 
