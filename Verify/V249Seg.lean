@@ -654,13 +654,13 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
     apply div_pos
     · exact ENNReal.toNNReal_pos hνDpos.ne' hνDfin.ne
     · exact ENNReal.toNNReal_pos hμDpos.ne' hμDfin.ne
-  have hcmap : ν = c • μ := by
+  have hcmap : ν = (c : ENNReal) • μ := by
     have h1 : ((c : ℝ≥0) : ENNReal) * μ D = ν D := by
       rw [hcdef, ENNReal.coe_div (ENNReal.toNNReal_pos hμDpos.ne' hμDfin.ne).ne', ENNReal.coe_toNNReal hνDfin.ne,
         ENNReal.coe_toNNReal hμDfin.ne, ENNReal.div_mul_cancel hμDpos.ne' hμDfin.ne]
     calc ν = ν D • Measure.haarMeasure K₀ := hνeq
       _ = ((c : ENNReal) * μ D) • Measure.haarMeasure K₀ := by rw [h1]
-      _ = c • μ := by rw [hμeq, ← smul_smul]; exact ENNReal.coe_smul c _
+      _ = (c : ENNReal) • μ := by rw [hμeq, ← smul_smul]
   refine ⟨c, hcpos, ?_⟩
   have h1 : ∫ u in D, f (u * t) ∂μ = ∫ u in (· * t) '' D, f u ∂ν := by
     rw [hνdef, Measure.restrict_map (measurable_mul_const t)
