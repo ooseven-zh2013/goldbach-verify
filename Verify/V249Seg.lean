@@ -660,7 +660,7 @@ lemma integral_mul_right_fund {U : Type} [Group U] [TopologicalSpace U]
         ENNReal.coe_toNNReal hμDfin.ne, ENNReal.div_mul_cancel hμDpos.ne' hμDfin.ne]
     calc ν = ν D • Measure.haarMeasure K₀ := hνeq
       _ = ((c : ENNReal) * μ D) • Measure.haarMeasure K₀ := by rw [h1]
-      _ = c • μ := by rw [← hμeq, ← smul_smul]
+      _ = c • μ := by rw [hμeq, ← smul_smul]
   refine ⟨c, hcpos, ?_⟩
   have h1 : ∫ u in D, f (u * t) ∂μ = ∫ u in (· * t) '' D, f u ∂ν := by
     rw [hνdef, Measure.restrict_map (measurable_mul_const t)
