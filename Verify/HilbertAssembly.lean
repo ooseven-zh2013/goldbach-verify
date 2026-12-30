@@ -1,11 +1,11 @@
-#check @Conjectures.CenterManuscripts.HilbertRationalClassification
-#check @Conjectures.CenterManuscripts.HilbertRationalRankAlgorithm
-#check @Conjectures.CenterManuscripts.HilbertRationalHighList
-
 import Mathlib
 import Conjectures.CenterManuscripts.HilbertRationalClassification
 import Conjectures.CenterManuscripts.HilbertRationalHighList
 import Conjectures.CenterManuscripts.HilbertRationalRankAlgorithm
+
+#check @Conjectures.CenterManuscripts.HilbertRationalClassification
+#check @Conjectures.CenterManuscripts.HilbertRationalRankAlgorithm
+#check @Conjectures.CenterManuscripts.HilbertRationalHighList
 
 theorem Conjectures.CenterManuscripts.HilbertRationalUnconditional : (by
   classical
