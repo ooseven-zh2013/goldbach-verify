@@ -79,8 +79,7 @@ theorem strip_mass_eq (q : Strip) :
     unfold Strip.f
     have hexp : Real.exp (q.x - x) = Real.exp q.x * Real.exp (-x) := by
       rw [← Real.exp_add]; congr 1; ring
-    rw [hexp]
-    ring
+    rw [hexp, mul_assoc]
   rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
   have hsplit : Real.exp (-(q.x + q.ℓ)) =
       Real.exp (-q.x) * Real.exp (-q.ℓ) := by
@@ -542,46 +541,33 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
               abs_of_nonneg (clipAt_nonneg' q' _), abs_of_pos d.jitter]
             field_simp
         _ ≤ _ := by linarith only [hclip]
-    have hinner : |q.bankAt x * q'.bankAt (x + shift p) +
-          (q.σ * q'.σ * hue χ p) *
-            (clip (q.clipAt x) y.1 *
-              clip (q'.clipAt (x + shift p))
-                (rot (ppAngle θ p) y).1) +
-          d.η ^ 2 / 3 *
-            (clip (q.clipAt x / d.η) y.1 *
-              clip (q'.clipAt (x + shift p) / d.η)
-                (rot (ppAngle θ p) y).1)| ≤
+    set A : ℝ := q.bankAt x * q'.bankAt (x + shift p) with hAdef
+    set B : ℝ := (q.σ * q'.σ * hue χ p) *
+      (clip (q.clipAt x) y.1 *
+        clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1) with hBdef
+    set C : ℝ := d.η ^ 2 / 3 *
+      (clip (q.clipAt x / d.η) y.1 *
+        clip (q'.clipAt (x + shift p) / d.η)
+          (rot (ppAngle θ p) y).1) with hCdef
+    have hinner : |A + B + C| ≤
         q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
           q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
           (q.C * Real.exp (q.ℓ / 2) *
             (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
-      calc _ ≤ |q.bankAt x * q'.bankAt (x + shift p)| +
-            |(q.σ * q'.σ * hue χ p) *
-              (clip (q.clipAt x) y.1 *
-                clip (q'.clipAt (x + shift p))
-                  (rot (ppAngle θ p) y).1)| +
-            |d.η ^ 2 / 3 *
-              (clip (q.clipAt x / d.η) y.1 *
-                clip (q'.clipAt (x + shift p) / d.η)
-                  (rot (ppAngle θ p) y).1)| :=
-          le_trans (abs_add_le _ _)
-            (add_le_add_right (abs_add_le _ _) _)
+      calc |A + B + C| ≤ |A| + |B| + |C| := by
+            calc |A + B + C| ≤ |A + B| + |C| := abs_add_le _ _
+              _ ≤ (|A| + |B|) + |C| :=
+                  add_le_add_right (abs_add_le _ _) _
+              _ = |A| + |B| + |C| := by ring
         _ ≤ _ := by
-            rw [abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
+            rw [hAdef, abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
               (bankAt_nonneg' q' _))]
             linarith only [hbank, hterm1, hterm2]
-    unfold Strip.pay
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
-    calc q.f x * q'.f (x + shift p) *
-          |q.bankAt x * q'.bankAt (x + shift p) +
-            (q.σ * q'.σ * hue χ p) *
-              (clip (q.clipAt x) y.1 *
-                clip (q'.clipAt (x + shift p))
-                  (rot (ppAngle θ p) y).1) +
-            d.η ^ 2 / 3 *
-              (clip (q.clipAt x / d.η) y.1 *
-                clip (q'.clipAt (x + shift p) / d.η)
-                  (rot (ppAngle θ p) y).1)|
+    have hpayeq : q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p)
+          y.1 (rot (ppAngle θ p) y).1 =
+        q.f x * q'.f (x + shift p) * (A + B + C) := rfl
+    rw [hpayeq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
+    calc q.f x * q'.f (x + shift p) * |A + B + C|
         ≤ q.m * q'.m *
             (q.b * Real.exp (q.ℓ / 2) *
                 (q'.b * Real.exp (q'.ℓ / 2)) +
