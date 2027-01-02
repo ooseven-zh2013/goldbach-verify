@@ -37,13 +37,14 @@ theorem ten_point_lower :
       univ.filter (fun h => (univ.filter fun x => h x = true).card ≤ 2) with hHfin
     have hcardH : 45 ≤ Hfin.card := by
       have hinj2 : Set.InjOn (fun s : Finset (Fin 10) => fun x => decide (x ∈ s))
-          (univ.powersetCard 2) := by
+          (((univ : Finset (Fin 10)).powersetCard 2 : Finset (Finset (Fin 10))) :
+            Set (Finset (Fin 10))) := by
         intro s _ t _ heq
         ext x
         have hx := congrFun heq x
         simp only [decide_eq_decide] at hx
         exact hx
-      have hsub2 : (univ.powersetCard 2).image
+      have hsub2 : ((univ : Finset (Fin 10)).powersetCard 2).image
             (fun s : Finset (Fin 10) => fun x => decide (x ∈ s)) ⊆ Hfin := by
         intro h hh
         simp only [mem_image, mem_powersetCard, subset_univ, true_and] at hh
@@ -53,10 +54,10 @@ theorem ten_point_lower :
           ext x
           simp
         rw [hsupp, hs]
-      have h45 : (univ.powersetCard 2).card = 45 := by
+      have h45 : ((univ : Finset (Fin 10)).powersetCard 2).card = 45 := by
         rw [card_powersetCard]
         rfl
-      calc 45 = ((univ.powersetCard 2).image
+      calc 45 = (((univ : Finset (Fin 10)).powersetCard 2).image
               (fun s : Finset (Fin 10) => fun x => decide (x ∈ s))).card := by
             rw [card_image_of_injOn hinj2, h45]
         _ ≤ Hfin.card := card_le_card hsub2
@@ -65,10 +66,14 @@ theorem ten_point_lower :
       insert ∅ (univ.image fun p : Fin 10 × Bool => {p}) with hMfin
     have hcardM : Mfin.card ≤ 21 := by
       calc Mfin.card ≤ (univ.image fun p : Fin 10 × Bool => {p}).card + 1 :=
-            card_insert_le _ _
+            card_insert_le ∅ _
         _ ≤ (univ : Finset (Fin 10 × Bool)).card + 1 :=
-            Nat.add_le_add_right card_image_le 1
-        _ = 21 := by simp
+            Nat.add_le_add_right
+              (card_image_le (s := (univ : Finset (Fin 10 × Bool)))
+                (f := fun p : Fin 10 × Bool => {p})) 1
+        _ = 21 := by
+            simp only [card_univ, Fintype.card_prod, Fintype.card_fin,
+              Fintype.card_bool]
     -- The full sample of a row h.
     set sample : (Fin 10 → Bool) → Finset (Fin 10 × Bool) :=
       fun h => univ.image (fun x => (x, h x)) with hsample
