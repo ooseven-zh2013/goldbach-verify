@@ -75,9 +75,8 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
     have h1 : Multiplicative.toAdd (δ a'.val) =
         ∑ i, basis.repr y i • (basis i).val := by
       have hprod : δ a'.val = ∏ i, (δ (lift i).val) ^ (basis.repr y i) := by
-        have hcoe : a'.val = ∏ i, ((lift i) ^ (basis.repr y i) : Subgroup.center A).val :=
-          map_prod (Subgroup.center A).subtype _ _
-        rw [hcoe, map_prod]
+        change (δ.comp (Subgroup.center A).subtype) a' = _
+        rw [map_prod]
         refine Finset.prod_congr rfl fun i _ => ?_
         rw [Subgroup.coe_zpow, map_zpow]
       rw [hprod, toAdd_prod]

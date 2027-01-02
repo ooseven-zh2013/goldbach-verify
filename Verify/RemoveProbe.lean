@@ -1062,8 +1062,6 @@ theorem build_adelic_degree_character_remove
           (hblock_eqs_unit v (j v) (hj_eqs v)).2
           (hblock_eqs_unit v (j v) (hj_eqs v)).1
       rw [hconj, hr_y, RingHom.map_det]
-      congr 1
-      ext a b
     have hry_ne : r_y ≠ 0 := by
       intro h0
       obtain ⟨k_F, _, _, _, hglob_F⟩ := V4WTDU.exists_isGlobalFunctionField_const p F
