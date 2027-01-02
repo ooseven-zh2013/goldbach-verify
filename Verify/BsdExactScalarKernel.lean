@@ -58,12 +58,15 @@ private lemma integral_exp_neg_Ioc {a b : ℝ} (h : a ≤ b) :
         (-Real.exp (-x)) x := by
       have h := (Real.hasDerivAt_exp (-x)).comp x (hasDerivAt_neg x)
       simpa only [Function.comp_def, mul_neg, mul_one] using h
-    have h2 := h1.neg
-    simpa only [neg_neg] using h2
+    have h2 := h1.const_mul (-1 : ℝ)
+    convert h2 using 1
+    · funext y
+      ring
+    · ring
   have hint : IntervalIntegrable (fun x => Real.exp (-x))
       MeasureTheory.volume a b :=
     (by fun_prop : Continuous fun x => Real.exp (-x)).intervalIntegrable a b
-  rw [intervalIntegral.integral_deriv_eq_sub hderiv hint]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
   ring
 
 /-- Slot mass in closed form. -/
@@ -77,6 +80,7 @@ theorem strip_mass_eq (q : Strip) :
     have hexp : Real.exp (q.x - x) = Real.exp q.x * Real.exp (-x) := by
       rw [← Real.exp_add]; congr 1; ring
     rw [hexp]
+    ring
   rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
   have hsplit : Real.exp (-(q.x + q.ℓ)) =
       Real.exp (-q.x) * Real.exp (-q.ℓ) := by
@@ -147,6 +151,7 @@ theorem strip_moment_pos_eq (q : Strip) :
       _ = q.b * q.m * Real.exp (q.x / 2) := by rw [hexp]
   rw [hfun, MeasureTheory.integral_const, MeasureTheory.Measure.real,
     MeasureTheory.Measure.restrict_apply_univ, Real.volume_Ioc,
+    show q.x + q.ℓ - q.x = q.ℓ by ring,
     ENNReal.toReal_ofReal q.pos.le, smul_eq_mul]
   ring
 
@@ -407,7 +412,10 @@ private lemma pay_integral (q q' : Strip) (d : Recipe) (χ : Color)
   rw [hexpand, MeasureTheory.integral_add
       (MeasureTheory.integrable_const _) hBC,
     MeasureTheory.integral_add hB hC,
-    MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul,
+    MeasureTheory.integral_const_mul
+      (q.f x * q'.f (x + shift p) * (q.σ * q'.σ * hue χ p)),
+    MeasureTheory.integral_const_mul
+      (q.f x * q'.f (x + shift p) * (d.η ^ 2 / 3)),
     clip_integral, clip_integral]
   simp [MeasureTheory.integral_const]
   ring
@@ -463,7 +471,7 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
           simp
       _ = (MeasureTheory.volume.restrict (q.meet q' p)).prod
             ((gauss.prod gauss).restrict Set.univ) :=
-          (MeasureTheory.Measure.prod_restrict).symm
+          (MeasureTheory.Measure.prod_restrict (q.meet q' p) Set.univ).symm
       _ = (MeasureTheory.volume.restrict (q.meet q' p)).prod
             (gauss.prod gauss) := by
           rw [MeasureTheory.Measure.restrict_univ]
@@ -534,6 +542,34 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
               abs_of_nonneg (clipAt_nonneg' q' _), abs_of_pos d.jitter]
             field_simp
         _ ≤ _ := by linarith only [hclip]
+    have hinner : |q.bankAt x * q'.bankAt (x + shift p) +
+          (q.σ * q'.σ * hue χ p) *
+            (clip (q.clipAt x) y.1 *
+              clip (q'.clipAt (x + shift p))
+                (rot (ppAngle θ p) y).1) +
+          d.η ^ 2 / 3 *
+            (clip (q.clipAt x / d.η) y.1 *
+              clip (q'.clipAt (x + shift p) / d.η)
+                (rot (ppAngle θ p) y).1)| ≤
+        q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
+          q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
+          (q.C * Real.exp (q.ℓ / 2) *
+            (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
+      calc _ ≤ |q.bankAt x * q'.bankAt (x + shift p)| +
+            |(q.σ * q'.σ * hue χ p) *
+              (clip (q.clipAt x) y.1 *
+                clip (q'.clipAt (x + shift p))
+                  (rot (ppAngle θ p) y).1)| +
+            |d.η ^ 2 / 3 *
+              (clip (q.clipAt x / d.η) y.1 *
+                clip (q'.clipAt (x + shift p) / d.η)
+                  (rot (ppAngle θ p) y).1)| :=
+          le_trans (abs_add_le _ _)
+            (add_le_add_right (abs_add_le _ _) _)
+        _ ≤ _ := by
+            rw [abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
+              (bankAt_nonneg' q' _))]
+            linarith only [hbank, hterm1, hterm2]
     unfold Strip.pay
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
     calc q.f x * q'.f (x + shift p) *
@@ -552,34 +588,10 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
               q.C * Real.exp (q.ℓ / 2) *
                 (q'.C * Real.exp (q'.ℓ / 2)) +
               (q.C * Real.exp (q.ℓ / 2) *
-                (q'.C * Real.exp (q'.ℓ / 2))) / 3) := by
-          apply mul_le_mul hA _ _ (mul_nonneg q.weight.le q'.weight.le)
-          · calc |q.bankAt x * q'.bankAt (x + shift p) +
-                  (q.σ * q'.σ * hue χ p) *
-                    (clip (q.clipAt x) y.1 *
-                      clip (q'.clipAt (x + shift p))
-                        (rot (ppAngle θ p) y).1) +
-                  d.η ^ 2 / 3 *
-                    (clip (q.clipAt x / d.η) y.1 *
-                      clip (q'.clipAt (x + shift p) / d.η)
-                        (rot (ppAngle θ p) y).1)|
-                ≤ |q.bankAt x * q'.bankAt (x + shift p)| +
-                    |(q.σ * q'.σ * hue χ p) *
-                      (clip (q.clipAt x) y.1 *
-                        clip (q'.clipAt (x + shift p))
-                          (rot (ppAngle θ p) y).1)| +
-                    |d.η ^ 2 / 3 *
-                      (clip (q.clipAt x / d.η) y.1 *
-                        clip (q'.clipAt (x + shift p) / d.η)
-                          (rot (ppAngle θ p) y).1)| :=
-                  le_trans (abs_add_le _ _)
-                    (add_le_add_right (abs_add_le _ _) _)
-              _ ≤ _ := by
-                  rw [abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
-                    (bankAt_nonneg' q' _))]
-                  linarith only [hbank, hterm1, hterm2]
-          · positivity
-      _ = C0 := rfl
+                (q'.C * Real.exp (q'.ℓ / 2))) / 3) :=
+          mul_le_mul hA hinner (abs_nonneg _)
+            (mul_nonneg q.weight.le q'.weight.le)
+      _ = C0 := hC0.symm
   have hint : Integrable
       (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
         z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1)
