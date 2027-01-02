@@ -51,10 +51,16 @@ theorem exactScalar_mono (G : Gear r) (R : Tracks S θ) (χ : Color)
 private lemma integral_exp_neg_Ioc {a b : ℝ} (h : a ≤ b) :
     ∫ x in Set.Ioc a b, Real.exp (-x) = Real.exp (-a) - Real.exp (-b) := by
   rw [← intervalIntegral.integral_of_le h]
-  have hfun : (fun x => Real.exp (-x)) = fun x => Real.exp ((-1) * x) := by
-    funext x; ring_nf
-  rw [hfun, integral_exp_mul (by norm_num : (-1:ℝ) ≠ 0)]
-  field_simp
+  have hderiv : ∀ x ∈ Set.uIcc a b,
+      HasDerivAt (fun x => -Real.exp (-x)) (Real.exp (-x)) x := by
+    intro x _
+    have h1 := (Real.hasDerivAt_exp (-x)).comp x (hasDerivAt_neg x)
+    have h2 := h1.neg
+    simpa using h2
+  have hint : IntervalIntegrable (fun x => Real.exp (-x))
+      MeasureTheory.volume a b :=
+    (by fun_prop : Continuous fun x => Real.exp (-x)).intervalIntegrable a b
+  rw [intervalIntegral.integral_deriv_eq_sub hderiv hint]
   ring
 
 /-- Slot mass in closed form. -/
@@ -65,12 +71,21 @@ theorem strip_mass_eq (q : Strip) :
       fun x => (q.m * Real.exp q.x) * Real.exp (-x) := by
     funext x
     unfold Strip.f
-    rw [Real.exp_sub]
-    ring
+    have hexp : Real.exp (q.x - x) = Real.exp q.x * Real.exp (-x) := by
+      rw [← Real.exp_add]; congr 1; ring
+    rw [hexp]; ring
   rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
-  rw [Real.exp_sub]
-  field_simp
-  ring
+  have hsplit : Real.exp (-(q.x + q.ℓ)) =
+      Real.exp (-q.x) * Real.exp (-q.ℓ) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have h1 : Real.exp q.x * Real.exp (-q.x) = 1 := by
+    rw [← Real.exp_add]; simp
+  rw [hsplit]
+  calc q.m * Real.exp q.x *
+        (Real.exp (-q.x) - Real.exp (-q.x) * Real.exp (-q.ℓ))
+      = q.m * (Real.exp q.x * Real.exp (-q.x)) *
+          (1 - Real.exp (-q.ℓ)) := by ring
+    _ = q.m * (1 - Real.exp (-q.ℓ)) := by rw [h1]; ring
 
 /-- Slot negative moment in closed form. -/
 theorem strip_moment_neg_eq (q : Strip) :
@@ -93,7 +108,10 @@ theorem strip_moment_neg_eq (q : Strip) :
       _ = (q.b * q.m * Real.exp (q.x / 2)) * Real.exp (-x) := by
           rw [hexp]; ring
   rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
-  rw [Real.exp_sub, Real.exp_sub]
+  have hsplit : Real.exp (-(q.x + q.ℓ)) =
+      Real.exp (-q.x) * Real.exp (-q.ℓ) := by
+    rw [← Real.exp_add]; congr 1; ring
+  rw [hsplit]
   have he : Real.exp (q.x / 2) * Real.exp (-q.x) = Real.exp (-q.x / 2) := by
     rw [← Real.exp_add]; congr 1; ring
   have he2 : Real.exp (q.x / 2) * (Real.exp (-q.x) * Real.exp (-q.ℓ)) =
@@ -124,8 +142,10 @@ theorem strip_moment_pos_eq (q : Strip) :
         = (q.b * q.m) * (Real.exp (q.x - x) * Real.exp ((x - q.x) / 2) *
             Real.exp (1 / 2 * x)) := by ring
       _ = q.b * q.m * Real.exp (q.x / 2) := by rw [hexp]; ring
-  rw [hfun, MeasureTheory.integral_const, Real.volume_Ioc]
-  simp [smul_eq_mul]
+  rw [hfun, MeasureTheory.integral_const]
+  simp only [MeasureTheory.Measure.real,
+    MeasureTheory.Measure.restrict_apply_univ, Real.volume_Ioc,
+    ENNReal.toReal_ofReal q.pos.le, smul_eq_mul]
   ring
 
 private lemma strip_moment_nonneg (q : Strip) (a : ℝ) :
@@ -135,7 +155,9 @@ private lemma strip_moment_nonneg (q : Strip) (a : ℝ) :
   intro x
   have hb : 0 < q.b := lt_of_lt_of_le zero_lt_one q.bank_one
   unfold Strip.f Strip.bankAt
-  positivity
+  exact mul_nonneg (mul_nonneg (mul_nonneg q.weight.le
+    (Real.exp_pos _).le) (mul_nonneg hb.le (Real.exp_pos _).le))
+    (Real.exp_pos _).le
 
 private lemma strip_mass_nonneg (q : Strip) : 0 ≤ q.mass := by
   rw [strip_mass_eq]
@@ -158,8 +180,8 @@ theorem strip_moment_prod_ge (q : Strip) :
     have h := Real.add_one_le_exp (-q.ℓ)
     linarith only [h]
   have hexp : Real.exp (-q.x / 2) * Real.exp (q.x / 2) = 1 := by
-    rw [← Real.exp_add]
-    simp
+    rw [← Real.exp_add, show -q.x / 2 + q.x / 2 = (0:ℝ) by ring,
+      Real.exp_zero]
   have hprod : q.b * q.m * Real.exp (-q.x / 2) * (1 - Real.exp (-q.ℓ)) *
         (q.b * q.m * Real.exp (q.x / 2) * q.ℓ) =
       q.b ^ 2 * q.m ^ 2 * (1 - Real.exp (-q.ℓ)) * q.ℓ := by
@@ -207,10 +229,15 @@ theorem mass_sq_le_cover : 1000000 * L.mass ^ 2 ≤ L.cover := by
   have hcauchy := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
     (fun i => Real.sqrt ((L.slot i).moment (-1 / 2)))
     (fun i => Real.sqrt ((L.slot i).moment (1 / 2)))
-  rw [Finset.sum_congr rfl (g := fun i => (L.slot i).moment (-1 / 2))
-        (fun i _ => Real.sq_sqrt (strip_moment_nonneg _ _)),
-      Finset.sum_congr rfl (g := fun i => (L.slot i).moment (1 / 2))
-        (fun i _ => Real.sq_sqrt (strip_moment_nonneg _ _))] at hcauchy
+  have hsq1 : (∑ i, Real.sqrt ((L.slot i).moment (-1 / 2)) ^ 2) =
+      ∑ i, (L.slot i).moment (-1 / 2) :=
+    Finset.sum_congr rfl fun i _ =>
+      Real.sq_sqrt (strip_moment_nonneg _ _)
+  have hsq2 : (∑ i, Real.sqrt ((L.slot i).moment (1 / 2)) ^ 2) =
+      ∑ i, (L.slot i).moment (1 / 2) :=
+    Finset.sum_congr rfl fun i _ =>
+      Real.sq_sqrt (strip_moment_nonneg _ _)
+  rw [hsq1, hsq2] at hcauchy
   have hmass : 0 ≤ L.mass :=
     Finset.sum_nonneg fun i _ => strip_mass_nonneg (L.slot i)
   unfold Layout.cover Layout.moment
@@ -269,10 +296,12 @@ private lemma clip_integral (φ a b : ℝ) :
 private lemma clip_prod_integrable (φ a b : ℝ) :
     Integrable (fun y : ℝ × ℝ => clip a y.1 * clip b (rot φ y).1)
       (gauss.prod gauss) := by
-  apply MeasureTheory.Integrable.of_bound
-    (((clip_continuous a).comp continuous_fst).mul
-      ((clip_continuous b).comp (by unfold rot; fun_prop))).aestronglyMeasurable
-    (|a| * |b|)
+  have hcont : Continuous
+      (fun y : ℝ × ℝ => clip a y.1 * clip b (rot φ y).1) :=
+    ((clip_continuous a).comp continuous_fst).mul
+      ((clip_continuous b).comp (by unfold rot; fun_prop))
+  refine MeasureTheory.Integrable.of_bound hcont.aestronglyMeasurable
+    (|a| * |b|) ?_
   filter_upwards with y
   rw [Real.norm_eq_abs, abs_mul]
   exact mul_le_mul (clip_le_left a y.1) (clip_le_left b _)
@@ -347,13 +376,23 @@ private lemma pay_integral (q q' : Strip) (d : Recipe) (χ : Color)
     funext y
     unfold Strip.pay
     ring
+  have hB : Integrable
+      (fun y : ℝ × ℝ => (q.f x * q'.f (x + shift p) *
+          (q.σ * q'.σ * hue χ p)) *
+        (clip (q.clipAt x) y.1 *
+          clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1))
+      (gauss.prod gauss) :=
+    (clip_prod_integrable _ _ _).const_mul _
+  have hC : Integrable
+      (fun y : ℝ × ℝ => (q.f x * q'.f (x + shift p) * (d.η ^ 2 / 3)) *
+        (clip (q.clipAt x / d.η) y.1 *
+          clip (q'.clipAt (x + shift p) / d.η)
+            (rot (ppAngle θ p) y).1))
+      (gauss.prod gauss) :=
+    (clip_prod_integrable _ _ _).const_mul _
   rw [hexpand, MeasureTheory.integral_add
-      (MeasureTheory.integrable_const _)
-      (((clip_prod_integrable _ _ _).const_mul _).add
-        ((clip_prod_integrable _ _ _).const_mul _)),
-    MeasureTheory.integral_add
-      ((clip_prod_integrable _ _ _).const_mul _)
-      ((clip_prod_integrable _ _ _).const_mul _),
+      (MeasureTheory.integrable_const _) (hB.add hC),
+    MeasureTheory.integral_add hB hC,
     MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul,
     clip_integral, clip_integral]
   simp [MeasureTheory.integral_const]
@@ -394,7 +433,14 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
     unfold Tracks.strip
     rw [dif_pos hp]
     unfold Rail.strip
-    rw [canonicalTracks_μ, MeasureTheory.Measure.prod_restrict]
+    rw [canonicalTracks_μ,
+      show (gauss.prod gauss) =
+          (gauss.prod gauss).restrict Set.univ from
+        (MeasureTheory.Measure.restrict_univ).symm,
+      ← MeasureTheory.Measure.prod_restrict]
+    congr 1
+    ext z
+    simp
   set C0 : ℝ := q.m * q'.m *
     (q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
       q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
@@ -431,8 +477,12 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
         (clip (q.clipAt x) y.1 *
           clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1)| ≤
         q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) := by
-      calc _ ≤ |q.clipAt x| * |q'.clipAt (x + shift p)| := by
-            rw [abs_mul, abs_mul, hh, one_mul]
+      calc _ = |clip (q.clipAt x) y.1 *
+              clip (q'.clipAt (x + shift p))
+                (rot (ppAngle θ p) y).1| := by
+            rw [abs_mul, hh, one_mul]
+        _ ≤ |q.clipAt x| * |q'.clipAt (x + shift p)| := by
+            rw [abs_mul]
             exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
               (abs_nonneg _) (abs_nonneg _)
         _ = q.clipAt x * q'.clipAt (x + shift p) := by
@@ -448,7 +498,8 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
       have hη : d.η ≠ 0 := d.jitter.ne'
       calc _ ≤ d.η ^ 2 / 3 *
               (|q.clipAt x / d.η| * |q'.clipAt (x + shift p) / d.η|) := by
-            rw [abs_mul, abs_mul]
+            rw [abs_mul, abs_mul,
+              abs_of_nonneg (by positivity : (0:ℝ) ≤ d.η ^ 2 / 3)]
             apply mul_le_mul_of_nonneg_left _ (by positivity)
             exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
               (abs_nonneg _) (abs_nonneg _)
@@ -456,7 +507,6 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
             rw [abs_div, abs_div, abs_of_nonneg (clipAt_nonneg' q x),
               abs_of_nonneg (clipAt_nonneg' q' _), abs_of_pos d.jitter]
             field_simp
-            ring
         _ ≤ _ := by linarith only [hclip]
     unfold Strip.pay
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
@@ -496,8 +546,8 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
                       (clip (q.clipAt x / d.η) y.1 *
                         clip (q'.clipAt (x + shift p) / d.η)
                           (rot (ppAngle θ p) y).1)| :=
-                  le_trans (abs_add _ _)
-                    (add_le_add_right (abs_add _ _) _)
+                  le_trans (abs_add_le _ _)
+                    (add_le_add_right (abs_add_le _ _) _)
               _ ≤ _ := by
                   rw [abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
                     (bankAt_nonneg' q' _))]
@@ -509,17 +559,20 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
         z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1)
       ((MeasureTheory.volume.restrict (q.meet q' p)).prod
         (gauss.prod gauss)) := by
-    apply MeasureTheory.Integrable.of_bound _ C0
-    · have hcont : Continuous
-          (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
-            z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1) := by
-        unfold Strip.pay Strip.f Strip.bankAt Strip.clipAt clip rot
-        fun_prop
-      exact hcont.aestronglyMeasurable
-    · apply MeasureTheory.ae_prod_of_ae_left
-      filter_upwards [MeasureTheory.ae_restrict_mem hmeet] with x hx
-      filter_upwards with y
-      exact hbound x hx y
+    have hcont : Continuous
+        (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
+          z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1) := by
+      unfold Strip.pay Strip.f Strip.bankAt Strip.clipAt clip rot
+      fun_prop
+    refine MeasureTheory.Integrable.of_bound hcont.aestronglyMeasurable
+      C0 ?_
+    have hmem : ∀ᵐ z ∂(MeasureTheory.volume.restrict
+        (q.meet q' p)).prod (gauss.prod gauss), z.1 ∈ q.meet q' p :=
+      (MeasureTheory.ae_restrict_mem hmeet).prod
+        (Filter.Eventually.of_forall fun _ => trivial) |>.mono
+        fun z hz => hz.1
+    filter_upwards [hmem] with z hz
+    exact hbound z.1 hz z.2
   unfold Strip.reward
   rw [hstrip, MeasureTheory.integral_prod _ hint]
   congr 1
