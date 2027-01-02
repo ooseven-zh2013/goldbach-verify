@@ -81,7 +81,8 @@ theorem strip_mass_eq (q : Strip) :
       rw [← Real.exp_add]; congr 1; ring
     rw [hexp]
     exact (mul_assoc _ _ _).symm
-  rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
+  simp only [hfun, MeasureTheory.integral_const_mul,
+    integral_exp_neg_Ioc (by linarith only [q.pos.le])]
   have hsplit : Real.exp (-(q.x + q.ℓ)) =
       Real.exp (-q.x) * Real.exp (-q.ℓ) := by
     rw [← Real.exp_add]; congr 1; ring
@@ -529,6 +530,22 @@ private lemma pay_norm_le_of_mem (q q' : Strip) (d : Recipe) (χ : Color)
   exact mul_le_mul hA hinner (abs_nonneg _)
     (mul_nonneg q.weight.le q'.weight.le)
 
+private lemma f_continuous (q : Strip) : Continuous q.f := by
+  unfold Strip.f
+  fun_prop
+
+private lemma bankAt_continuous (q : Strip) : Continuous q.bankAt := by
+  unfold Strip.bankAt
+  fun_prop
+
+private lemma clipAt_continuous (q : Strip) : Continuous q.clipAt := by
+  unfold Strip.clipAt
+  fun_prop
+
+private lemma rot_continuous (φ : ℝ) : Continuous (rot φ) := by
+  unfold rot
+  fun_prop
+
 set_option maxHeartbeats 800000 in
 private lemma pay_continuous (q q' : Strip) (d : Recipe) (χ : Color)
     (p : PPIdx) :
@@ -536,52 +553,43 @@ private lemma pay_continuous (q q' : Strip) (d : Recipe) (χ : Color)
       (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
         z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1) := by
   have hrot : Continuous
-      (fun z : ℝ × (ℝ × ℝ) => (rot (ppAngle θ p) z.2).1) := by
-    unfold rot
-    fun_prop
-  have hf1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.f z.1) := by
-    unfold Strip.f
-    fun_prop
+      (fun z : ℝ × (ℝ × ℝ) => (rot (ppAngle θ p) z.2).1) :=
+    continuous_fst.comp ((rot_continuous _).comp continuous_snd)
+  have hf1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.f z.1) :=
+    (f_continuous q).comp continuous_fst
   have hf2 : Continuous
-      (fun z : ℝ × (ℝ × ℝ) => q'.f (z.1 + shift p)) := by
-    unfold Strip.f
-    fun_prop
-  have hb1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.bankAt z.1) := by
-    unfold Strip.bankAt
-    fun_prop
+      (fun z : ℝ × (ℝ × ℝ) => q'.f (z.1 + shift p)) :=
+    (f_continuous q').comp (continuous_fst.add continuous_const)
+  have hb1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.bankAt z.1) :=
+    (bankAt_continuous q).comp continuous_fst
   have hb2 : Continuous
-      (fun z : ℝ × (ℝ × ℝ) => q'.bankAt (z.1 + shift p)) := by
-    unfold Strip.bankAt
-    fun_prop
+      (fun z : ℝ × (ℝ × ℝ) => q'.bankAt (z.1 + shift p)) :=
+    (bankAt_continuous q').comp (continuous_fst.add continuous_const)
   have hc1 : Continuous
       (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1) z.2.1) :=
     clip_continuous2.comp
-      ((by unfold Strip.clipAt; fun_prop :
-        Continuous fun z : ℝ × (ℝ × ℝ) => q.clipAt z.1).prodMk
+      (((clipAt_continuous q).comp continuous_fst).prodMk
         (continuous_fst.comp continuous_snd))
   have hc2 : Continuous
       (fun z : ℝ × (ℝ × ℝ) =>
         clip (q'.clipAt (z.1 + shift p))
           (rot (ppAngle θ p) z.2).1) :=
     clip_continuous2.comp
-      ((by unfold Strip.clipAt; fun_prop :
-        Continuous fun z : ℝ × (ℝ × ℝ) =>
-          q'.clipAt (z.1 + shift p)).prodMk hrot)
+      (((clipAt_continuous q').comp
+        (continuous_fst.add continuous_const)).prodMk hrot)
   have hc3 : Continuous
       (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1 / d.η) z.2.1) :=
     clip_continuous2.comp
-      ((by unfold Strip.clipAt; fun_prop :
-        Continuous fun z : ℝ × (ℝ × ℝ) =>
-          q.clipAt z.1 / d.η).prodMk
-        (continuous_fst.comp continuous_snd))
+      ((((clipAt_continuous q).comp continuous_fst).div_const
+        d.η).prodMk (continuous_fst.comp continuous_snd))
   have hc4 : Continuous
       (fun z : ℝ × (ℝ × ℝ) =>
         clip (q'.clipAt (z.1 + shift p) / d.η)
           (rot (ppAngle θ p) z.2).1) :=
     clip_continuous2.comp
-      ((by unfold Strip.clipAt; fun_prop :
-        Continuous fun z : ℝ × (ℝ × ℝ) =>
-          q'.clipAt (z.1 + shift p) / d.η).prodMk hrot)
+      ((((clipAt_continuous q').comp
+        (continuous_fst.add continuous_const)).div_const d.η).prodMk
+        hrot)
   unfold Strip.pay
   exact (hf1.mul hf2).mul
     (((hb1.mul hb2).add
@@ -652,7 +660,7 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
         z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1)
       ((MeasureTheory.volume.restrict (q.meet q' p)).prod
         (gauss.prod gauss)) := by
-    have hcont := pay_continuous q q' d χ p
+    have hcont := pay_continuous (θ := θ) q q' d χ p
     refine MeasureTheory.Integrable.of_bound hcont.aestronglyMeasurable
       C0 ?_
     have hmem : ∀ᵐ z ∂(MeasureTheory.volume.restrict
