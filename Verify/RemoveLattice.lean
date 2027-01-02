@@ -75,9 +75,9 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
     have h1 : Multiplicative.toAdd (δ a'.val) =
         ∑ i, basis.repr y i • (basis i).val := by
       have hprod : δ a'.val = ∏ i, (δ (lift i).val) ^ (basis.repr y i) := by
-        change δ (∏ i, ((lift i) ^ (basis.repr y i) : Subgroup.center A)).val = _
-        rw [Subgroup.coe_prod]
-        rw [map_prod]
+        have hcoe : a'.val = ∏ i, ((lift i) ^ (basis.repr y i) : Subgroup.center A).val :=
+          map_prod (Subgroup.center A).subtype _ _
+        rw [hcoe, map_prod]
         refine Finset.prod_congr rfl fun i _ => ?_
         rw [Subgroup.coe_zpow, map_zpow]
       rw [hprod, toAdd_prod]
@@ -88,7 +88,6 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
     have h3 := congrArg Subtype.val h2
     simp only [Submodule.coe_sum, Submodule.coe_smul] at h3
     rw [h3]
-    rfl
   have hχΛ : χΛ (δ a.val) = (χc a')⁻¹ := by
     have h1 : F_ext (Multiplicative.toAdd (δ a.val)) = χIm y :=
       hF_ext _ (hmem a)
@@ -107,7 +106,8 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
       exact Finset.prod_congr rfl fun i _ => map_zpow χc _ _
     rw [h3, ← Finset.prod_inv_distrib]
     refine Finset.prod_congr rfl fun i _ => ?_
-    rw [toMul_zsmul, ofMul_inv, inv_zpow]
+    rw [toMul_zsmul]
+    simp [inv_zpow]
   have hker_a : (χc (a / a')) ^ M = 1 := by
     apply hker
     change δ ((a / a' : Subgroup.center A) : A) = 1
