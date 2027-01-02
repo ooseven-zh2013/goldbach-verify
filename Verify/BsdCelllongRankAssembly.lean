@@ -2,19 +2,19 @@ import Mathlib
 import Conjectures.Goldbach.BsdClosureExportArithEnv
 import Conjectures.Goldbach.BsdClosureExportArithTests
 import Conjectures.Bsd.PortHotSpin
-import Conjectures.Bsd.ClosureHwCelllongZero.Proof.LongFromSpin32
-import Conjectures.Bsd.ClosureHwCelllongZero.Proof.HotDelete32
+import Conjectures.Bsd.PortHotSpin.Proof.LongFromSpin32
+import Conjectures.Bsd.PortHotSpin.Proof.HotDelete32
 import Conjectures.Bsd.ClosureHwAirbudgetsPillars
-import Conjectures.Bsd.ClosureHwCellshortClear
-import Conjectures.Bsd.ClosureHwCellshortFlip
-import Conjectures.Bsd.ClosureHwCelllongZero
 import Conjectures.Bsd.ClosureHwPillarsProvider
 
 /- BSD celllong-rank assembly check 2027-01-02.
    Target pillar L-bsd-closure-hw-celllong-rank, reduced to the single
    missing input HotDebit (the open port-hot-debit statement), and
    alternatively to an unconditional Budgets supply. Spin is already
-   landed as PortHotSpin. No unconditional proof is claimed here. -/
+   landed as PortHotSpin. Only one pillar bundle copy is imported:
+   the Clear/Flip/Zero/HotSpin bundles contain duplicate declaration
+   names and cannot be imported together. No unconditional proof
+   is claimed here. -/
 
 open Filter
 
@@ -44,7 +44,9 @@ theorem celllongRank_of_budgets
   intro e S hu hg hf
   exact (Conjectures.Bsd.ClosureHwAirbudgetsPillars e (h e)).2.2.2.1 hu S hg hf
 
-/-- The other three pillars are landed, so the target alone closes
+/-- The other three pillars are landed inside the same bundle
+    (pair29_site gives CellShort clear/flip, cellLongZero33 gives
+    CellLong 0), so the target alone closes
     L-bsd-closure-hw-tests-provider via ClosureHwPillarsProvider. -/
 theorem testsProvider_of_celllongRank (h : CelllongRankTarget) :
     ∀ (e : Conjectures.Bsd.SeedEc.Env) (r : ℕ),
@@ -52,9 +54,9 @@ theorem testsProvider_of_celllongRank (h : CelllongRankTarget) :
       ∃ S ⊆ T, Sᶜ.Finite ∧
         Conjectures.Bsd.SeedTests.Window.CellTests S e.θ e.flip r :=
   Conjectures.Bsd.ClosureHwPillarsProvider
-    Conjectures.Bsd.ClosureHwCellshortClear
-    Conjectures.Bsd.ClosureHwCellshortFlip
-    Conjectures.Bsd.ClosureHwCelllongZero
+    OddSite28.EC.pair29_site.2
+    OddSite28.EC.pair29_site.1
+    ShortPhase.TileLift.cellLongZero33
     h
 
 #check @Conjectures.Bsd.PortHotSpin
