@@ -79,6 +79,7 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
         rw [map_prod]
         refine Finset.prod_congr rfl fun i _ => ?_
         rw [map_zpow]
+        rfl
       rw [hprod, toAdd_prod]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [toAdd_zpow, hlift i]
