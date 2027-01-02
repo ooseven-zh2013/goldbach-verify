@@ -67,15 +67,15 @@ theorem ten_point_lower :
         _ ≤ Hfin.card := card_le_card hsub2
     -- Messages of size at most one: empty or a singleton, at most 21.
     have hcardM : (insert (∅ : Finset (Fin 10 × Bool))
-          (univ.image fun p : Fin 10 × Bool => {p})).card ≤ 21 := by
+          (univ.image fun p : Fin 10 × Bool => ({p} : Finset (Fin 10 × Bool)))).card ≤ 21 := by
       calc (insert (∅ : Finset (Fin 10 × Bool))
-            (univ.image fun p : Fin 10 × Bool => {p})).card ≤ (univ.image fun p : Fin 10 × Bool => {p}).card + 1 :=
+            (univ.image fun p : Fin 10 × Bool => ({p} : Finset (Fin 10 × Bool)))).card ≤ (univ.image fun p : Fin 10 × Bool => ({p} : Finset (Fin 10 × Bool))).card + 1 :=
             card_insert_le (∅ : Finset (Fin 10 × Bool))
-              (univ.image fun p : Fin 10 × Bool => {p})
+              (univ.image fun p : Fin 10 × Bool => ({p} : Finset (Fin 10 × Bool)))
         _ ≤ (univ : Finset (Fin 10 × Bool)).card + 1 :=
             Nat.add_le_add_right
               (card_image_le (s := (univ : Finset (Fin 10 × Bool)))
-                (f := fun p : Fin 10 × Bool => {p})) 1
+                (f := fun p : Fin 10 × Bool => ({p} : Finset (Fin 10 × Bool)))) 1
         _ = 21 := by
             simp only [card_univ, Fintype.card_prod, Fintype.card_fin,
               Fintype.card_bool]
@@ -100,7 +100,7 @@ theorem ten_point_lower :
       rw [← e1, e2]
     have himage_sub : Hfin.image (fun h => enc (sampleOf h)) ⊆
           insert (∅ : Finset (Fin 10 × Bool))
-            (univ.image fun p : Fin 10 × Bool => {p}) := by
+            (univ.image fun p : Fin 10 × Bool => ({p} : Finset (Fin 10 × Bool))) := by
       intro T hT
       simp only [mem_image] at hT
       obtain ⟨h, hh, rfl⟩ := hT
