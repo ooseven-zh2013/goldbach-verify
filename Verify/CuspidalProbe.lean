@@ -57,6 +57,19 @@ def Windows {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
       ∀ i v, y i ∈ fr v → ∀ f, reg τ (fun _ : Fin 1 => y i) f →
         f (fun _ => x i) = f (fun _ => t v)
 
+
+/-- A bad discrepancy function for a Weil tuple, as in the frozen
+proper-ideal statement. -/
+def Bad {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type} {m : ℕ}
+    (fr : U → Set Γ) (t : U → L) (tr : Γ → k) (y : Fin m → Γ)
+    (D : (Fin m → L) → k) : Prop :=
+  (∃ w : List (Fin m), w.length ≤ n ^ 2 + 2 ∧ ∀ x : Fin m → L,
+    D x = Matrix.trace
+        ((w.map fun i => (x i).val.val * LangNext.perm k τ (y i)).prod)
+      - tr ((w.map y).prod)) ∨
+  (∃ i v, y i ∈ fr v ∧ ∃ f, reg τ (fun _ : Fin 1 => y i) f ∧
+    ∀ x : Fin m → L, D x = f (fun _ => x i) - f (fun _ => t v))
+
 /-- The proper-ideal conclusion of cuspidal-excursion-proper-ideal for
 torus points `t` and trace `tr`. -/
 def Proper {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
@@ -64,15 +77,8 @@ def Proper {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
   (∀ a ∈ W, ContinuousOn (fun x => tr (x * a)) gm) ∧
   (∀ v, ∀ g ∈ inertia v, ∀ a ∈ W, tr (g * a) = tr a) ∧
   ∀ m, ∀ y : Fin m → Γ, (∀ i, y i ∈ W) →
-    let bad := fun D : (Fin m → L) → k =>
-      (∃ w : List (Fin m), w.length ≤ n ^ 2 + 2 ∧ ∀ x : Fin m → L,
-        D x = Matrix.trace
-            ((w.map fun i => (x i).val.val * LangNext.perm k τ (y i)).prod)
-          - tr ((w.map y).prod)) ∨
-      (∃ i v, y i ∈ fr v ∧ ∃ f, reg τ (fun _ : Fin 1 => y i) f ∧
-        ∀ x : Fin m → L, D x = f (fun _ => x i) - f (fun _ => t v))
     ∀ s : ℕ, ∀ D A : Fin s → (Fin m → L) → k,
-      (∀ j, bad (D j)) → (∀ j, reg τ y (A j)) →
+      (∀ j, Bad fr t tr y (D j)) → (∀ j, reg τ y (A j)) →
       ¬ (∀ x, (∑ j, A j x * D j x) = 1)
 
 /-- A windows realization gives the proper-ideal conclusion: evaluate a
