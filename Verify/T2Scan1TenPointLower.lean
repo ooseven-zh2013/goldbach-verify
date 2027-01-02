@@ -7,9 +7,6 @@ namespace T2Scan1
 def Hfin : Finset (Fin 10 → Bool) :=
   univ.filter (fun h => (univ.filter fun x => h x = true).card ≤ 2)
 
-def Mfin : Finset (Finset (Fin 10 × Bool)) :=
-  insert ∅ (univ.image fun p : Fin 10 × Bool => {p})
-
 def sampleOf (h : Fin 10 → Bool) : Finset (Fin 10 × Bool) :=
   univ.image (fun x => (x, h x))
 
@@ -17,7 +14,6 @@ def sampleOf (h : Fin 10 → Bool) : Finset (Fin 10 × Bool) :=
 the class of rows with at most two positives has VC dimension at most two
 and has no labeled compression scheme of size one.
 Definitions mirror the frozen statement. -/
-set_option maxHeartbeats 1600000 in
 theorem ten_point_lower :
     ∃ H : Set (Fin 10 → Bool),
       (∀ D : Finset (Fin 10),
@@ -70,8 +66,10 @@ theorem ten_point_lower :
             rw [card_image_of_injOn hinj2, h45]
         _ ≤ Hfin.card := card_le_card hsub2
     -- Messages of size at most one: empty or a singleton, at most 21.
-    have hcardM : Mfin.card ≤ 21 := by
-      calc Mfin.card ≤ (univ.image fun p : Fin 10 × Bool => {p}).card + 1 :=
+    have hcardM : (insert (∅ : Finset (Fin 10 × Bool))
+          (univ.image fun p : Fin 10 × Bool => {p})).card ≤ 21 := by
+      calc (insert (∅ : Finset (Fin 10 × Bool))
+            (univ.image fun p : Fin 10 × Bool => {p})).card ≤ (univ.image fun p : Fin 10 × Bool => {p}).card + 1 :=
             card_insert_le (∅ : Finset (Fin 10 × Bool))
               (univ.image fun p : Fin 10 × Bool => {p})
         _ ≤ (univ : Finset (Fin 10 × Bool)).card + 1 :=
@@ -100,7 +98,9 @@ theorem ten_point_lower :
       have e2 := hdec_eq h' hh'
       rw [heq] at e1
       rw [← e1, e2]
-    have himage_sub : Hfin.image (fun h => enc (sampleOf h)) ⊆ Mfin := by
+    have himage_sub : Hfin.image (fun h => enc (sampleOf h)) ⊆
+          insert (∅ : Finset (Fin 10 × Bool))
+            (univ.image fun p : Fin 10 × Bool => {p}) := by
       intro T hT
       simp only [mem_image] at hT
       obtain ⟨h, hh, rfl⟩ := hT
@@ -114,9 +114,9 @@ theorem ten_point_lower :
         obtain ⟨y, rfl⟩ := hxb
         rfl⟩
       rcases card_le_one.mp hcard with hempty | ⟨p, hp⟩
-      · simp only [Mfin, mem_insert, mem_image, mem_univ, true_and]
+      · simp only [mem_insert, mem_image, mem_univ, true_and]
         exact Or.inl hempty
-      · simp only [Mfin, mem_insert, mem_image, mem_univ, true_and]
+      · simp only [mem_insert, mem_image, mem_univ, true_and]
         exact Or.inr ⟨p, hp.symm⟩
     have h1 : 45 ≤ (Hfin.image (fun h => enc (sampleOf h))).card := by
       rw [card_image_of_injOn hinj]
