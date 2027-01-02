@@ -26,28 +26,33 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
     (hker : ∀ a : Subgroup.center A, δ a.val = 1 → (χc a) ^ M = 1) :
     ∃ χΛ : Multiplicative (Fin n → ℤ) →* ℂˣ,
       ∀ a : Subgroup.center A, (χc a * χΛ (δ a.val)) ^ M = 1 := by
+  letI : CommGroup (Subgroup.center A) :=
+    { (inferInstance : Group (Subgroup.center A)) with
+      mul_comm := fun a b => Subtype.ext
+        ((Subgroup.mem_center_iff.mp a.property b.val).symm) }
   -- Image of the centre under the additive degree map, as a ℤ-submodule.
   let Im : Submodule ℤ (Fin n → ℤ) :=
     { carrier := {y | ∃ a : Subgroup.center A,
         Multiplicative.toAdd (δ a.val) = y}
       zero_mem' := ⟨1, by simp⟩
       add_mem' := by
-        rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
+        rintro _ _ ⟨a, ha⟩ ⟨b, hb⟩
         refine ⟨a * b, ?_⟩
-        simp [map_mul]
+        rw [← ha, ← hb]
+        show Multiplicative.toAdd (δ (a.val * b.val)) = _
+        rw [map_mul, toAdd_mul]
       smul_mem' := by
-        intro c _ ⟨a, rfl⟩
+        intro c _ ⟨a, ha⟩
         refine ⟨a ^ c, ?_⟩
-        have h1 : ((a ^ c : Subgroup.center A) : A) = a.val ^ c := by
-          simp
-        rw [h1, map_zpow]
-        simp }
+        rw [← ha]
+        show Multiplicative.toAdd (δ (a.val ^ c)) = c • Multiplicative.toAdd (δ a.val)
+        rw [map_zpow, toAdd_zpow] }
   have hmem : ∀ a : Subgroup.center A, Multiplicative.toAdd (δ a.val) ∈ Im :=
     fun a => ⟨a, rfl⟩
   -- Basis of `Im` (free, finite index since `Im ≤ Fin n → ℤ`), lifted to centre.
   let basis := Module.Free.chooseBasis ℤ Im
-  haveI : Finite (Module.Free.ChooseBasisIndex ℤ Im) :=
-    Module.Free.finite_chooseBasisIndex ℤ Im
+  haveI : Module.Finite ℤ Im :=
+    Module.Finite.of_injective Im.subtype (fun x y h => Subtype.ext h)
   letI := Fintype.ofFinite (Module.Free.ChooseBasisIndex ℤ Im)
   choose lift hlift using fun i => (basis i).property
   -- Character on `Im` sending the basis to inverse central values.
@@ -78,11 +83,10 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
       rw [hprod, toAdd_prod]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [toAdd_zpow, hlift i]
-      rfl
     rw [h1]
     have h2 : (∑ i, basis.repr y i • basis i) = y := basis.sum_repr y
     have h3 := congrArg Subtype.val h2
-    simp only [AddSubmonoid.coe_finset_sum, Submodule.coe_smul] at h3
+    simp only [Submodule.coe_sum, Submodule.coe_smul] at h3
     rw [h3]
     rfl
   have hχΛ : χΛ (δ a.val) = (χc a')⁻¹ := by
@@ -101,13 +105,13 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
       change χc (∏ i, (lift i) ^ (basis.repr y i)) = _
       rw [map_prod]
       exact Finset.prod_congr rfl fun i _ => map_zpow χc _ _
-    rw [h3, inv_prod]
+    rw [h3, ← Finset.prod_inv_distrib]
     refine Finset.prod_congr rfl fun i _ => ?_
     rw [toMul_zsmul, ofMul_inv, inv_zpow]
   have hker_a : (χc (a / a')) ^ M = 1 := by
     apply hker
     change δ ((a / a' : Subgroup.center A) : A) = 1
-    rw [Subgroup.coe_div, map_div, hδa', div_self]
+    rw [Subgroup.coe_div, map_div, hδa']; simp
   have heq : χc a * χΛ (δ a.val) = χc (a / a') := by
     rw [hχΛ, map_div]
     rw [div_eq_mul_inv]

@@ -1061,7 +1061,7 @@ theorem build_adelic_degree_character_remove
           (Matrix.of fun a b => LB4.inc (V v) (y a b)) i₀
           (hblock_eqs_unit v (j v) (hj_eqs v)).2
           (hblock_eqs_unit v (j v) (hj_eqs v)).1
-      rw [hconj, hr_y, ← RingHom.map_det]
+      rw [hconj, hr_y, RingHom.map_det]
       congr 1
       ext a b
       rfl
