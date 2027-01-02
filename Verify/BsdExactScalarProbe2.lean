@@ -1,0 +1,27 @@
+import Mathlib
+import Conjectures.Bsd.UpperAbCabAirbudgetSink
+import Conjectures.Bsd.ClosureHwClutchScalarKmono
+open MeasureTheory Real Conjectures.Bsd.SeedTests.Window
+#check @clipCov_le
+#check @clip_le
+#check @clip_le_left
+#check @weight_pos
+#check @Rail
+#check @railShift
+#check @pair
+#check @pairAt
+#check @rot
+#check @Tracks.strip
+#check @Rail.strip
+#check @MeasureTheory.Measure.prod_restrict
+#check @MeasureTheory.integral_prod
+#check @MeasureTheory.integral_map
+#check @integral_exp_neg_Icc
+#check @integral_exp_Icc
+#check @MeasureTheory.integral_Icc_eq_integral_Ioc
+#check @Finset.sum_mul_sq_le_sq_mul_sq
+#check @ProbabilityTheory.IsGaussian.map_rotation_eq_self
+#check @MeasureTheory.measurePreserving_fst
+#check @MeasureTheory.measurePreserving_add_right
+#check @MeasureTheory.Integrable.of_bound
+#check @Conjectures.Bsd.ClosureHwClutchScalarKmono
