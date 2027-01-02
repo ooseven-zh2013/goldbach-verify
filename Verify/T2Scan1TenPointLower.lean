@@ -15,8 +15,9 @@ def sampleOf (h : Fin 10 → Bool) : Finset (Fin 10 × Bool) :=
 
 /-- Lower-bound half of L-sample-compression-ten-point-vc-two:
 the class of rows with at most two positives has VC dimension at most two
-and admits no labeled compression scheme of size one.
+and has no labeled compression scheme of size one.
 Definitions mirror the frozen statement. -/
+set_option maxHeartbeats 1600000 in
 theorem ten_point_lower :
     ∃ H : Set (Fin 10 → Bool),
       (∀ D : Finset (Fin 10),
@@ -71,7 +72,8 @@ theorem ten_point_lower :
     -- Messages of size at most one: empty or a singleton, at most 21.
     have hcardM : Mfin.card ≤ 21 := by
       calc Mfin.card ≤ (univ.image fun p : Fin 10 × Bool => {p}).card + 1 :=
-            card_insert_le (∅ : Finset (Fin 10 × Bool)) _
+            card_insert_le (∅ : Finset (Fin 10 × Bool))
+              (univ.image fun p : Fin 10 × Bool => {p})
         _ ≤ (univ : Finset (Fin 10 × Bool)).card + 1 :=
             Nat.add_le_add_right
               (card_image_le (s := (univ : Finset (Fin 10 × Bool)))
