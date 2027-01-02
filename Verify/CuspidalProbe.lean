@@ -60,7 +60,7 @@ def Windows {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
 
 /-- A bad discrepancy function for a Weil tuple, as in the frozen
 proper-ideal statement. -/
-def Bad {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type} {m : ℕ}
+def Bad (τ : Γ →* Equiv.Perm (Fin n)) {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type} {m : ℕ}
     (fr : U → Set Γ) (t : U → L) (tr : Γ → k) (y : Fin m → Γ)
     (D : (Fin m → L) → k) : Prop :=
   (∃ w : List (Fin m), w.length ≤ n ^ 2 + 2 ∧ ∀ x : Fin m → L,
@@ -78,7 +78,7 @@ def Proper {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
   (∀ v, ∀ g ∈ inertia v, ∀ a ∈ W, tr (g * a) = tr a) ∧
   ∀ m, ∀ y : Fin m → Γ, (∀ i, y i ∈ W) →
     ∀ s : ℕ, ∀ D A : Fin s → (Fin m → L) → k,
-      (∀ j, Bad fr t tr y (D j)) → (∀ j, reg τ y (A j)) →
+      (∀ j, Bad τ fr t tr y (D j)) → (∀ j, reg τ y (A j)) →
       ¬ (∀ x, (∑ j, A j x * D j x) = 1)
 
 /-- A windows realization gives the proper-ideal conclusion: evaluate a
