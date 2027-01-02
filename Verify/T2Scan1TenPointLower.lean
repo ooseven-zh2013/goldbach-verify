@@ -88,15 +88,18 @@ theorem ten_point_lower :
       obtain ⟨-, -, hfit⟩ := hcomp (sampleOf h) ⟨h, hmem, by
         intro x b hxb
         simp only [sampleOf, mem_image, mem_univ, true_and] at hxb
-        obtain ⟨y, rfl⟩ := hxb
-        rfl⟩
+        obtain ⟨y, hy⟩ := hxb
+        injection hy with h1 h2
+        subst h1
+        exact h2⟩
       funext x
       exact hfit x (h x) (mem_image.mpr ⟨x, mem_univ x, rfl⟩)
     have hinj : Set.InjOn (fun h => enc (sampleOf h)) (Hfin : Set (Fin 10 → Bool)) := by
       intro h hh h' hh' heq
       have e1 := hdec_eq h hh
       have e2 := hdec_eq h' hh'
-      rw [heq] at e1
+      have heq' : enc (sampleOf h) = enc (sampleOf h') := heq
+      rw [heq'] at e1
       rw [← e1, e2]
     have himage_sub : Hfin.image (fun h => enc (sampleOf h)) ⊆
           insert (∅ : Finset (Fin 10 × Bool))
@@ -111,13 +114,23 @@ theorem ten_point_lower :
       obtain ⟨-, hcard, -⟩ := hcomp (sampleOf h) ⟨h, hmem, by
         intro x b hxb
         simp only [sampleOf, mem_image, mem_univ, true_and] at hxb
-        obtain ⟨y, rfl⟩ := hxb
-        rfl⟩
-      rcases card_le_one.mp hcard with hempty | ⟨p, hp⟩
+        obtain ⟨y, hy⟩ := hxb
+        injection hy with h1 h2
+        subst h1
+        exact h2⟩
+      rcases eq_empty_or_nonempty (enc (sampleOf h)) with hempty | ⟨p, hp⟩
       · simp only [mem_insert, mem_image, mem_univ, true_and]
         exact Or.inl hempty
       · simp only [mem_insert, mem_image, mem_univ, true_and]
-        exact Or.inr ⟨p, hp.symm⟩
+        refine Or.inr ⟨p, ?_⟩
+        ext q
+        simp only [mem_singleton]
+        constructor
+        · intro hq
+          exact card_le_one.mp hcard q hq p hp
+        · intro hqp
+          rw [hqp]
+          exact hp
     have h1 : 45 ≤ (Hfin.image (fun h => enc (sampleOf h))).card := by
       rw [card_image_of_injOn hinj]
       exact hcardH
