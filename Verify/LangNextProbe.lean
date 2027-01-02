@@ -40,12 +40,7 @@ lemma perm_mul (g a : Γ) : perm k τ (g * a) = perm k τ g * perm k τ a := by
   rw [Finset.sum_eq_single (τ a j)]
   · simp
   · intro l _ hl
-    have hne : ¬ i = τ g l := by
-      intro h
-      apply hl
-      have h' : τ g l = τ g (τ a j) := h.symm
-      exact (τ g).injective h'
-    simp [hne]
+    simp [hl]
   · simp
 
 lemma perm_one : perm k τ (1 : Γ) = 1 := by
@@ -125,6 +120,20 @@ def reg1 (τ : Γ →* Equiv.Perm (Fin n)) (g : Γ) (f : (Fin 1 → L) → k) : 
     (∀ i, (b i).val.val = a.val.val * (x i).val.val * act τ g a.val.inv) →
     f b = f x
 
+lemma continuous_sum_finset {X R ι : Type*} [TopologicalSpace X]
+    [AddCommMonoid R] [TopologicalSpace R] [ContinuousAdd R]
+    (t : Finset ι) (f : ι → X → R) (hf : ∀ i ∈ t, Continuous (f i)) :
+    Continuous (fun x => ∑ i ∈ t, f i x) := by
+  induction t using Finset.induction_on with
+  | empty => simpa using continuous_const
+  | insert a t ha ih =>
+    have heq : (fun x => ∑ i ∈ insert a t, f i x)
+        = (fun x => f a x + ∑ i ∈ t, f i x) := by
+      funext x; exact Finset.sum_insert ha
+    rw [heq]
+    exact (hf a (Finset.mem_insert_self a t)).add
+      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+
 /-- Windows conclusion from a cocycle `b` trivial on the geometric subgroup. -/
 theorem windows_of_cocycle
     {U : Type} {z : U → Fin r → kˣ} {inertia fr : U → Set Γ}
@@ -165,8 +174,8 @@ theorem windows_of_cocycle
     have htrace_cont : Continuous fun x : Γ =>
         Matrix.trace (perm k τ x * ((b a).val.val * perm k τ a)) := by
       simp only [Matrix.trace, Matrix.mul_apply]
-      exact Continuous.sum _ fun i _ =>
-        Continuous.sum _ fun l _ => (hperm_cont i l).mul continuous_const
+      exact continuous_sum_finset _ _ fun i _ =>
+        continuous_sum_finset _ _ fun l _ => (hperm_cont i l).mul continuous_const
     apply htrace_cont.continuousOn.congr
     intro x hx
     have hxW : x ∈ W := hgmW hx
@@ -321,12 +330,15 @@ theorem windows_of_eta
     have hy'inv : y'.val.inv = act τ g (η a).val.inv := by
       have hunit : y'.val = ⟨act τ g (η a).val.val,
           act τ g (η a).val.inv, by
-            rw [← act_mul]; congr 1; exact (η a).val.mul_inv,
-          by rw [← act_mul]; congr 1; exact (η a).val.inv_mul⟩ := by
+            rw [← act_mul,
+              show (η a).val.val * (η a).val.inv = 1 from (η a).val.mul_inv,
+              act_one],
+          by rw [← act_mul,
+              show (η a).val.inv * (η a).val.val = 1 from (η a).val.inv_mul,
+              act_one]⟩ := by
         apply Units.ext
         exact hy'
       rw [hunit]
-      rfl
     rw [hy'inv]
     rfl
   have hb_gm : ∀ g ∈ gm, b g = 1 := by
