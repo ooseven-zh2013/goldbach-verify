@@ -376,9 +376,11 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
     · intro hg
       apply mem_diagHom_range_of_diagonal
       intro i j hij
-      have hmem : MvPolynomial.X (true, i, j) ∈
+      have hmem : (MvPolynomial.X (true, i, j) :
+            MvPolynomial (Bool × Fin r × Fin r) ℤ) ∈
           (Finset.univ.filter fun p : Fin r × Fin r => p.1 ≠ p.2).image
-            (fun p => MvPolynomial.X (true, p.1, p.2)) := by
+            (fun p => (MvPolynomial.X (true, p.1, p.2) :
+              MvPolynomial (Bool × Fin r × Fin r) ℤ)) := by
         apply Finset.mem_image.mpr
         exact ⟨(i, j), by simp [hij], rfl⟩
       have := hg _ hmem
