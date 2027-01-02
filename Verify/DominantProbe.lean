@@ -128,7 +128,7 @@ theorem central_eigen (f : A → ℂ) (N : Submodule ℂ (A → ℂ))
   have hveig : tr a (v : A → ℂ) = lam • (v : A → ℂ) :=
     congrArg Subtype.val hvT
   have hspanv : spanOf (v : A → ℂ) = spanOf f := by
-    have h := (hirred _ hvspan).2 (fun hm => hv0 (Submodule.mem_bot.mp (hN ▸ hm)))
+    have h := (hirred _ hvspan).2 (fun hm => hv0 (by simpa [hN] using hm))
     rwa [hN, sup_bot_eq] at h
   have hall : ∀ g ∈ spanOf f, tr a g = lam • g := by
     intro g hg
@@ -152,7 +152,7 @@ theorem central_eigen (f : A → ℂ) (N : Submodule ℂ (A → ℂ))
       rw [hall f (mem_spanOf_self f), h, zero_smul]
     have h2 := congrArg (tr a⁻¹) h1
     rw [tr_inv_tr] at h2
-    rw [h2]
+    rw [h2]; ext x; rfl
   exact ⟨Units.mk0 lam hlam0, hall f (mem_spanOf_self f), hall⟩
 
 /-- Twist transfer of the cuspidal premises by a character `θ`
@@ -209,6 +209,7 @@ theorem twist_properties {X : Type} (rat : A → Prop) (rad : X → A → Prop)
   · show N' ≤ spanOf (V4ELDU.mulBy θ f); rw [hspan]; exact Submodule.map_mono hNle
   · intro h; exact hfN ((hmem f).mp h)
   · rintro _ ⟨g, hg, rfl⟩ a
+    show tr a (V4ELDU.mulBy θ g) ∈ N'
     rw [htrθ]
     exact Submodule.smul_mem _ _ ⟨tr a g, hNtr g hg a, rfl⟩
   · intro b hb x
@@ -233,7 +234,7 @@ theorem twist_properties {X : Type} (rat : A → Prop) (rad : X → A → Prop)
     obtain ⟨g', hg', rfl⟩ := hg
     refine ⟨g', hY g' hg' (fun j hj => ?_), rfl⟩
     have hjθ : θ j = 1 := hj.2
-    have h := hfix j hj.1
+    have h : tr j (V4ELDU.mulBy θ g') = V4ELDU.mulBy θ g' := hfix j hj.1
     rw [htrθ, hjθ] at h
     simp only [Units.val_one, one_smul] at h
     exact (V4ELDU.mulBy θ).injective h
