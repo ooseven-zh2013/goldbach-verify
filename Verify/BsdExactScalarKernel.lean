@@ -78,7 +78,7 @@ theorem strip_mass_eq (q : Strip) :
     funext x
     unfold Strip.f
     have hexp : Real.exp (q.x - x) = Real.exp q.x * Real.exp (-x) := by
-      rw [← Real.exp_add]; congr 1; ring
+      rw [← Real.exp_add, show q.x + -x = q.x - x by ring]
     rw [hexp]
     exact (mul_assoc _ _ _).symm
   have hexpint : ∫ x in Set.Ioc q.x (q.x + q.ℓ), Real.exp (-x) =
@@ -570,7 +570,7 @@ private lemma pay_continuous (q q' : Strip) (d : Recipe) (χ : Color)
   have hc1 : Continuous
       (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1) z.2.1) :=
     clip_continuous2.comp
-      (((clipAt_continuous q).comp continuous_fst).prod_mk
+      (((clipAt_continuous q).comp continuous_fst).prodMk
         (continuous_fst.comp continuous_snd))
   have hc2 : Continuous
       (fun z : ℝ × (ℝ × ℝ) =>
@@ -578,19 +578,19 @@ private lemma pay_continuous (q q' : Strip) (d : Recipe) (χ : Color)
           (rot (ppAngle θ p) z.2).1) :=
     clip_continuous2.comp
       (((clipAt_continuous q').comp
-        (continuous_fst.add continuous_const)).prod_mk hrot)
+        (continuous_fst.add continuous_const)).prodMk hrot)
   have hc3 : Continuous
       (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1 / d.η) z.2.1) :=
     clip_continuous2.comp
       ((((clipAt_continuous q).comp continuous_fst).div_const
-        d.η).prod_mk (continuous_fst.comp continuous_snd))
+        d.η).prodMk (continuous_fst.comp continuous_snd))
   have hc4 : Continuous
       (fun z : ℝ × (ℝ × ℝ) =>
         clip (q'.clipAt (z.1 + shift p) / d.η)
           (rot (ppAngle θ p) z.2).1) :=
     clip_continuous2.comp
       ((((clipAt_continuous q').comp
-        (continuous_fst.add continuous_const)).div_const d.η).prod_mk
+        (continuous_fst.add continuous_const)).div_const d.η).prodMk
         hrot)
   unfold Strip.pay
   exact (hf1.mul hf2).mul
@@ -666,10 +666,14 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
     refine MeasureTheory.Integrable.of_bound hcont.aestronglyMeasurable
       C0 ?_
     have hmem : ∀ᵐ z ∂(MeasureTheory.volume.restrict
-        (q.meet q' p)).prod (gauss.prod gauss), z.1 ∈ q.meet q' p :=
-      (Filter.Eventually.prod (MeasureTheory.ae_restrict_mem hmeet)
-        (Filter.Eventually.of_forall fun _ => trivial)).mono
-        fun z hz => hz.1
+        (q.meet q' p)).prod (gauss.prod gauss), z.1 ∈ q.meet q' p := by
+      rw [← hstrip]
+      unfold Tracks.strip
+      rw [dif_pos hp]
+      unfold Rail.strip
+      rw [canonicalTracks_μ]
+      exact MeasureTheory.ae_restrict_mem
+        (hmeet.preimage measurable_fst)
     filter_upwards [hmem] with z hz
     exact hbound z.1 hz z.2
   unfold Strip.reward
