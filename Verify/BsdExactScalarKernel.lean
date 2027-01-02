@@ -48,10 +48,14 @@ theorem exactScalar_mono (G : Gear r) (R : Tracks S θ) (χ : Color)
     mul_nonneg (sub_nonneg.mpr hK) (by linarith only [hblem, hbuy])
   linarith only [h, h1, h2]
 
-private lemma integral_exp_neg_Ioc (a b : ℝ) :
+private lemma integral_exp_neg_Ioc {a b : ℝ} (h : a ≤ b) :
     ∫ x in Set.Ioc a b, Real.exp (-x) = Real.exp (-a) - Real.exp (-b) := by
-  rw [← MeasureTheory.integral_Icc_eq_integral_Ioc]
-  exact integral_exp_neg_Icc a b
+  rw [← intervalIntegral.integral_of_le h]
+  have hfun : (fun x => Real.exp (-x)) = fun x => Real.exp ((-1) * x) := by
+    funext x; ring_nf
+  rw [hfun, integral_exp_mul (by norm_num : (-1:ℝ) ≠ 0)]
+  field_simp
+  ring
 
 /-- Slot mass in closed form. -/
 theorem strip_mass_eq (q : Strip) :
@@ -63,7 +67,7 @@ theorem strip_mass_eq (q : Strip) :
     unfold Strip.f
     rw [Real.exp_sub]
     ring
-  rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc]
+  rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
   rw [Real.exp_sub]
   field_simp
   ring
@@ -88,7 +92,7 @@ theorem strip_moment_neg_eq (q : Strip) :
             Real.exp (-1 / 2 * x)) := by ring
       _ = (q.b * q.m * Real.exp (q.x / 2)) * Real.exp (-x) := by
           rw [hexp]; ring
-  rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc]
+  rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
   rw [Real.exp_sub, Real.exp_sub]
   have he : Real.exp (q.x / 2) * Real.exp (-q.x) = Real.exp (-q.x / 2) := by
     rw [← Real.exp_add]; congr 1; ring
@@ -244,7 +248,318 @@ theorem canonicalTracks_μ (p : Nat.Primes) (hp : p ∈ S) :
     ((canonicalTracks S θ).rail p hp).μ =
       MeasureTheory.volume.prod (gauss.prod gauss) := rfl
 
+
+private lemma clip_continuous (a : ℝ) : Continuous (clip a) := by
+  unfold clip
+  fun_prop
+
+private lemma clip_integral (φ a b : ℝ) :
+    ∫ y : ℝ × ℝ, clip a y.1 * clip b (rot φ y).1
+        ∂(gauss.prod gauss) = clipCov φ a b := by
+  unfold clipCov pair
+  rw [MeasureTheory.integral_map]
+  · apply MeasureTheory.integral_congr_ae
+    filter_upwards with y
+    rfl
+  · unfold pairAt
+    fun_prop
+  · exact (((clip_continuous a).comp continuous_fst).mul
+      ((clip_continuous b).comp continuous_snd)).aestronglyMeasurable
+
+private lemma clip_prod_integrable (φ a b : ℝ) :
+    Integrable (fun y : ℝ × ℝ => clip a y.1 * clip b (rot φ y).1)
+      (gauss.prod gauss) := by
+  apply MeasureTheory.Integrable.of_bound
+    (((clip_continuous a).comp continuous_fst).mul
+      ((clip_continuous b).comp (by unfold rot; fun_prop))).aestronglyMeasurable
+    (|a| * |b|)
+  filter_upwards with y
+  rw [Real.norm_eq_abs, abs_mul]
+  exact mul_le_mul (clip_le_left a y.1) (clip_le_left b _)
+    (abs_nonneg _) (abs_nonneg _)
+
+private lemma f_le_of_mem {q : Strip} {x : ℝ} (hx : x ∈ q.band) :
+    q.f x ≤ q.m := by
+  unfold Strip.f
+  have hexp : Real.exp (q.x - x) ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have h1 : q.x < x := hx.1
+    linarith only [h1.le]
+  calc q.m * Real.exp (q.x - x) ≤ q.m * 1 :=
+        mul_le_mul_of_nonneg_left hexp q.weight.le
+    _ = q.m := mul_one _
+
+private lemma bankAt_le_of_mem {q : Strip} {x : ℝ} (hx : x ∈ q.band) :
+    q.bankAt x ≤ q.b * Real.exp (q.ℓ / 2) := by
+  unfold Strip.bankAt
+  have hb : 0 < q.b := lt_of_lt_of_le zero_lt_one q.bank_one
+  apply mul_le_mul_of_nonneg_left _ hb.le
+  apply Real.exp_le_exp.mpr
+  have h2 : x ≤ q.x + q.ℓ := hx.2
+  linarith only [h2]
+
+private lemma clipAt_le_of_mem {q : Strip} {x : ℝ} (hx : x ∈ q.band) :
+    q.clipAt x ≤ q.C * Real.exp (q.ℓ / 2) := by
+  unfold Strip.clipAt
+  apply mul_le_mul_of_nonneg_left _ q.clip.le
+  apply Real.exp_le_exp.mpr
+  have h2 : x ≤ q.x + q.ℓ := hx.2
+  linarith only [h2]
+
+private lemma f_nonneg' (q : Strip) (x : ℝ) : 0 ≤ q.f x :=
+  mul_nonneg q.weight.le (Real.exp_pos _).le
+
+private lemma bankAt_nonneg' (q : Strip) (x : ℝ) : 0 ≤ q.bankAt x :=
+  mul_nonneg (lt_of_lt_of_le zero_lt_one q.bank_one).le (Real.exp_pos _).le
+
+private lemma clipAt_nonneg' (q : Strip) (x : ℝ) : 0 ≤ q.clipAt x :=
+  mul_nonneg q.clip.le (Real.exp_pos _).le
+
+private lemma hue_abs' (χ : Color) (p : PPIdx) : |hue χ p| = 1 := by
+  unfold hue
+  rw [abs_pow]
+  split <;> simp
+
+/-- Inner Gaussian integral of `pay` is the clipCov expression. -/
+private lemma pay_integral (q q' : Strip) (d : Recipe) (χ : Color)
+    (p : PPIdx) (x : ℝ) :
+    ∫ y : ℝ × ℝ, q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p)
+        y.1 (rot (ppAngle θ p) y).1 ∂(gauss.prod gauss) =
+      q.f x * q'.f (x + shift p) *
+        (q.bankAt x * q'.bankAt (x + shift p) +
+          (q.σ * q'.σ * hue χ p) *
+            clipCov (ppAngle θ p) (q.clipAt x)
+              (q'.clipAt (x + shift p)) +
+          d.η ^ 2 / 3 *
+            clipCov (ppAngle θ p) (q.clipAt x / d.η)
+              (q'.clipAt (x + shift p) / d.η)) := by
+  have hexpand : (fun y : ℝ × ℝ => q.pay q' d (q.σ * q'.σ * hue χ p)
+        x (x + shift p) y.1 (rot (ppAngle θ p) y).1) =
+      fun y => (q.f x * q'.f (x + shift p) *
+          (q.bankAt x * q'.bankAt (x + shift p))) +
+        (q.f x * q'.f (x + shift p) * (q.σ * q'.σ * hue χ p)) *
+          (clip (q.clipAt x) y.1 *
+            clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1) +
+        (q.f x * q'.f (x + shift p) * (d.η ^ 2 / 3)) *
+          (clip (q.clipAt x / d.η) y.1 *
+            clip (q'.clipAt (x + shift p) / d.η)
+              (rot (ppAngle θ p) y).1) := by
+    funext y
+    unfold Strip.pay
+    ring
+  rw [hexpand, MeasureTheory.integral_add
+      (MeasureTheory.integrable_const _)
+      (((clip_prod_integrable _ _ _).const_mul _).add
+        ((clip_prod_integrable _ _ _).const_mul _)),
+    MeasureTheory.integral_add
+      ((clip_prod_integrable _ _ _).const_mul _)
+      ((clip_prod_integrable _ _ _).const_mul _),
+    MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul,
+    clip_integral, clip_integral]
+  simp [MeasureTheory.integral_const]
+  ring
+
+/-- Per-step reward with canonical tracks, in prime-kernel form. -/
+theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
+    (p : PPIdx) (hp : p.1 ∈ S) :
+    q.reward q' d (canonicalTracks S θ) χ p =
+      weight p * ∫ x in q.meet q' p,
+        q.f x * q'.f (x + shift p) *
+          (q.bankAt x * q'.bankAt (x + shift p) +
+            (q.σ * q'.σ * hue χ p) *
+              clipCov (ppAngle θ p) (q.clipAt x)
+                (q'.clipAt (x + shift p)) +
+            d.η ^ 2 / 3 *
+              clipCov (ppAngle θ p) (q.clipAt x / d.η)
+                (q'.clipAt (x + shift p) / d.η)) := by
+  have hmeet : MeasurableSet (q.meet q' p) := by
+    unfold Strip.meet Strip.band
+    exact measurableSet_Ioc.inter
+      (measurableSet_Ioc.preimage (measurable_id.add_const _))
+  have hfin : IsFiniteMeasure
+      (MeasureTheory.volume.restrict (q.meet q' p)) := by
+    refine ⟨?_⟩
+    calc MeasureTheory.volume.restrict (q.meet q' p) Set.univ
+        = MeasureTheory.volume (q.meet q' p) := by
+          rw [MeasureTheory.Measure.restrict_apply_univ]
+      _ ≤ MeasureTheory.volume q.band :=
+          MeasureTheory.measure_mono fun x hx => hx.1
+      _ < ⊤ := by
+          unfold Strip.band
+          rw [Real.volume_Ioc]
+          exact ENNReal.ofReal_lt_top
+  have hstrip : (canonicalTracks S θ).strip p.1 (q.meet q' p) =
+      (MeasureTheory.volume.restrict (q.meet q' p)).prod
+        (gauss.prod gauss) := by
+    unfold Tracks.strip
+    rw [dif_pos hp]
+    unfold Rail.strip
+    rw [canonicalTracks_μ, MeasureTheory.Measure.prod_restrict]
+  set C0 : ℝ := q.m * q'.m *
+    (q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
+      q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
+      (q.C * Real.exp (q.ℓ / 2) *
+        (q'.C * Real.exp (q'.ℓ / 2))) / 3) with hC0
+  have hbound : ∀ x ∈ q.meet q' p, ∀ y : ℝ × ℝ,
+      ‖q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p) y.1
+          (rot (ppAngle θ p) y).1‖ ≤ C0 := by
+    intro x hx y
+    obtain ⟨hx1, hx2⟩ := hx
+    have hA : q.f x * q'.f (x + shift p) ≤ q.m * q'.m :=
+      mul_le_mul (f_le_of_mem hx1) (f_le_of_mem hx2)
+        (f_nonneg' q' _) q.weight.le
+    have hA0 : 0 ≤ q.f x * q'.f (x + shift p) :=
+      mul_nonneg (f_nonneg' q x) (f_nonneg' q' _)
+    have hbank : q.bankAt x * q'.bankAt (x + shift p) ≤
+        q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) :=
+      mul_le_mul (bankAt_le_of_mem hx1) (bankAt_le_of_mem hx2)
+        (bankAt_nonneg' q' _)
+        (mul_nonneg (lt_of_lt_of_le zero_lt_one q.bank_one).le
+          (Real.exp_pos _).le)
+    have hclip : q.clipAt x * q'.clipAt (x + shift p) ≤
+        q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) :=
+      mul_le_mul (clipAt_le_of_mem hx1) (clipAt_le_of_mem hx2)
+        (clipAt_nonneg' q' _)
+        (mul_nonneg q.clip.le (Real.exp_pos _).le)
+    have hclip0 : 0 ≤ q.clipAt x * q'.clipAt (x + shift p) :=
+      mul_nonneg (clipAt_nonneg' q x) (clipAt_nonneg' q' _)
+    have hh : |q.σ * q'.σ * hue χ p| = 1 := by
+      rw [abs_mul, abs_mul, hue_abs']
+      rcases q.sign with h | h <;> rcases q'.sign with h' | h' <;>
+        rw [h, h'] <;> norm_num
+    have hterm1 : |(q.σ * q'.σ * hue χ p) *
+        (clip (q.clipAt x) y.1 *
+          clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1)| ≤
+        q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) := by
+      calc _ ≤ |q.clipAt x| * |q'.clipAt (x + shift p)| := by
+            rw [abs_mul, abs_mul, hh, one_mul]
+            exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
+              (abs_nonneg _) (abs_nonneg _)
+        _ = q.clipAt x * q'.clipAt (x + shift p) := by
+            rw [abs_of_nonneg (clipAt_nonneg' q x),
+              abs_of_nonneg (clipAt_nonneg' q' _)]
+        _ ≤ _ := hclip
+    have hterm2 : |d.η ^ 2 / 3 *
+        (clip (q.clipAt x / d.η) y.1 *
+          clip (q'.clipAt (x + shift p) / d.η)
+            (rot (ppAngle θ p) y).1)| ≤
+        (q.C * Real.exp (q.ℓ / 2) *
+          (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
+      have hη : d.η ≠ 0 := d.jitter.ne'
+      calc _ ≤ d.η ^ 2 / 3 *
+              (|q.clipAt x / d.η| * |q'.clipAt (x + shift p) / d.η|) := by
+            rw [abs_mul, abs_mul]
+            apply mul_le_mul_of_nonneg_left _ (by positivity)
+            exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
+              (abs_nonneg _) (abs_nonneg _)
+        _ = (q.clipAt x * q'.clipAt (x + shift p)) / 3 := by
+            rw [abs_div, abs_div, abs_of_nonneg (clipAt_nonneg' q x),
+              abs_of_nonneg (clipAt_nonneg' q' _), abs_of_pos d.jitter]
+            field_simp
+            ring
+        _ ≤ _ := by linarith only [hclip]
+    unfold Strip.pay
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
+    calc q.f x * q'.f (x + shift p) *
+          |q.bankAt x * q'.bankAt (x + shift p) +
+            (q.σ * q'.σ * hue χ p) *
+              (clip (q.clipAt x) y.1 *
+                clip (q'.clipAt (x + shift p))
+                  (rot (ppAngle θ p) y).1) +
+            d.η ^ 2 / 3 *
+              (clip (q.clipAt x / d.η) y.1 *
+                clip (q'.clipAt (x + shift p) / d.η)
+                  (rot (ppAngle θ p) y).1)|
+        ≤ q.m * q'.m *
+            (q.b * Real.exp (q.ℓ / 2) *
+                (q'.b * Real.exp (q'.ℓ / 2)) +
+              q.C * Real.exp (q.ℓ / 2) *
+                (q'.C * Real.exp (q'.ℓ / 2)) +
+              (q.C * Real.exp (q.ℓ / 2) *
+                (q'.C * Real.exp (q'.ℓ / 2))) / 3) := by
+          apply mul_le_mul hA _ _ (mul_nonneg q.weight.le q'.weight.le)
+          · calc |q.bankAt x * q'.bankAt (x + shift p) +
+                  (q.σ * q'.σ * hue χ p) *
+                    (clip (q.clipAt x) y.1 *
+                      clip (q'.clipAt (x + shift p))
+                        (rot (ppAngle θ p) y).1) +
+                  d.η ^ 2 / 3 *
+                    (clip (q.clipAt x / d.η) y.1 *
+                      clip (q'.clipAt (x + shift p) / d.η)
+                        (rot (ppAngle θ p) y).1)|
+                ≤ |q.bankAt x * q'.bankAt (x + shift p)| +
+                    |(q.σ * q'.σ * hue χ p) *
+                      (clip (q.clipAt x) y.1 *
+                        clip (q'.clipAt (x + shift p))
+                          (rot (ppAngle θ p) y).1)| +
+                    |d.η ^ 2 / 3 *
+                      (clip (q.clipAt x / d.η) y.1 *
+                        clip (q'.clipAt (x + shift p) / d.η)
+                          (rot (ppAngle θ p) y).1)| :=
+                  le_trans (abs_add _ _)
+                    (add_le_add_right (abs_add _ _) _)
+              _ ≤ _ := by
+                  rw [abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
+                    (bankAt_nonneg' q' _))]
+                  linarith only [hbank, hterm1, hterm2]
+          · positivity
+      _ = C0 := rfl
+  have hint : Integrable
+      (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
+        z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1)
+      ((MeasureTheory.volume.restrict (q.meet q' p)).prod
+        (gauss.prod gauss)) := by
+    apply MeasureTheory.Integrable.of_bound _ C0
+    · have hcont : Continuous
+          (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
+            z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1) := by
+        unfold Strip.pay Strip.f Strip.bankAt Strip.clipAt clip rot
+        fun_prop
+      exact hcont.aestronglyMeasurable
+    · apply MeasureTheory.ae_prod_of_ae_left
+      filter_upwards [MeasureTheory.ae_restrict_mem hmeet] with x hx
+      filter_upwards with y
+      exact hbound x hx y
+  unfold Strip.reward
+  rw [hstrip, MeasureTheory.integral_prod _ hint]
+  congr 1
+  apply MeasureTheory.integral_congr_ae
+  filter_upwards [MeasureTheory.ae_restrict_mem hmeet] with x _
+  exact pay_integral q q' d χ p x
+
+/-- Layout reward with canonical tracks as a sum over steps of
+    prime-kernel meet integrals. -/
+theorem reward_canonical_eq (χ : Color)
+    (hedges : ∀ a, (L.step a).q.1 ∈ S) :
+    L.reward (canonicalTracks S θ) χ =
+      ∑ a, weight (L.step a).q *
+        ∫ x in (L.slot (L.step a).low).meet (L.slot (L.step a).high)
+            (L.step a).q,
+          (L.slot (L.step a).low).f x *
+            (L.slot (L.step a).high).f (x + shift (L.step a).q) *
+            ((L.slot (L.step a).low).bankAt x *
+                (L.slot (L.step a).high).bankAt
+                  (x + shift (L.step a).q) +
+              ((L.slot (L.step a).low).σ *
+                  (L.slot (L.step a).high).σ *
+                  hue χ (L.step a).q) *
+                clipCov (ppAngle θ (L.step a).q)
+                  ((L.slot (L.step a).low).clipAt x)
+                  ((L.slot (L.step a).high).clipAt
+                    (x + shift (L.step a).q)) +
+              L.d.η ^ 2 / 3 *
+                clipCov (ppAngle θ (L.step a).q)
+                  ((L.slot (L.step a).low).clipAt x / L.d.η)
+                  ((L.slot (L.step a).high).clipAt
+                    (x + shift (L.step a).q) / L.d.η)) := by
+  unfold Layout.reward
+  exact Finset.sum_congr rfl fun a _ =>
+    strip_reward_canonical _ _ _ _ _ (hedges a)
+
+
 #check @exactScalar_mono
+#check @strip_reward_canonical
+#check @reward_canonical_eq
 #check @strip_mass_eq
 #check @strip_moment_prod_ge
 #check @mass_sq_le_cover
