@@ -22,13 +22,14 @@ open Filter Topology
 
 noncomputable section
 
-variable {n : ℕ} {k Γ : Type} [Field k] [TopologicalSpace k]
+variable {n : ℕ} {k Γ : Type} [Field k] [TopologicalSpace k] [ContinuousAdd k] [ContinuousMul k]
   [Group Γ] [TopologicalSpace Γ]
   {τ : Γ →* Equiv.Perm (Fin n)} {W gm : Set Γ}
 
 /-- Regular functions `reg m y f` of the frozen statements, for a subgroup
 `L` of the matrix units. -/
-def reg {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {m : ℕ}
+def reg (τ : Γ →* Equiv.Perm (Fin n))
+    {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {m : ℕ}
     (y : Fin m → Γ) (f : (Fin m → L) → k) : Prop :=
   (∃ p : MvPolynomial (Fin m × (Bool × Fin n × Fin n)) k,
     ∀ x : Fin m → L,
@@ -53,7 +54,7 @@ def Windows {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
         Matrix.trace
             ((w.map fun i => (x i).val.val * LangNext.perm k τ (y i)).prod)
           = tr ((w.map y).prod)) ∧
-      ∀ i v, y i ∈ fr v → ∀ f, reg (fun _ => y i) f →
+      ∀ i v, y i ∈ fr v → ∀ f, reg τ (fun _ => y i) f →
         f (fun _ => x i) = f (fun _ => t v)
 
 /-- The proper-ideal conclusion of cuspidal-excursion-proper-ideal for
@@ -68,10 +69,10 @@ def Proper {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
         D x = Matrix.trace
             ((w.map fun i => (x i).val.val * LangNext.perm k τ (y i)).prod)
           - tr ((w.map y).prod)) ∨
-      (∃ i v, y i ∈ fr v ∧ ∃ f, reg (fun _ => y i) f ∧
+      (∃ i v, y i ∈ fr v ∧ ∃ f, reg τ (fun _ => y i) f ∧
         ∀ x : Fin m → L, D x = f (fun _ => x i) - f (fun _ => t v))
     ∀ s : ℕ, ∀ D A : Fin s → (Fin m → L) → k,
-      (∀ j, bad (D j)) → (∀ j, reg y (A j)) →
+      (∀ j, bad (D j)) → (∀ j, reg τ y (A j)) →
       ¬ (∀ x, (∑ j, A j x * D j x) = 1)
 
 /-- A windows realization gives the proper-ideal conclusion: evaluate a
@@ -112,7 +113,7 @@ theorem windows_of_subgroup {L₀ L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ}
   -- Restrict `f` to `L₀`-points; it stays regular.
   set f₀ : (Fin 1 → L₀) → k :=
     fun x => f (fun i => ⟨(x i).val, hL (x i).2⟩) with hf₀
-  have hf₀reg : reg (τ := τ) (fun _ => y i) f₀ := by
+  have hf₀reg : reg τ (fun _ => y i) f₀ := by
     obtain ⟨⟨p, hp⟩, hinv⟩ := hf
     constructor
     · refine ⟨p, fun x => ?_⟩
@@ -138,7 +139,7 @@ theorem windows_of_subgroup {L₀ L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ}
 /-- `reg` at `m = 1` is `LangNext.reg1`. -/
 theorem reg_one_iff {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {g : Γ}
     {f : (Fin 1 → L) → k} :
-    reg (τ := τ) (fun _ => g) f ↔ LangNext.reg1 τ g f :=
+    reg τ (fun _ => g) f ↔ LangNext.reg1 τ g f :=
   Iff.rfl
 
 /-- A central Weil cocycle `η` as exported by the WTDU machinery yields
