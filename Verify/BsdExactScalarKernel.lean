@@ -79,7 +79,7 @@ theorem strip_mass_eq (q : Strip) :
     unfold Strip.f
     have hexp : Real.exp (q.x - x) = Real.exp q.x * Real.exp (-x) := by
       rw [← Real.exp_add]; congr 1; ring
-    rw [hexp, mul_assoc]
+    rw [hexp]
   rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
   have hsplit : Real.exp (-(q.x + q.ℓ)) =
       Real.exp (-q.x) * Real.exp (-q.ℓ) := by
@@ -425,6 +425,113 @@ private lemma clip_continuous2 :
   fun_prop
 
 set_option maxHeartbeats 800000 in
+private lemma pay_norm_le_of_mem (q q' : Strip) (d : Recipe) (χ : Color)
+    (p : PPIdx) (x : ℝ) (y : ℝ × ℝ) (hx : x ∈ q.meet q' p) :
+    ‖q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p) y.1
+        (rot (ppAngle θ p) y).1‖ ≤
+      q.m * q'.m *
+        (q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
+          q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
+          (q.C * Real.exp (q.ℓ / 2) *
+            (q'.C * Real.exp (q'.ℓ / 2))) / 3) := by
+  obtain ⟨hx1, hx2⟩ := hx
+  have hA : q.f x * q'.f (x + shift p) ≤ q.m * q'.m :=
+    mul_le_mul (f_le_of_mem hx1) (f_le_of_mem hx2)
+      (f_nonneg' q' _) q.weight.le
+  have hA0 : 0 ≤ q.f x * q'.f (x + shift p) :=
+    mul_nonneg (f_nonneg' q x) (f_nonneg' q' _)
+  have hbank : q.bankAt x * q'.bankAt (x + shift p) ≤
+      q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) :=
+    mul_le_mul (bankAt_le_of_mem hx1) (bankAt_le_of_mem hx2)
+      (bankAt_nonneg' q' _)
+      (mul_nonneg (lt_of_lt_of_le zero_lt_one q.bank_one).le
+        (Real.exp_pos _).le)
+  have hclip : q.clipAt x * q'.clipAt (x + shift p) ≤
+      q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) :=
+    mul_le_mul (clipAt_le_of_mem hx1) (clipAt_le_of_mem hx2)
+      (clipAt_nonneg' q' _)
+      (mul_nonneg q.clip.le (Real.exp_pos _).le)
+  have hclip0 : 0 ≤ q.clipAt x * q'.clipAt (x + shift p) :=
+    mul_nonneg (clipAt_nonneg' q x) (clipAt_nonneg' q' _)
+  have hh : |q.σ * q'.σ * hue χ p| = 1 := by
+    rw [abs_mul, abs_mul, hue_abs']
+    rcases q.sign with h | h <;> rcases q'.sign with h' | h' <;>
+      rw [h, h'] <;> norm_num
+  have hterm1 : |(q.σ * q'.σ * hue χ p) *
+      (clip (q.clipAt x) y.1 *
+        clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1)| ≤
+      q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) := by
+    calc _ = |clip (q.clipAt x) y.1 *
+            clip (q'.clipAt (x + shift p))
+              (rot (ppAngle θ p) y).1| := by
+          rw [abs_mul, hh, one_mul]
+      _ ≤ |q.clipAt x| * |q'.clipAt (x + shift p)| := by
+          rw [abs_mul]
+          exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
+            (abs_nonneg _) (abs_nonneg _)
+      _ = q.clipAt x * q'.clipAt (x + shift p) := by
+          rw [abs_of_nonneg (clipAt_nonneg' q x),
+            abs_of_nonneg (clipAt_nonneg' q' _)]
+      _ ≤ _ := hclip
+  have hterm2 : |d.η ^ 2 / 3 *
+      (clip (q.clipAt x / d.η) y.1 *
+        clip (q'.clipAt (x + shift p) / d.η)
+          (rot (ppAngle θ p) y).1)| ≤
+      (q.C * Real.exp (q.ℓ / 2) *
+        (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
+    have hη : d.η ≠ 0 := d.jitter.ne'
+    calc _ ≤ d.η ^ 2 / 3 *
+            (|q.clipAt x / d.η| * |q'.clipAt (x + shift p) / d.η|) := by
+          rw [abs_mul, abs_mul,
+            abs_of_nonneg (by positivity : (0:ℝ) ≤ d.η ^ 2 / 3)]
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
+            (abs_nonneg _) (abs_nonneg _)
+      _ = (q.clipAt x * q'.clipAt (x + shift p)) / 3 := by
+          rw [abs_div, abs_div, abs_of_nonneg (clipAt_nonneg' q x),
+            abs_of_nonneg (clipAt_nonneg' q' _), abs_of_pos d.jitter]
+          field_simp
+      _ ≤ _ := by linarith only [hclip]
+  set A : ℝ := q.bankAt x * q'.bankAt (x + shift p) with hAdef
+  set B : ℝ := (q.σ * q'.σ * hue χ p) *
+    (clip (q.clipAt x) y.1 *
+      clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1) with hBdef
+  set C : ℝ := d.η ^ 2 / 3 *
+    (clip (q.clipAt x / d.η) y.1 *
+      clip (q'.clipAt (x + shift p) / d.η)
+        (rot (ppAngle θ p) y).1) with hCdef
+  have hinner : |A + B + C| ≤
+      q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
+        q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
+        (q.C * Real.exp (q.ℓ / 2) *
+          (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
+    calc |A + B + C| ≤ |A| + |B| + |C| := by
+          calc |A + B + C| ≤ |A + B| + |C| := abs_add_le _ _
+            _ ≤ (|A| + |B|) + |C| :=
+                add_le_add_right (abs_add_le _ _) _
+            _ = |A| + |B| + |C| := by ring
+      _ ≤ _ := by
+          rw [hAdef, abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
+            (bankAt_nonneg' q' _))]
+          linarith only [hbank, hterm1, hterm2]
+  have hpayeq : q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p)
+        y.1 (rot (ppAngle θ p) y).1 =
+      q.f x * q'.f (x + shift p) * (A + B + C) := rfl
+  rw [hpayeq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
+  calc q.f x * q'.f (x + shift p) * |A + B + C|
+      ≤ q.m * q'.m *
+          (q.b * Real.exp (q.ℓ / 2) *
+              (q'.b * Real.exp (q'.ℓ / 2)) +
+            q.C * Real.exp (q.ℓ / 2) *
+              (q'.C * Real.exp (q'.ℓ / 2)) +
+            (q.C * Real.exp (q.ℓ / 2) *
+              (q'.C * Real.exp (q'.ℓ / 2))) / 3) :=
+        mul_le_mul hA hinner (abs_nonneg _)
+          (mul_nonneg q.weight.le q'.weight.le)
+    _ = C0 := hC0.symm
+
+
+set_option maxHeartbeats 800000 in
 /-- Per-step reward with canonical tracks, in prime-kernel form. -/
 theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
     (p : PPIdx) (hp : p.1 ∈ S) :
@@ -481,103 +588,8 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
         (q'.C * Real.exp (q'.ℓ / 2))) / 3) with hC0
   have hbound : ∀ x ∈ q.meet q' p, ∀ y : ℝ × ℝ,
       ‖q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p) y.1
-          (rot (ppAngle θ p) y).1‖ ≤ C0 := by
-    intro x hx y
-    obtain ⟨hx1, hx2⟩ := hx
-    have hA : q.f x * q'.f (x + shift p) ≤ q.m * q'.m :=
-      mul_le_mul (f_le_of_mem hx1) (f_le_of_mem hx2)
-        (f_nonneg' q' _) q.weight.le
-    have hA0 : 0 ≤ q.f x * q'.f (x + shift p) :=
-      mul_nonneg (f_nonneg' q x) (f_nonneg' q' _)
-    have hbank : q.bankAt x * q'.bankAt (x + shift p) ≤
-        q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) :=
-      mul_le_mul (bankAt_le_of_mem hx1) (bankAt_le_of_mem hx2)
-        (bankAt_nonneg' q' _)
-        (mul_nonneg (lt_of_lt_of_le zero_lt_one q.bank_one).le
-          (Real.exp_pos _).le)
-    have hclip : q.clipAt x * q'.clipAt (x + shift p) ≤
-        q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) :=
-      mul_le_mul (clipAt_le_of_mem hx1) (clipAt_le_of_mem hx2)
-        (clipAt_nonneg' q' _)
-        (mul_nonneg q.clip.le (Real.exp_pos _).le)
-    have hclip0 : 0 ≤ q.clipAt x * q'.clipAt (x + shift p) :=
-      mul_nonneg (clipAt_nonneg' q x) (clipAt_nonneg' q' _)
-    have hh : |q.σ * q'.σ * hue χ p| = 1 := by
-      rw [abs_mul, abs_mul, hue_abs']
-      rcases q.sign with h | h <;> rcases q'.sign with h' | h' <;>
-        rw [h, h'] <;> norm_num
-    have hterm1 : |(q.σ * q'.σ * hue χ p) *
-        (clip (q.clipAt x) y.1 *
-          clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1)| ≤
-        q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) := by
-      calc _ = |clip (q.clipAt x) y.1 *
-              clip (q'.clipAt (x + shift p))
-                (rot (ppAngle θ p) y).1| := by
-            rw [abs_mul, hh, one_mul]
-        _ ≤ |q.clipAt x| * |q'.clipAt (x + shift p)| := by
-            rw [abs_mul]
-            exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
-              (abs_nonneg _) (abs_nonneg _)
-        _ = q.clipAt x * q'.clipAt (x + shift p) := by
-            rw [abs_of_nonneg (clipAt_nonneg' q x),
-              abs_of_nonneg (clipAt_nonneg' q' _)]
-        _ ≤ _ := hclip
-    have hterm2 : |d.η ^ 2 / 3 *
-        (clip (q.clipAt x / d.η) y.1 *
-          clip (q'.clipAt (x + shift p) / d.η)
-            (rot (ppAngle θ p) y).1)| ≤
-        (q.C * Real.exp (q.ℓ / 2) *
-          (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
-      have hη : d.η ≠ 0 := d.jitter.ne'
-      calc _ ≤ d.η ^ 2 / 3 *
-              (|q.clipAt x / d.η| * |q'.clipAt (x + shift p) / d.η|) := by
-            rw [abs_mul, abs_mul,
-              abs_of_nonneg (by positivity : (0:ℝ) ≤ d.η ^ 2 / 3)]
-            apply mul_le_mul_of_nonneg_left _ (by positivity)
-            exact mul_le_mul (clip_le_left _ _) (clip_le_left _ _)
-              (abs_nonneg _) (abs_nonneg _)
-        _ = (q.clipAt x * q'.clipAt (x + shift p)) / 3 := by
-            rw [abs_div, abs_div, abs_of_nonneg (clipAt_nonneg' q x),
-              abs_of_nonneg (clipAt_nonneg' q' _), abs_of_pos d.jitter]
-            field_simp
-        _ ≤ _ := by linarith only [hclip]
-    set A : ℝ := q.bankAt x * q'.bankAt (x + shift p) with hAdef
-    set B : ℝ := (q.σ * q'.σ * hue χ p) *
-      (clip (q.clipAt x) y.1 *
-        clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1) with hBdef
-    set C : ℝ := d.η ^ 2 / 3 *
-      (clip (q.clipAt x / d.η) y.1 *
-        clip (q'.clipAt (x + shift p) / d.η)
-          (rot (ppAngle θ p) y).1) with hCdef
-    have hinner : |A + B + C| ≤
-        q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
-          q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
-          (q.C * Real.exp (q.ℓ / 2) *
-            (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
-      calc |A + B + C| ≤ |A| + |B| + |C| := by
-            calc |A + B + C| ≤ |A + B| + |C| := abs_add_le _ _
-              _ ≤ (|A| + |B|) + |C| :=
-                  add_le_add_right (abs_add_le _ _) _
-              _ = |A| + |B| + |C| := by ring
-        _ ≤ _ := by
-            rw [hAdef, abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
-              (bankAt_nonneg' q' _))]
-            linarith only [hbank, hterm1, hterm2]
-    have hpayeq : q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p)
-          y.1 (rot (ppAngle θ p) y).1 =
-        q.f x * q'.f (x + shift p) * (A + B + C) := rfl
-    rw [hpayeq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
-    calc q.f x * q'.f (x + shift p) * |A + B + C|
-        ≤ q.m * q'.m *
-            (q.b * Real.exp (q.ℓ / 2) *
-                (q'.b * Real.exp (q'.ℓ / 2)) +
-              q.C * Real.exp (q.ℓ / 2) *
-                (q'.C * Real.exp (q'.ℓ / 2)) +
-              (q.C * Real.exp (q.ℓ / 2) *
-                (q'.C * Real.exp (q'.ℓ / 2))) / 3) :=
-          mul_le_mul hA hinner (abs_nonneg _)
-            (mul_nonneg q.weight.le q'.weight.le)
-      _ = C0 := hC0.symm
+          (rot (ppAngle θ p) y).1‖ ≤ C0 :=
+    fun x hx y => pay_norm_le_of_mem q q' d χ p x y hx
   have hint : Integrable
       (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
         z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1)
