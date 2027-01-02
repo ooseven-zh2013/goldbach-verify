@@ -80,6 +80,7 @@ theorem strip_mass_eq (q : Strip) :
     have hexp : Real.exp (q.x - x) = Real.exp q.x * Real.exp (-x) := by
       rw [← Real.exp_add]; congr 1; ring
     rw [hexp]
+    exact (mul_assoc _ _ _).symm
   rw [hfun, MeasureTheory.integral_const_mul, integral_exp_neg_Ioc (by linarith only [q.pos.le])]
   have hsplit : Real.exp (-(q.x + q.ℓ)) =
       Real.exp (-q.x) * Real.exp (-q.ℓ) := by
@@ -424,6 +425,10 @@ private lemma clip_continuous2 :
   unfold clip
   fun_prop
 
+private lemma abs_add_add_le (A B C : ℝ) :
+    |A + B + C| ≤ |A| + |B| + |C| :=
+  le_trans (abs_add_le _ _) (by linarith only [abs_add_le A B])
+
 set_option maxHeartbeats 800000 in
 private lemma pay_norm_le_of_mem (q q' : Strip) (d : Recipe) (χ : Color)
     (p : PPIdx) (x : ℝ) (y : ℝ × ℝ) (hx : x ∈ q.meet q' p) :
@@ -492,44 +497,96 @@ private lemma pay_norm_le_of_mem (q q' : Strip) (d : Recipe) (χ : Color)
             abs_of_nonneg (clipAt_nonneg' q' _), abs_of_pos d.jitter]
           field_simp
       _ ≤ _ := by linarith only [hclip]
-  set A : ℝ := q.bankAt x * q'.bankAt (x + shift p) with hAdef
-  set B : ℝ := (q.σ * q'.σ * hue χ p) *
-    (clip (q.clipAt x) y.1 *
-      clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1) with hBdef
-  set C : ℝ := d.η ^ 2 / 3 *
-    (clip (q.clipAt x / d.η) y.1 *
-      clip (q'.clipAt (x + shift p) / d.η)
-        (rot (ppAngle θ p) y).1) with hCdef
-  have hinner : |A + B + C| ≤
+  have hinner : |q.bankAt x * q'.bankAt (x + shift p) +
+        (q.σ * q'.σ * hue χ p) *
+          (clip (q.clipAt x) y.1 *
+            clip (q'.clipAt (x + shift p)) (rot (ppAngle θ p) y).1) +
+        d.η ^ 2 / 3 *
+          (clip (q.clipAt x / d.η) y.1 *
+            clip (q'.clipAt (x + shift p) / d.η)
+              (rot (ppAngle θ p) y).1)| ≤
       q.b * Real.exp (q.ℓ / 2) * (q'.b * Real.exp (q'.ℓ / 2)) +
         q.C * Real.exp (q.ℓ / 2) * (q'.C * Real.exp (q'.ℓ / 2)) +
         (q.C * Real.exp (q.ℓ / 2) *
-          (q'.C * Real.exp (q'.ℓ / 2))) / 3 := by
-    calc |A + B + C| ≤ |A| + |B| + |C| := by
-          calc |A + B + C| ≤ |A + B| + |C| := abs_add_le _ _
-            _ ≤ (|A| + |B|) + |C| :=
-                add_le_add_right (abs_add_le _ _) _
-            _ = |A| + |B| + |C| := by ring
-      _ ≤ _ := by
-          rw [hAdef, abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
-            (bankAt_nonneg' q' _))]
-          linarith only [hbank, hterm1, hterm2]
+          (q'.C * Real.exp (q'.ℓ / 2))) / 3 :=
+    le_trans (abs_add_add_le _ _ _) (by
+      rw [abs_of_nonneg (mul_nonneg (bankAt_nonneg' q x)
+        (bankAt_nonneg' q' _))]
+      linarith only [hbank, hterm1, hterm2])
   have hpayeq : q.pay q' d (q.σ * q'.σ * hue χ p) x (x + shift p)
         y.1 (rot (ppAngle θ p) y).1 =
-      q.f x * q'.f (x + shift p) * (A + B + C) := rfl
+      q.f x * q'.f (x + shift p) *
+        (q.bankAt x * q'.bankAt (x + shift p) +
+          (q.σ * q'.σ * hue χ p) *
+            (clip (q.clipAt x) y.1 *
+              clip (q'.clipAt (x + shift p))
+                (rot (ppAngle θ p) y).1) +
+          d.η ^ 2 / 3 *
+            (clip (q.clipAt x / d.η) y.1 *
+              clip (q'.clipAt (x + shift p) / d.η)
+                (rot (ppAngle θ p) y).1)) := rfl
   rw [hpayeq, Real.norm_eq_abs, abs_mul, abs_of_nonneg hA0]
-  calc q.f x * q'.f (x + shift p) * |A + B + C|
-      ≤ q.m * q'.m *
-          (q.b * Real.exp (q.ℓ / 2) *
-              (q'.b * Real.exp (q'.ℓ / 2)) +
-            q.C * Real.exp (q.ℓ / 2) *
-              (q'.C * Real.exp (q'.ℓ / 2)) +
-            (q.C * Real.exp (q.ℓ / 2) *
-              (q'.C * Real.exp (q'.ℓ / 2))) / 3) :=
-        mul_le_mul hA hinner (abs_nonneg _)
-          (mul_nonneg q.weight.le q'.weight.le)
-    _ = C0 := hC0.symm
+  exact mul_le_mul hA hinner (abs_nonneg _)
+    (mul_nonneg q.weight.le q'.weight.le)
 
+set_option maxHeartbeats 800000 in
+private lemma pay_continuous (q q' : Strip) (d : Recipe) (χ : Color)
+    (p : PPIdx) :
+    Continuous
+      (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
+        z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1) := by
+  have hrot : Continuous
+      (fun z : ℝ × (ℝ × ℝ) => (rot (ppAngle θ p) z.2).1) := by
+    unfold rot
+    fun_prop
+  have hf1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.f z.1) := by
+    unfold Strip.f
+    fun_prop
+  have hf2 : Continuous
+      (fun z : ℝ × (ℝ × ℝ) => q'.f (z.1 + shift p)) := by
+    unfold Strip.f
+    fun_prop
+  have hb1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.bankAt z.1) := by
+    unfold Strip.bankAt
+    fun_prop
+  have hb2 : Continuous
+      (fun z : ℝ × (ℝ × ℝ) => q'.bankAt (z.1 + shift p)) := by
+    unfold Strip.bankAt
+    fun_prop
+  have hc1 : Continuous
+      (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1) z.2.1) :=
+    clip_continuous2.comp
+      ((by unfold Strip.clipAt; fun_prop :
+        Continuous fun z : ℝ × (ℝ × ℝ) => q.clipAt z.1).prodMk
+        (continuous_fst.comp continuous_snd))
+  have hc2 : Continuous
+      (fun z : ℝ × (ℝ × ℝ) =>
+        clip (q'.clipAt (z.1 + shift p))
+          (rot (ppAngle θ p) z.2).1) :=
+    clip_continuous2.comp
+      ((by unfold Strip.clipAt; fun_prop :
+        Continuous fun z : ℝ × (ℝ × ℝ) =>
+          q'.clipAt (z.1 + shift p)).prodMk hrot)
+  have hc3 : Continuous
+      (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1 / d.η) z.2.1) :=
+    clip_continuous2.comp
+      ((by unfold Strip.clipAt; fun_prop :
+        Continuous fun z : ℝ × (ℝ × ℝ) =>
+          q.clipAt z.1 / d.η).prodMk
+        (continuous_fst.comp continuous_snd))
+  have hc4 : Continuous
+      (fun z : ℝ × (ℝ × ℝ) =>
+        clip (q'.clipAt (z.1 + shift p) / d.η)
+          (rot (ppAngle θ p) z.2).1) :=
+    clip_continuous2.comp
+      ((by unfold Strip.clipAt; fun_prop :
+        Continuous fun z : ℝ × (ℝ × ℝ) =>
+          q'.clipAt (z.1 + shift p) / d.η).prodMk hrot)
+  unfold Strip.pay
+  exact (hf1.mul hf2).mul
+    (((hb1.mul hb2).add
+      (continuous_const.mul (hc1.mul hc2))).add
+        (continuous_const.mul (hc3.mul hc4)))
 
 set_option maxHeartbeats 800000 in
 /-- Per-step reward with canonical tracks, in prime-kernel form. -/
@@ -595,61 +652,7 @@ theorem strip_reward_canonical (q q' : Strip) (d : Recipe) (χ : Color)
         z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1)
       ((MeasureTheory.volume.restrict (q.meet q' p)).prod
         (gauss.prod gauss)) := by
-    have hcont : Continuous
-        (fun z : ℝ × (ℝ × ℝ) => q.pay q' d (q.σ * q'.σ * hue χ p)
-          z.1 (z.1 + shift p) z.2.1 (rot (ppAngle θ p) z.2).1) := by
-      have hrot : Continuous
-          (fun z : ℝ × (ℝ × ℝ) => (rot (ppAngle θ p) z.2).1) := by
-        unfold rot
-        fun_prop
-      have hf1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.f z.1) := by
-        unfold Strip.f
-        fun_prop
-      have hf2 : Continuous
-          (fun z : ℝ × (ℝ × ℝ) => q'.f (z.1 + shift p)) := by
-        unfold Strip.f
-        fun_prop
-      have hb1 : Continuous (fun z : ℝ × (ℝ × ℝ) => q.bankAt z.1) := by
-        unfold Strip.bankAt
-        fun_prop
-      have hb2 : Continuous
-          (fun z : ℝ × (ℝ × ℝ) => q'.bankAt (z.1 + shift p)) := by
-        unfold Strip.bankAt
-        fun_prop
-      have hc1 : Continuous
-          (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1) z.2.1) :=
-        clip_continuous2.comp
-          ((by unfold Strip.clipAt; fun_prop :
-            Continuous fun z : ℝ × (ℝ × ℝ) => q.clipAt z.1).prodMk
-            (continuous_fst.comp continuous_snd))
-      have hc2 : Continuous
-          (fun z : ℝ × (ℝ × ℝ) =>
-            clip (q'.clipAt (z.1 + shift p))
-              (rot (ppAngle θ p) z.2).1) :=
-        clip_continuous2.comp
-          ((by unfold Strip.clipAt; fun_prop :
-            Continuous fun z : ℝ × (ℝ × ℝ) =>
-              q'.clipAt (z.1 + shift p)).prodMk hrot)
-      have hc3 : Continuous
-          (fun z : ℝ × (ℝ × ℝ) => clip (q.clipAt z.1 / d.η) z.2.1) :=
-        clip_continuous2.comp
-          ((by unfold Strip.clipAt; fun_prop :
-            Continuous fun z : ℝ × (ℝ × ℝ) =>
-              q.clipAt z.1 / d.η).prodMk
-            (continuous_fst.comp continuous_snd))
-      have hc4 : Continuous
-          (fun z : ℝ × (ℝ × ℝ) =>
-            clip (q'.clipAt (z.1 + shift p) / d.η)
-              (rot (ppAngle θ p) z.2).1) :=
-        clip_continuous2.comp
-          ((by unfold Strip.clipAt; fun_prop :
-            Continuous fun z : ℝ × (ℝ × ℝ) =>
-              q'.clipAt (z.1 + shift p) / d.η).prodMk hrot)
-      unfold Strip.pay
-      exact (hf1.mul hf2).mul
-        (((hb1.mul hb2).add
-          (continuous_const.mul (hc1.mul hc2))).add
-            (continuous_const.mul (hc3.mul hc4)))
+    have hcont := pay_continuous q q' d χ p
     refine MeasureTheory.Integrable.of_bound hcont.aestronglyMeasurable
       C0 ?_
     have hmem : ∀ᵐ z ∂(MeasureTheory.volume.restrict
