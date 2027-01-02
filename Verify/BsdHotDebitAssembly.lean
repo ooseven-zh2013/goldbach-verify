@@ -142,7 +142,7 @@ theorem Scenario.deliverHalfHD {ζ : ℝ} (hs : Scenario G K S d U D c) (hr : 0 
   intro p hA hl k hK hc
   let e : Return := ⟨p,k,ζ,hK,hz.imp_right And.left⟩
   obtain ⟨h₁,h₂⟩ := max_lt_iff.mp hl
-  refine layoutHalf hr hk b hs e hA h₁ ?_ hrk
+  refine layoutHalfHD hr hk b hs e hA h₁ ?_ hrk
   constructor
   · rw [exp_neg]
     have : U/2+12*S.X ≤ e.gap := le_trans (show U/2+12*S.X ≤ 2*logp e.p by
