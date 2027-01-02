@@ -15,7 +15,7 @@ open Filter Topology
 
 noncomputable section
 
-variable {n r : ℕ} {k Γ : Type} [Field k] [TopologicalSpace k] [Group Γ] [TopologicalSpace Γ]
+variable {n r : ℕ} {k Γ : Type} [Field k] [TopologicalSpace k] [ContinuousAdd k] [ContinuousMul k] [Group Γ] [TopologicalSpace Γ]
   {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ}
   {τ : Γ →* Equiv.Perm (Fin n)} {W gm : Set Γ}
 
@@ -120,7 +120,7 @@ def reg1 (τ : Γ →* Equiv.Perm (Fin n)) (g : Γ) (f : (Fin 1 → L) → k) : 
     (∀ i, (b i).val.val = a.val.val * (x i).val.val * act τ g a.val.inv) →
     f b = f x
 
-lemma continuous_sum_finset {X R ι : Type*} [TopologicalSpace X]
+lemma continuous_sum_finset {X R ι : Type*} [DecidableEq ι] [TopologicalSpace X]
     [AddCommMonoid R] [TopologicalSpace R] [ContinuousAdd R]
     (t : Finset ι) (f : ι → X → R) (hf : ∀ i ∈ t, Continuous (f i)) :
     Continuous (fun x => ∑ i ∈ t, f i x) := by
