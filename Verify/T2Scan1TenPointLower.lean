@@ -126,11 +126,11 @@ theorem ten_point_lower :
         ext q
         simp only [mem_singleton]
         constructor
-        · intro hq
-          exact card_le_one.mp hcard q hq p hp
         · intro hqp
           rw [hqp]
           exact hp
+        · intro hq
+          exact card_le_one.mp hcard q hq p hp
     have h1 : 45 ≤ (Hfin.image (fun h => enc (sampleOf h))).card := by
       rw [card_image_of_injOn hinj]
       exact hcardH
