@@ -173,9 +173,13 @@ theorem windows_of_cocycle
       exact h2.comp h1
     have htrace_cont : Continuous fun x : Γ =>
         Matrix.trace (perm k τ x * ((b a).val.val * perm k τ a)) := by
-      simp only [Matrix.trace, Matrix.mul_apply]
-      exact continuous_sum_finset _ _ fun i _ =>
-        continuous_sum_finset _ _ fun l _ => (hperm_cont i l).mul continuous_const
+      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
+      refine continuous_sum_finset Finset.univ
+        (fun i x => ∑ l, perm k τ x i l
+          * ((b a).val.val * perm k τ a) l i) fun i _ => ?_
+      exact continuous_sum_finset Finset.univ
+        (fun l x => perm k τ x i l * ((b a).val.val * perm k τ a) l i)
+        fun l _ => (hperm_cont i l).mul continuous_const
     apply htrace_cont.continuousOn.congr
     intro x hx
     have hxW : x ∈ W := hgmW hx
