@@ -14,7 +14,7 @@ arbitrary-datum split model with finite integral equations over an algebraic
 closure of a prime field, obtained by applying the verified reduction. -/
 open MinWeights MinWeights.Data FL ResearchSupport.Defs.Ramanujan.C3
 set_option maxHeartbeats 8200000 in
-theorem langlandsDownCombined :=
+def langlandsDownCombined :=
   Conjectures.LanglandsBridges.V4ChevalleyCentralQuotientReduction (by
     classical
     intro r K _ _ hint
