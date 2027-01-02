@@ -91,6 +91,13 @@ lemma coord_diagUnit {r : ℕ} {B : Type} [Field B] (d : Fin r → Bˣ)
       else (if v.2.1 = v.2.2 then (d v.2.1).inv else 0) := by
   cases hb : v.1 <;> simp [coord, diagUnit, Matrix.diagonal_apply, hb]
 
+lemma coord_diagHom {r : ℕ} {B : Type} [Field B] (d : Fin r → Bˣ)
+    (v : Bool × Fin r × Fin r) :
+    coord (diagHom d).val (diagHom d).inv v =
+      if v.1 then (if v.2.1 = v.2.2 then (d v.2.1).val else 0)
+      else (if v.2.1 = v.2.2 then (d v.2.1).inv else 0) :=
+  coord_diagUnit d v
+
 /-- Restriction to the diagonal torus, denominators cleared: every coordinate
 polynomial restricts to `(∏ d)^k` times a genuine polynomial in `d`.
 This is the L7-style computation the `D = ∅` case needs. -/
@@ -118,9 +125,9 @@ lemma exists_restriction {r : ℕ} {B : Type} [Field B]
     have h2 : (∏ i, (d i).val) ^ (max kf kg - kg) * (∏ i, (d i).val) ^ kg =
         (∏ i, (d i).val) ^ max kf kg := by
       rw [← pow_add, Nat.sub_add_cancel (Nat.le_max_right kf kg)]
-    nth_rewrite 1 [← h1]
-    nth_rewrite 1 [← h2]
-    ring
+    set F := MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv) f with hF
+    set Gv := MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv) g with hGv
+    linear_combination F * h1 + Gv * h2
   | mul_X f v ih =>
     obtain ⟨k, P, h⟩ := ih
     obtain ⟨b, i, j⟩ := v
@@ -140,7 +147,7 @@ lemma exists_restriction {r : ℕ} {B : Type} [Field B]
           calc ((d i).val * ∏ t ∈ Finset.univ.erase i, (d t).val) * (d i).inv
               = (∏ t ∈ Finset.univ.erase i, (d t).val) * ((d i).val * (d i).inv) := by ring
             _ = ∏ t ∈ Finset.univ.erase i, (d t).val := by
-                rw [Units.mul_inv, mul_one]
+                rw [(d i).val_inv, mul_one]
         rw [pow_succ]
         linear_combination (-((∏ t, (d t).val) ^ k *
           MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv) f)) * hinv
@@ -149,10 +156,11 @@ lemma exists_restriction {r : ℕ} {B : Type} [Field B]
         simp only [ite_true]
         ring
     · refine ⟨0, 0, fun d => ?_⟩
-      have hz : MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv)
-          (0 : MvPolynomial (Bool × Fin r × Fin r) B) = 0 := by simp
+      have hz : MvPolynomial.eval (fun i => (d i).val)
+          (0 : MvPolynomial (Fin r) B) = 0 := by simp
       simp only [hz, pow_zero, one_mul, MvPolynomial.eval_mul,
-        MvPolynomial.eval_X, coord_diagUnit, hij, ite_false, mul_zero]
+        MvPolynomial.eval_X, coord_diagUnit, hij, ite_false]
+      cases b <;> simp
 
 /-- Clause 1 (vanishing ideal is prime) for the diagonal torus. -/
 lemma van_prime {r : ℕ} {B : Type} [Field B] [Infinite B]
@@ -271,13 +279,13 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
             (MvPolynomial.X (true, i, j) : MvPolynomial (Bool × Fin r × Fin r) B) = 0 := by
         intro x hx
         obtain ⟨d, rfl⟩ := hx
-        simp [coord_diagUnit, hij]
+        simp only [MvPolynomial.eval_X, coord_diagHom, hij, ite_false, ite_true]
       have := hg _ hvan
       simpa [coord] using this
     · intro N _ hN
       rw [Subgroup.eq_bot_iff_forall]
       intro g hg
-      obtain ⟨d, hd⟩ := g.val.property
+      obtain ⟨d, hd⟩ := g.property
       have hpow := hN g hg
       -- g.val.val = diagUnit d value; diagonal entries of the power vanish
       have hval : g.val.val = Matrix.diagonal fun i => (d i).val := by
@@ -304,7 +312,7 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
       · simp [hval, Matrix.diagonal_apply, h, Matrix.one_apply_ne h]
     · intro a
       refine ⟨a, fun j => ?_⟩
-      have hsum : (∑ i, a i * Pi.single i (1 : ℤ) j) = a j := by
+      have hsum : (∑ i, a i * (Pi.single i (1 : ℤ) : Fin r → ℤ) j) = a j := by
         rw [Finset.sum_eq_single j]
         · simp [Pi.single_apply]
         · intro i _ hij
@@ -325,9 +333,9 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
       ext i j
       by_cases h : i = j
       · subst h
-        simp [diagUnit, T, Matrix.diagonal_apply, ev, Pi.single_apply,
+        simp [diagHom, diagUnit, T, Matrix.diagonal_apply, ev, Pi.single_apply,
           Finset.prod_ite_eq, Finset.mem_univ]
-      · simp [diagUnit, T, Matrix.diagonal_apply, h]
+      · simp [diagHom, diagUnit, T, Matrix.diagonal_apply, h]
     · intro a b
       simp only [Finset.notMem_empty, false_iff]
       rintro ⟨⟨ha, A, hAne, hAsupp, hAcoeff⟩, -, -⟩
@@ -339,7 +347,7 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
               (MvPolynomial.X (true, i, j) : MvPolynomial (Bool × Fin r × Fin r) B) = 0 := by
           intro x hx
           obtain ⟨d, rfl⟩ := hx
-          simp [coord_diagUnit, hij]
+          simp only [MvPolynomial.eval_X, coord_diagHom, hij, ite_false, ite_true]
         have hcoeff := hAcoeff _ hvan
         simp only [MvPolynomial.eval₂_X] at hcoeff
         have hcoord1 : coord (1 : Matrix (Fin r) (Fin r) B) 1 (true, i, j) = 0 := by
@@ -364,7 +372,7 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
       obtain ⟨d, rfl⟩ := hg
       simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at hf
       obtain ⟨⟨i, j⟩, hij, rfl⟩ := hf
-      simp [MvPolynomial.eval₂_X, coord_diagUnit, hij]
+      simp only [MvPolynomial.eval₂_X, coord_diagHom, hij, ite_false, ite_true]
     · intro hg
       apply mem_diagHom_range_of_diagonal
       intro i j hij
@@ -444,9 +452,7 @@ theorem torus_model_zero (B : Type) [Field B] [IsAlgClosed B] :
         by_contra hcon
         push_neg at hcon
         exact hAne (Matrix.ext hcon)
-      have := hAsupp i j hij
-      simp at this
-      exact ha this.symm
+      exact ha (funext fun j => j.elim0)
   · intro g
     constructor
     · intro hg f hf
