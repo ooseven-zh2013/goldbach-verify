@@ -2,9 +2,7 @@ import Verify.TenPoint.Classify5
 namespace TenVC
 
 theorem full_mask (v : ℕ) (hv : v < 32) : (0xffffffff : ℕ).testBit v = true := by
-  have h : (0xffffffff : ℕ) = 2^32 - 1 := rfl
-  rw [h]
-  simp [hv]
+  interval_cases v <;> rfl
 
 theorem reduce (menus : ∀ a ∈ ends5, ∀ b ∈ ends5, Solved (tile a b 32)) :
     ∀ H : Set (X → Bool), VC H → Comp H 2 := by
