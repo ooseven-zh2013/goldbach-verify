@@ -93,7 +93,7 @@ lemma poly_entry {m : ℕ} (i : Fin m) (a b : Fin n) :
   ⟨MvPolynomial.X (i, (true, a, b)), fun _ => by simp⟩
 
 theorem reg_const {m : ℕ} {y : Fin m → Γ} (c : k) :
-    Cuspidal.reg τ y (fun _ => c) :=
+    Cuspidal.reg τ y (fun _ : Fin m → L => c) :=
   ⟨poly_const c, fun _ _ _ _ => rfl⟩
 
 theorem reg_add {m : ℕ} {y : Fin m → Γ} {F G : (Fin m → L) → k}
@@ -118,7 +118,8 @@ theorem reg_sub {m : ℕ} {y : Fin m → Γ} {F G : (Fin m → L) → k}
     Cuspidal.reg τ y (F - G) := by
   have heq : F - G = F + (-1 : k) • G := by
     funext x
-    simp [Pi.sub_apply, Pi.add_apply, Pi.smul_apply]
+    show F x - G x = F x + (-1 : k) * G x
+    ring
   rw [heq]
   exact reg_add hF (reg_smul (-1) hG)
 
@@ -148,7 +149,7 @@ def wordFn {m : ℕ} (y : Fin m → Γ) (w : List (Fin m)) :
 
 /-- The trace function at a single Weil element. -/
 def traceFn (γ : Γ) : (Fin 1 → L) → k :=
-  wordFn (fun _ : Fin 1 => γ) [0]
+  wordFn (τ := τ) (L := L) (fun _ : Fin 1 => γ) [0]
 
 lemma poly_word_entry {m : ℕ} (y : Fin m → Γ) (w : List (Fin m))
     (i j : Fin n) :
@@ -172,7 +173,7 @@ lemma poly_word_entry {m : ℕ} (y : Fin m → Γ) (w : List (Fin m))
       funext x
       rw [Matrix.mul_apply]
     rw [heq]
-    apply poly_sum Finset.univ
+    apply poly_sum (ι := n) Finset.univ
     intro l _
     apply poly_mul _ (ih l j)
     have heq2 : (fun x : Fin m → L =>
@@ -182,7 +183,7 @@ lemma poly_word_entry {m : ℕ} (y : Fin m → Γ) (w : List (Fin m))
       funext x
       rw [Matrix.mul_apply]
     rw [heq2]
-    apply poly_sum Finset.univ
+    apply poly_sum (ι := n) Finset.univ
     intro t _
     exact poly_mul (poly_entry a i t) (poly_const _)
 
@@ -233,25 +234,33 @@ lemma word_conj {m : ℕ} (y : Fin m → Γ) (w : List (Fin m))
           noncomm_ring
 
 theorem reg_word {m : ℕ} (y : Fin m → Γ) (w : List (Fin m)) :
-    Cuspidal.reg τ y (wordFn y w) := by
+    Cuspidal.reg τ y (wordFn (τ := τ) (L := L) y w) := by
   constructor
-  · have heq : wordFn y w
+  · have heq : wordFn (τ := τ) (L := L) y w
         = fun x => ∑ i : Fin n,
             ((w.map fun t => (x t).val.val * LangNext.perm k τ (y t)).prod) i i := by
       funext x
       rfl
     rw [heq]
-    apply poly_sum Finset.univ
+    apply poly_sum (ι := n) Finset.univ
     intro i _
     exact poly_word_entry y w i i
   · intro a x b hb
-    show wordFn y w b = wordFn y w x
+    show wordFn (τ := τ) (L := L) y w b = wordFn (τ := τ) (L := L) y w x
     unfold wordFn
-    rw [word_conj y w a x b hb, Matrix.trace_mul_cycle,
-      Units.inv_mul, Matrix.one_mul]
+    rw [word_conj y w a x b hb]
+    calc Matrix.trace (a.val.val *
+            (w.map fun t => (x t).val.val * LangNext.perm k τ (y t)).prod *
+            a.val.inv)
+        = Matrix.trace (a.val.inv * (a.val.val *
+            (w.map fun t => (x t).val.val * LangNext.perm k τ (y t)).prod)) :=
+          Matrix.trace_mul_comm _ _
+      _ = Matrix.trace
+            (w.map fun t => (x t).val.val * LangNext.perm k τ (y t)).prod := by
+          rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
 theorem reg_trace (γ : Γ) :
-    Cuspidal.reg τ (fun _ : Fin 1 => γ) (traceFn γ) :=
+    Cuspidal.reg τ (fun _ : Fin 1 => γ) (traceFn (τ := τ) (L := L) γ) :=
   reg_word _ _
 
 theorem reg_proj {m : ℕ} {y : Fin m → Γ} (i : Fin m)
@@ -261,6 +270,7 @@ theorem reg_proj {m : ℕ} {y : Fin m → Γ} (i : Fin m)
   constructor
   · refine ⟨MvPolynomial.rename (fun a : Fin 1 × (Bool × Fin n × Fin n) =>
       (i, a.2)) p, fun x => ?_⟩
+    change F (fun _ => x i) = _
     rw [hp (fun _ => x i), MvPolynomial.eval_rename]
     congr 1
     funext a
@@ -357,22 +367,22 @@ structure Datum {U : Type} {inertia fr : U → Set Γ} (t : U → L)
     (hF : Cuspidal.reg τ y F) (hG : Cuspidal.reg τ y G),
     op y (F * G) (reg_mul hF hG) = (op y F hF) ∘ₗ (op y G hG)
   one_ax : ∀ {m : ℕ} (y : Fin m → Γ),
-    op y (fun _ => 1) (reg_const 1) = LinearMap.id
+    op y (fun _ : Fin m → L => 1) (reg_const 1) = LinearMap.id
   word_ax : ∀ {m : ℕ} (y : Fin m → Γ), (∀ i, y i ∈ W) →
     ∀ w : List (Fin m),
-    lam y (wordFn y w) (reg_word y w)
+    lam y (wordFn (τ := τ) (L := L) y w) (reg_word (τ := τ) (L := L) y w)
       = lam (fun _ : Fin 1 => (w.map y).prod)
-          (traceFn (w.map y).prod) (reg_trace _)
+          (traceFn (τ := τ) (L := L) (w.map y).prod) (reg_trace (τ := τ) (L := L) _)
   fr_ax : ∀ {m : ℕ} (y : Fin m → Γ) (i : Fin m) (v : U), y i ∈ fr v →
     ∀ (F : (Fin 1 → L) → k) (hF : Cuspidal.reg τ (fun _ : Fin 1 => y i) F),
     lam y (fun x => F (fun _ => x i)) (reg_proj i hF) = F (fun _ => t v)
   cont_ax : ∀ a ∈ W, ∀ x ∈ gm, ∃ Uset : Set Γ, IsOpen Uset ∧ x ∈ Uset ∧
     ∀ x' ∈ Uset ∩ gm,
-      op (fun _ : Fin 1 => x' * a) (traceFn (x' * a)) (reg_trace _) =
-        op (fun _ : Fin 1 => x * a) (traceFn (x * a)) (reg_trace _)
+      op (fun _ : Fin 1 => x' * a) (traceFn (τ := τ) (L := L) (x' * a)) (reg_trace (τ := τ) (L := L) _) =
+        op (fun _ : Fin 1 => x * a) (traceFn (τ := τ) (L := L) (x * a)) (reg_trace (τ := τ) (L := L) _)
   inertia_ax : ∀ (v : U), ∀ g ∈ inertia v, ∀ a ∈ W,
-    op (fun _ : Fin 1 => g * a) (traceFn (g * a)) (reg_trace _) =
-      op (fun _ : Fin 1 => a) (traceFn a) (reg_trace _)
+    op (fun _ : Fin 1 => g * a) (traceFn (τ := τ) (L := L) (g * a)) (reg_trace (τ := τ) (L := L) _) =
+      op (fun _ : Fin 1 => a) (traceFn (τ := τ) (L := L) a) (reg_trace (τ := τ) (L := L) _)
 
 namespace Datum
 
@@ -382,7 +392,7 @@ variable {U : Type} {inertia fr : U → Set Γ} {t : U → L}
 
 /-- The excursion trace: scalar of the trace operator at `γ`. -/
 def tr (γ : Γ) : k :=
-  D.lam (fun _ : Fin 1 => γ) (traceFn γ) (reg_trace γ)
+  D.lam (fun _ : Fin 1 => γ) (traceFn (τ := τ) (L := L) γ) (reg_trace (τ := τ) (L := L) γ)
 
 lemma lam_eq_of_op_eq {m : ℕ} {y : Fin m → Γ} {F G : (Fin m → L) → k}
     {hF : Cuspidal.reg τ y F} {hG : Cuspidal.reg τ y G}
@@ -414,21 +424,21 @@ lemma lam_mul {m : ℕ} {y : Fin m → Γ} {F G : (Fin m → L) → k}
     smul_smul, mul_comm]
 
 lemma lam_one {m : ℕ} {y : Fin m → Γ} :
-    D.lam y (fun _ => 1) (reg_const 1) = 1 := by
+    D.lam y (fun _ : Fin m → L => 1) (reg_const 1) = 1 := by
   apply smul_left_injective k hf
-  rw [← D.op_eq y (fun _ => 1) (reg_const 1) f, D.one_ax y]
+  rw [← D.op_eq y (fun _ : Fin m → L => 1) (reg_const 1) f, D.one_ax y]
   simp
 
 lemma lam_const {m : ℕ} {y : Fin m → Γ} (c : k) :
-    D.lam y (fun _ => c) (reg_const c) = c := by
-  have heq : (fun _ : Fin m → L => c) = c • (fun _ => 1) := by
+    D.lam y (fun _ : Fin m → L => c) (reg_const c) = c := by
+  have heq : (fun _ : Fin m → L => c) = c • (fun _ : Fin m → L => 1) := by
     funext x
     simp
   have h := D.lam_smul hf c (reg_const (1 : k) (y := y))
   rw [D.lam_one hf] at h
   rw [mul_one] at h
-  have h2 : D.lam y (fun _ => c) (reg_const c)
-      = D.lam y (c • (fun _ => 1)) (reg_smul c (reg_const 1)) := by
+  have h2 : D.lam y (fun _ : Fin m → L => c) (reg_const c)
+      = D.lam y (c • (fun _ : Fin m → L => 1)) (reg_smul c (reg_const 1)) := by
     congr 2
     exact heq
   rw [h2, h]
@@ -438,7 +448,8 @@ lemma lam_sub {m : ℕ} {y : Fin m → Γ} {F G : (Fin m → L) → k}
     D.lam y (F - G) (reg_sub hF hG) = D.lam y F hF - D.lam y G hG := by
   have heq : F - G = F + (-1 : k) • G := by
     funext x
-    simp [Pi.sub_apply, Pi.add_apply, Pi.smul_apply]
+    show F x - G x = F x + (-1 : k) * G x
+    ring
   have h2 : D.lam y (F - G) (reg_sub hF hG)
       = D.lam y (F + (-1 : k) • G) (reg_add hF (reg_smul (-1) hG)) := by
     congr 2
@@ -457,7 +468,7 @@ lemma lam_sum {m ι : ℕ} {y : Fin m → Γ} (s : Finset (Fin ι))
     simp only [Finset.sum_empty]
     have h2 : D.lam y (fun x => ∑ j ∈ (∅ : Finset (Fin ι)), F j x)
         (reg_sum ∅ hF)
-        = D.lam y (fun _ => (0 : k)) (reg_const 0) := by
+        = D.lam y (fun _ : Fin m → L => (0 : k)) (reg_const 0) := by
       congr 2
       funext x
       simp
@@ -500,14 +511,14 @@ theorem proper :
     have hDbreg : ∀ j, Cuspidal.reg τ y (Db j) := by
       intro j
       rcases hbad j with ⟨w, _, hw⟩ | ⟨i, v, _, F, hF, hDb⟩
-      · have heq : Db j = wordFn y w - (fun _ => D.tr ((w.map y).prod)) := by
+      · have heq : Db j = wordFn (τ := τ) (L := L) y w - (fun _ : Fin m → L => D.tr ((w.map y).prod)) := by
           funext x
           rw [hw x]
           simp [wordFn, Pi.sub_apply]
         rw [heq]
-        exact reg_sub (reg_word y w) (reg_const _)
+        exact reg_sub (reg_word (τ := τ) (L := L) y w) (reg_const _)
       · have heq : Db j
-            = (fun x => F (fun _ => x i)) - (fun _ => F (fun _ => t v)) := by
+            = (fun x => F (fun _ => x i)) - (fun _ : Fin m → L => F (fun _ => t v)) := by
           funext x
           rw [hDb x]
           simp [Pi.sub_apply]
@@ -516,33 +527,33 @@ theorem proper :
     have hDblam : ∀ j, D.lam y (Db j) (hDbreg j) = 0 := by
       intro j
       rcases hbad j with ⟨w, _, hw⟩ | ⟨i, v, hiv, F, hF, hDb⟩
-      · have heq : Db j = wordFn y w - (fun _ => D.tr ((w.map y).prod)) := by
+      · have heq : Db j = wordFn (τ := τ) (L := L) y w - (fun _ : Fin m → L => D.tr ((w.map y).prod)) := by
           funext x
           rw [hw x]
           simp [wordFn, Pi.sub_apply]
         have h2 : D.lam y (Db j) (hDbreg j)
-            = D.lam y (wordFn y w - (fun _ => D.tr ((w.map y).prod)))
-                (reg_sub (reg_word y w) (reg_const _)) := by
+            = D.lam y (wordFn (τ := τ) (L := L) y w - (fun _ : Fin m → L => D.tr ((w.map y).prod)))
+                (reg_sub (reg_word (τ := τ) (L := L) y w) (reg_const _)) := by
           congr 2
           exact heq
-        rw [h2, D.lam_sub hf (reg_word y w) (reg_const _),
+        rw [h2, D.lam_sub hf (reg_word (τ := τ) (L := L) y w) (reg_const _),
           D.word_ax y hy w, D.lam_const hf]
         exact sub_self _
       · have heq : Db j
-            = (fun x => F (fun _ => x i)) - (fun _ => F (fun _ => t v)) := by
+            = (fun x => F (fun _ => x i)) - (fun _ : Fin m → L => F (fun _ => t v)) := by
           funext x
           rw [hDb x]
           simp [Pi.sub_apply]
         have h2 : D.lam y (Db j) (hDbreg j)
             = D.lam y ((fun x => F (fun _ => x i))
-                - (fun _ => F (fun _ => t v)))
+                - (fun _ : Fin m → L => F (fun _ => t v)))
                 (reg_sub (reg_proj i hF) (reg_const _)) := by
           congr 2
           exact heq
         rw [h2, D.lam_sub hf (reg_proj i hF) (reg_const _),
           D.fr_ax y i v hiv F hF, D.lam_const hf]
         exact sub_self _
-    have hfun : (fun x => ∑ j : Fin s, A j x * Db j x) = (fun _ => 1) := by
+    have hfun : (fun x => ∑ j : Fin s, A j x * Db j x) = (fun _ : Fin m → L => 1) := by
       funext x
       exact hsum x
     have hlam := D.lam_sum hf Finset.univ
@@ -557,7 +568,7 @@ theorem proper :
     have h2 : D.lam y (fun x => ∑ j : Fin s, A j x * Db j x)
         (reg_sum Finset.univ
           (fun j _ => reg_mul (hregA j) (hDbreg j)))
-        = D.lam y (fun _ => (1 : k)) (reg_const 1) := by
+        = D.lam y (fun _ : Fin m → L => (1 : k)) (reg_const 1) := by
       congr 2
       exact hfun
     rw [hlam, D.lam_one hf] at h2
