@@ -64,12 +64,12 @@ theorem build_adelic_degree_character_remove
           (d g).val.inv = y) ∧
       ∀ v, (x v).val.val = (j v).val *
         (Matrix.of fun a b => LB4.inc (V v) (y a b)) * (j v).inv
-    let rad := fun (b : X r) (a : G) (x : A) => ∀ v : LB4.Place F, ∀ i j,
-      pair (w i) b ≤ pair (w j) b →
+    let rad := fun (b : X r) (a : G) (x : A) => ∀ v : LB4.Place F, ∀ i₁ j₁,
+      pair (w i₁) b ≤ pair (w j₁) b →
       (((Matrix.of fun i j => LB4.inc (V v) (a.val.inv i j)) * (j v).inv) *
         (x v).val.val *
-        ((j v).val * (Matrix.of fun i j => LB4.inc (V v) (a.val.val i j)))) i j =
-        (1 : Mat n (LB4.K (V v))) i j
+        ((j v).val * (Matrix.of fun i j => LB4.inc (V v) (a.val.val i j)))) i₁ j₁ =
+        (1 : Mat n (LB4.K (V v))) i₁ j₁
     ∃ (ψ : A →* ℂˣ) (δ : A →* Multiplicative (Fin n → ℤ))
       (χΛ : Multiplicative (Fin n → ℤ) →* ℂˣ),
       IsLocallyConstant ψ ∧ (∀ x, rat x → ψ x = 1) ∧
@@ -88,7 +88,9 @@ theorem build_adelic_degree_character_remove
         ∀ (a : H v) (e : X r),
           (∀ i j, pair (w i) h ≤ pair (w j) h →
             a.val.val i j = if i = j then t ^ pair (w i) e else 0) →
-          (ψ (RestrictedProduct.mulSingle K v a)).val = ∏ j, ι ((c₀ j ^ degW g.val).val) ^ e j := by
+          (ψ (RestrictedProduct.mulSingle K v a)).val = ∏ j, ι ((c₀ j ^ degW g.val).val) ^ e j ∧
+          Multiplicative.toAdd (δ (RestrictedProduct.mulSingle K v a)) =
+            fun i₀ => (LB4.fdeg p v : ℤ) * pair (gBlockSum w D (fun g => σ g) i₀) e := by
   intro A rat rad
   let : CharP F p := charP_of_injective_algebraMap (algebraMap (RatFunc (ZMod p)) F).injective p
   -- Step 1 (remove adaptation, c = 0 / G₀ = G / D₀ = D): block-diagonality of
@@ -101,6 +103,7 @@ theorem build_adelic_degree_character_remove
       (∀ f ∈ S, MvPolynomial.eval₂ (Int.castRingHom E) (cd u.val u.inv) f = 0) →
       ∀ f ∈ S, MvPolynomial.eval₂ (Int.castRingHom E) (cd u⁻¹.val u⁻¹.inv) f = 0 := by
     intro E _ inc u hu
+    letI : Algebra (AlgebraicClosure F) E := inc.toAlgebra
     obtain ⟨Q, hQ⟩ := ICv.groupE inc S G hG_eqs
     have huQ : u ∈ Q := (hQ u).mpr hu
     exact (hQ u⁻¹).mp (Q.inv_mem huQ)
@@ -140,9 +143,10 @@ theorem build_adelic_degree_character_remove
     rw [Finset.sum_coe_sort (blk i₀) (fun l => X a.val l * Y l b.val)]
     symm
     refine Finset.sum_subset (Finset.subset_univ _) fun l _ hl => ?_
+    have hbrel : gBlockRel w D (fun g => σ g) i₀ b.val :=
+      (hmem_blk i₀ b.val).mp b.property
     have hne : ¬ gBlockRel w D (fun g => σ g) l b.val := fun hrel =>
-      hl ((hmem_blk i₀ l).mpr (gBlockRel_trans (hmem_blk i₀ b.val).mp b.property
-        (gBlockRel_symm hrel)))
+      hl ((hmem_blk i₀ l).mpr (gBlockRel_trans hbrel (gBlockRel_symm hrel)))
     rw [hY l b.val hne, mul_zero]
   have hsub_mul_left : ∀ {E : Type} [Field E] (X Y : Mat n E) (i₀ : Fin n),
       (∀ i j, ¬ gBlockRel w D (fun g => σ g) i j → X i j = 0) →
@@ -155,9 +159,10 @@ theorem build_adelic_degree_character_remove
     rw [Finset.sum_coe_sort (blk i₀) (fun l => X a.val l * Y l b.val)]
     symm
     refine Finset.sum_subset (Finset.subset_univ _) fun l _ hl => ?_
+    have harel : gBlockRel w D (fun g => σ g) i₀ a.val :=
+      (hmem_blk i₀ a.val).mp a.property
     have hne : ¬ gBlockRel w D (fun g => σ g) a.val l := fun hrel =>
-      hl ((hmem_blk i₀ l).mpr (gBlockRel_trans
-        (gBlockRel_symm ((hmem_blk i₀ a.val).mp a.property)) hrel))
+      hl ((hmem_blk i₀ l).mpr (gBlockRel_trans harel hrel))
     rw [hX a.val l hne, zero_mul]
   have hdet_conj_block : ∀ {E : Type} [Field E] (u : (Mat n E)ˣ) (M : Mat n E)
       (i₀ : Fin n),
@@ -167,7 +172,7 @@ theorem build_adelic_degree_character_remove
         (fun a : blk i₀ => a.val)).det =
       (M.submatrix (fun a : blk i₀ => a.val) (fun a : blk i₀ => a.val)).det := by
     intro E _ u M i₀ hu huinv
-    rw [hsub_mul_left u.inv (M * u.val) i₀ huinv,
+    rw [mul_assoc, hsub_mul_left u.inv (M * u.val) i₀ huinv,
       hsub_mul_right M u.val i₀ hu, Matrix.det_mul, Matrix.det_mul]
     have hprod : (u.inv.submatrix (fun a : blk i₀ => a.val) (fun a : blk i₀ => a.val)).det *
         (u.val.submatrix (fun a : blk i₀ => a.val) (fun a : blk i₀ => a.val)).det = 1 := by
@@ -273,8 +278,6 @@ theorem build_adelic_degree_character_remove
         change ((Matrix.of fun i j => g (y (σ g⁻¹ i) (σ g⁻¹ j))).submatrix _ _).det =
           g.toRingHom ((y.submatrix (fun a : blk i₀ => a.val)
             (fun a : blk i₀ => a.val)).det)
-        rw [RingHom.map_det]
-        congr 1
         let perm_g : blk i₀ ≃ blk i₀ :=
           { toFun := fun a => ⟨σ g a.val, (mem_gBlockSet_sigma_iff w D (fun g => σ g) i₀ g a.val).mpr a.property⟩
             invFun := fun a => ⟨σ g⁻¹ a.val, (mem_gBlockSet_sigma_iff w D (fun g => σ g) i₀ g⁻¹ a.val).mpr a.property⟩
@@ -288,7 +291,7 @@ theorem build_adelic_degree_character_remove
           simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.submatrix_apply,
             Matrix.reindex_apply, Matrix.of_apply, perm_g]
           rfl
-        rw [hmat, Matrix.det_reindex_self]
+        rw [hmat, ← RingHom.map_det, Matrix.det_reindex_self]
       rw [← hdet_M]
       exact hdet_y.symm
     exact LB4.rational_of_fixed p hd_sep hd_fix
@@ -913,12 +916,12 @@ theorem build_adelic_degree_character_remove
     { toFun := fun x => Multiplicative.ofAdd (fun i₀ => degG i₀ x)
       map_one' := by
         change Multiplicative.ofAdd _ = 1
-        rw [← Multiplicative.ofAdd_zero]
+        rw [← ofAdd_zero]
         congr 1; funext i₀; exact hdegG_one i₀
       map_mul' := fun x y => by
         change Multiplicative.ofAdd _ =
           Multiplicative.ofAdd _ * Multiplicative.ofAdd _
-        rw [← Multiplicative.ofAdd_add]
+        rw [← ofAdd_add]
         congr 1; funext i₀; exact hdegG_mul i₀ x y }
   let χΛ : Multiplicative (Fin n → ℤ) →* ℂˣ :=
     { toFun := fun e => ∏ i₀ : Fin n, b_c i₀ ^ (Multiplicative.toAdd e i₀)
@@ -930,7 +933,7 @@ theorem build_adelic_degree_character_remove
   have hδ_K : ∀ x : A, (∀ v, x v ∈ K v) → δhom x = 1 := by
     intro x hx
     change Multiplicative.ofAdd _ = 1
-    rw [← Multiplicative.ofAdd_zero]
+    rw [← ofAdd_zero]
     congr 1; funext i₀; exact hdegG_K x hx i₀
   have hlc_gen : ∀ {T : Type} [Group T] (φ : A →* T),
       (∀ x : A, (∀ v, x v ∈ K v) → φ x = 1) → IsLocallyConstant φ := by
@@ -1058,7 +1061,7 @@ theorem build_adelic_degree_character_remove
           (Matrix.of fun a b => LB4.inc (V v) (y a b)) i₀
           (hblock_eqs_unit v (j v) (hj_eqs v)).2
           (hblock_eqs_unit v (j v) (hj_eqs v)).1
-      rw [hconj, ← hr_y, ← RingHom.map_det]
+      rw [hconj, hr_y, ← RingHom.map_det]
       congr 1
       ext a b
       rfl
@@ -1075,7 +1078,9 @@ theorem build_adelic_degree_character_remove
       intro v
       apply LB4.uniform_inj (ht_v v)
       dsimp only
-      rw [← hordVal_spec v i₀ (x v), ← hvo v, hdet_x v]
+      rw [← hordVal_spec v i₀ (x v), ← hvo v]
+      congr 1
+      exact hdet_x v
     simp only [degG, hord_eq]
     rw [finsum_eq_sum_of_support_subset _ (fun v hv => by
       by_contra hnot; exact hv (by simp [ho_out v hnot]))]
@@ -1087,7 +1092,7 @@ theorem build_adelic_degree_character_remove
   have hδ_rat : ∀ x, rat x → δhom x = 1 := by
     intro x hx
     change Multiplicative.ofAdd _ = 1
-    rw [← Multiplicative.ofAdd_zero]
+    rw [← ofAdd_zero]
     congr 1; funext i₀; exact hdegG_rat x hx i₀
   have hdegG_pow : ∀ (m : ℕ) (a : A) (i₀ : Fin n),
       degG i₀ (a ^ m) = (m : ℤ) * degG i₀ a := by
@@ -1119,34 +1124,34 @@ theorem build_adelic_degree_character_remove
       have hdet1 : (detGBlock v i₀ (x v)).val = 1 := by
         let u : (Mat n (LB4.K (V v)))ˣ := j v *
           Units.map (RingHom.mapMatrix (LB4.inc (V v))).toMonoidHom a.val
-        have hblock_inc : ∀ (z : G), ∀ i j,
-            ¬ gBlockRel w D (fun g => σ g) i j →
-            (Matrix.of fun i j => LB4.inc (V v) (z.val.val i j)) i j = 0 := by
-          intro z i j hij
-          show LB4.inc (V v) (z.val.val i j) = 0
+        have hblock_inc : ∀ (z : G), ∀ i₁ j₁,
+            ¬ gBlockRel w D (fun g => σ g) i₁ j₁ →
+            (Matrix.of fun i j => LB4.inc (V v) (z.val.val i j)) i₁ j₁ = 0 := by
+          intro z i₁ j₁ hij
+          show LB4.inc (V v) (z.val.val i₁ j₁) = 0
           rw [hblock_of_eqs (AlgebraicClosure F) (RingHom.id _) z.val
-            ((hG_eqs z.val).mp z.property) i j hij, map_zero]
-        have hblock_inc_inv : ∀ i j,
-            ¬ gBlockRel w D (fun g => σ g) i j →
-            (Matrix.of fun i j => LB4.inc (V v) (a.val.inv i j)) i j = 0 := by
-          intro i j hij
-          show LB4.inc (V v) (a.val.inv i j) = 0
+            ((hG_eqs z.val).mp z.property) i₁ j₁ hij, map_zero]
+        have hblock_inc_inv : ∀ i₁ j₁,
+            ¬ gBlockRel w D (fun g => σ g) i₁ j₁ →
+            (Matrix.of fun i j => LB4.inc (V v) (a.val.inv i j)) i₁ j₁ = 0 := by
+          intro i₁ j₁ hij
+          show LB4.inc (V v) (a.val.inv i₁ j₁) = 0
           have h := hblock_of_eqs (AlgebraicClosure F) (RingHom.id _) (a⁻¹).val
-            ((hG_eqs (a⁻¹).val).mp a⁻¹.property) i j hij
-          rw [show (a⁻¹).val.val i j = a.val.inv i j from rfl] at h
+            ((hG_eqs (a⁻¹).val).mp a⁻¹.property) i₁ j₁ hij
+          rw [show (a⁻¹).val.val i₁ j₁ = a.val.inv i₁ j₁ from rfl] at h
           rw [h, map_zero]
-        have hu_block : ∀ i j, ¬ gBlockRel w D (fun g => σ g) i j →
-            u.val i j = 0 := by
-          intro i j hij
-          show ((j v).val * (Matrix.of fun i j => LB4.inc (V v) (a.val.val i j))) i j = 0
+        have hu_block : ∀ i₁ j₁, ¬ gBlockRel w D (fun g => σ g) i₁ j₁ →
+            u.val i₁ j₁ = 0 := by
+          intro i₁ j₁ hij
+          show ((j v).val * (Matrix.of fun i j => LB4.inc (V v) (a.val.val i j))) i₁ j₁ = 0
           exact hblock_mul _ _ (hblock_eqs_unit v (j v) (hj_eqs v)).1
-            (hblock_inc a) i j hij
-        have huinv_block : ∀ i j, ¬ gBlockRel w D (fun g => σ g) i j →
-            u.inv i j = 0 := by
-          intro i j hij
-          show ((Matrix.of fun i j => LB4.inc (V v) (a.val.inv i j)) * (j v).inv) i j = 0
+            (hblock_inc a) i₁ j₁ hij
+        have huinv_block : ∀ i₁ j₁, ¬ gBlockRel w D (fun g => σ g) i₁ j₁ →
+            u.inv i₁ j₁ = 0 := by
+          intro i₁ j₁ hij
+          show ((Matrix.of fun i j => LB4.inc (V v) (a.val.inv i j)) * (j v).inv) i₁ j₁ = 0
           exact hblock_mul _ _ hblock_inc_inv
-            (hblock_eqs_unit v (j v) (hj_eqs v)).2 i j hij
+            (hblock_eqs_unit v (j v) (hj_eqs v)).2 i₁ j₁ hij
         have hconj : ((u.inv * (x v).val.val * u.val).submatrix
               (fun a : blk i₀ => a.val) (fun a : blk i₀ => a.val)).det =
             (detGBlock v i₀ (x v)).val :=
@@ -1243,6 +1248,7 @@ theorem build_adelic_degree_character_remove
       congr 1
       change (b_deg : ℤ) * degW g.val * Φ e i₀ = (b_deg : ℤ) * Φ e i₀ * degW g.val
       ring
+    refine ⟨?_, funext fun i₀ => hdeg_a i₀⟩
     rw [hψ_val, Units.val_zpow_eq_zpow_val]
     simp only [Units.coe_map, ev, map_prod, Units.coe_prod,
       Units.val_zpow_eq_zpow_val]
