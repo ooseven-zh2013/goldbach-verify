@@ -54,7 +54,7 @@ def Windows {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
         Matrix.trace
             ((w.map fun i => (x i).val.val * LangNext.perm k τ (y i)).prod)
           = tr ((w.map y).prod)) ∧
-      ∀ i v, y i ∈ fr v → ∀ f, reg τ (fun _ => y i) f →
+      ∀ i v, y i ∈ fr v → ∀ f, reg τ (fun _ : Fin 1 => y i) f →
         f (fun _ => x i) = f (fun _ => t v)
 
 /-- The proper-ideal conclusion of cuspidal-excursion-proper-ideal for
@@ -69,7 +69,7 @@ def Proper {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {U : Type}
         D x = Matrix.trace
             ((w.map fun i => (x i).val.val * LangNext.perm k τ (y i)).prod)
           - tr ((w.map y).prod)) ∨
-      (∃ i v, y i ∈ fr v ∧ ∃ f, reg τ (fun _ => y i) f ∧
+      (∃ i v, y i ∈ fr v ∧ ∃ f, reg τ (fun _ : Fin 1 => y i) f ∧
         ∀ x : Fin m → L, D x = f (fun _ => x i) - f (fun _ => t v))
     ∀ s : ℕ, ∀ D A : Fin s → (Fin m → L) → k,
       (∀ j, bad (D j)) → (∀ j, reg τ y (A j)) →
@@ -113,7 +113,7 @@ theorem windows_of_subgroup {L₀ L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ}
   -- Restrict `f` to `L₀`-points; it stays regular.
   set f₀ : (Fin 1 → L₀) → k :=
     fun x => f (fun i => ⟨(x i).val, hL (x i).2⟩) with hf₀
-  have hf₀reg : reg τ (fun _ => y i) f₀ := by
+  have hf₀reg : reg τ (fun _ : Fin 1 => y i) f₀ := by
     obtain ⟨⟨p, hp⟩, hinv⟩ := hf
     constructor
     · refine ⟨p, fun x => ?_⟩
@@ -139,7 +139,7 @@ theorem windows_of_subgroup {L₀ L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ}
 /-- `reg` at `m = 1` is `LangNext.reg1`. -/
 theorem reg_one_iff {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ} {g : Γ}
     {f : (Fin 1 → L) → k} :
-    reg τ (fun _ => g) f ↔ LangNext.reg1 τ g f :=
+    reg τ (fun _ : Fin 1 => g) f ↔ LangNext.reg1 τ g f :=
   Iff.rfl
 
 /-- A central Weil cocycle `η` as exported by the WTDU machinery yields
@@ -172,10 +172,7 @@ theorem proper_of_eta {r : ℕ}
   obtain ⟨t, tr, ht, hcont, hinert, hwin⟩ :=
     LangNext.windows_of_eta hLtor hWmul hgmW h1gm hτlc hactL η
       hη_cent hη_coc hη_gm h_inertia h_fr
-  refine ⟨t, tr, ht, proper_of_windows ⟨hcont, hinert, ?_⟩⟩
-  intro m y hy
-  obtain ⟨x, hword, hfr⟩ := hwin m y hy
-  exact ⟨x, hword, fun i v hiv f hf => hfr i v hiv f hf⟩
+  exact ⟨t, tr, ht, proper_of_windows ⟨hcont, hinert, hwin⟩⟩
 
 end
 
