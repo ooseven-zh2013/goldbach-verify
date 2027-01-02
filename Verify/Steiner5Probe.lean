@@ -726,7 +726,8 @@ theorem distinct_decet (hs : L.Sextet S) {s : P} (hsm : s ∈ L.X \ S) :
       · exact (hnew _ hi' he.symm).elim
       · exact (hnew _ hj' he).elim
       · rfl
-  exact aux 10 le_rfl
+  apply aux 10
+  exact le_rfl
 
 theorem cover_decet (hs : L.Sextet S) {s : P} (hsm : s ∈ L.X \ S) :
     L.part s 10 = L.X \ S := by
@@ -1214,7 +1215,7 @@ theorem number_step (hx : x ∈ D.V) (hy : y ∈ D.V) (hxy : x ≠ y)
       rw [har]
       have hnum1 : number D hx hy hxy r s 1 = r := by
         have h1 := number_out hx hy hxy r s 0 (by decide)
-        simpa using h1
+        exact h1
       rw [hnum1]
       have := adv r 5
       rw [Circuit.returns_sextet hS hr] at this
@@ -1222,7 +1223,6 @@ theorem number_step (hx : x ∈ D.V) (hy : y ∈ D.V) (hxy : x ≠ y)
     · have har : around i = i + 2 := by
         unfold around
         rw [if_pos hi6, Nat.mod_eq_of_lt (by omega : i + 1 < 6)]
-        omega
       rw [har]
       have h1 := number_out hx hy hxy r s (i+1) (by omega)
       rw [show i + 1 + 1 = i + 2 by omega, if_pos (by omega : i + 1 < 6),
@@ -1236,7 +1236,7 @@ theorem number_step (hx : x ∈ D.V) (hy : y ∈ D.V) (hxy : x ≠ y)
       rw [har]
       have hnum7 : number D hx hy hxy r s 7 = s := by
         have h1 := number_out hx hy hxy r s 6 (by decide)
-        simpa using h1
+        exact h1
       rw [hnum7]
       have := adv s 9
       rw [Circuit.returns_decet hS hs] at this
