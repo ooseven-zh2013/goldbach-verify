@@ -1,0 +1,16 @@
+import Verify.TenPoint.Classify5
+namespace TenVC
+
+theorem reduce (menus : ∀ a ∈ ends5, ∀ b ∈ ends5, Solved (tile a b 32)) :
+    ∀ H : Set (X → Bool), VC H → Comp H 2 := by
+  intro H hv
+  apply root5a 0 ?_ H hv (by simp) (by intro h _; simp [block_lt])
+  intro a ha H' hv' _ ha'
+  apply root5b a ?_ H' hv' (fun _ => ha') (by intro h _; simp [block_lt])
+  intro b hb H'' hv'' ha'' hb''
+  apply sound (menus a ha b hb) H'' hv''
+  intro h hh
+  rw [views]
+  exact tile_has (ha'' rfl h hh) (hb'' h hh) 32 (block_lt _)
+
+end TenVC
