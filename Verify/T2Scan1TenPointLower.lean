@@ -6,7 +6,7 @@ namespace T2Scan1
 
 /-- Lower-bound half of L-sample-compression-ten-point-vc-two:
 the class of rows with at most two positives has VC dimension at most two
-and has no labeled compression scheme of size one.
+and admits no labeled compression scheme of size one.
 Definitions mirror the frozen statement. -/
 theorem ten_point_lower :
     ∃ H : Set (Fin 10 → Bool),
@@ -28,24 +28,47 @@ theorem ten_point_lower :
       intro x hx
       simp only [mem_filter, mem_univ, true_and]
       exact hagree x hx
+    have hh2 : (univ.filter fun x => h x = true).card ≤ 2 := hh
     have := card_le_card hsub
     omega
   · rintro ⟨enc, dec, hcomp⟩
-    -- Rows with at most two positives: 1 + 10 + 45 = 56 of them.
+    -- Rows with exactly two positives: 45 of them, more than 21 messages.
     set Hfin : Finset (Fin 10 → Bool) :=
       univ.filter (fun h => (univ.filter fun x => h x = true).card ≤ 2) with hHfin
-    have hcardH : Hfin.card = 56 := by decide
+    have hcardH : 45 ≤ Hfin.card := by
+      have hinj2 : Set.InjOn (fun s : Finset (Fin 10) => fun x => decide (x ∈ s))
+          (univ.powersetCard 2) := by
+        intro s _ t _ heq
+        ext x
+        have hx := congrFun heq x
+        simp only [decide_eq_decide] at hx
+        exact hx
+      have hsub2 : (univ.powersetCard 2).image
+            (fun s : Finset (Fin 10) => fun x => decide (x ∈ s)) ⊆ Hfin := by
+        intro h hh
+        simp only [mem_image, mem_powersetCard, subset_univ, true_and] at hh
+        obtain ⟨s, hs, rfl⟩ := hh
+        simp only [hHfin, mem_filter, mem_univ, true_and]
+        have hsupp : (univ.filter fun x => decide (x ∈ s) = true) = s := by
+          ext x
+          simp
+        rw [hsupp, hs]
+      have h45 : (univ.powersetCard 2).card = 45 := by
+        rw [card_powersetCard]
+        rfl
+      calc 45 = ((univ.powersetCard 2).image
+              (fun s : Finset (Fin 10) => fun x => decide (x ∈ s))).card := by
+            rw [card_image_of_injOn hinj2, h45]
+        _ ≤ Hfin.card := card_le_card hsub2
     -- Messages of size at most one: empty or a singleton, at most 21.
     set Mfin : Finset (Finset (Fin 10 × Bool)) :=
       insert ∅ (univ.image fun p : Fin 10 × Bool => {p}) with hMfin
     have hcardM : Mfin.card ≤ 21 := by
       calc Mfin.card ≤ (univ.image fun p : Fin 10 × Bool => {p}).card + 1 :=
             card_insert_le _ _
-        _ ≤ Fintype.card (Fin 10 × Bool) + 1 := by
-            have := card_image_le (s := (univ : Finset (Fin 10 × Bool)))
-              (f := fun p : Fin 10 × Bool => {p})
-            simpa using Nat.add_le_add_right this 1
-        _ = 21 := by decide
+        _ ≤ (univ : Finset (Fin 10 × Bool)).card + 1 :=
+            Nat.add_le_add_right card_image_le 1
+        _ = 21 := by simp
     -- The full sample of a row h.
     set sample : (Fin 10 → Bool) → Finset (Fin 10 × Bool) :=
       fun h => univ.image (fun x => (x, h x)) with hsample
@@ -80,8 +103,9 @@ theorem ten_point_lower :
       rcases card_le_one.mp hcard with hempty | ⟨p, hp⟩
       · simp [hMfin, hempty]
       · simp [hMfin, hp]
-    have h1 : (Hfin.image (fun h => enc (sample h))).card = 56 := by
-      rw [card_image_of_injOn hinj, hcardH]
+    have h1 : 45 ≤ (Hfin.image (fun h => enc (sample h))).card := by
+      rw [card_image_of_injOn hinj]
+      exact hcardH
     have h2 := card_le_card himage_sub
     omega
 
