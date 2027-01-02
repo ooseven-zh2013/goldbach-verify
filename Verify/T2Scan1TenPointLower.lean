@@ -6,7 +6,7 @@ namespace T2Scan1
 
 /-- Lower-bound half of L-sample-compression-ten-point-vc-two:
 the class of rows with at most two positives has VC dimension at most two
-and admits no labeled compression scheme of size one.
+and has no labeled compression scheme of size one.
 Definitions mirror the frozen statement. -/
 theorem ten_point_lower :
     ∃ H : Set (Fin 10 → Bool),
