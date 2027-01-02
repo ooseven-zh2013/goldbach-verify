@@ -115,8 +115,8 @@ theorem ledgerCert_of_slack_nonneg [Nonempty (I × Bool)]
     (h : 0 ≤ slack L G R χ K) :
     ∃ scores : I × Bool → Reg L.d → ℝ, LedgerCert L G R χ K scores := by
   classical
-  set M : ℝ := Fintype.card (I × Bool) with hM
-  set N : ℝ := Fintype.card (Run L.d) with hN
+  set M : ℝ := (Fintype.card (I × Bool) : ℝ) with hM
+  set N : ℝ := (Fintype.card (Run L.d) : ℝ) with hN
   have hMpos : 0 < M := by
     rw [hM]
     exact_mod_cast Fintype.card_pos
@@ -199,26 +199,26 @@ theorem ledgerCert_of_slack_nonneg [Nonempty (I × Bool)]
 theorem ledgerCert_of_isEmpty [IsEmpty I] (hr : 0 < r) :
     ∃ scores : I × Bool → Reg L.d → ℝ, LedgerCert L G R χ K scores := by
   have hE : IsEmpty E :=
-    ⟨fun a => IsEmpty.elim (L.step a).low.1⟩
+    ⟨fun a => IsEmpty.elim inferInstance (L.step a).low.1⟩
+  haveI := hE
   have hrew : L.reward R χ = 0 := by
     unfold Layout.reward
-    exact Fintype.sum_isEmpty _
+    simp
   have hcov : L.cover = 0 := by
     unfold Layout.cover Layout.moment
-    rw [Fintype.sum_isEmpty]
-    ring
+    simp
   have hblem : layoutBlemish L = 0 := by
     unfold layoutBlemish
-    exact Fintype.sum_isEmpty _
+    simp
   have herr : layoutError L θ = 0 := by
     unfold layoutError
     rw [hcov, mul_zero]
   refine ⟨fun _ _ => 0, ?_⟩
   constructor
   · intro i
-    exact IsEmpty.elim i.1
+    exact IsEmpty.elim inferInstance i.1
   · intro i
-    exact IsEmpty.elim i.1
+    exact IsEmpty.elim inferInstance i.1
   · intro j
     simp only [mul_zero, Finset.sum_const_zero, mul_zero]
     rw [hrew, hcov, hblem, herr]
@@ -246,7 +246,6 @@ theorem slack_eq :
       have hN' : (L.d.N : ℝ) ≠ 0 := hN.ne'
       unfold pulse load
       field_simp
-      ring
     rw [Finset.sum_congr rfl fun j _ => hterm j, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul]
     field_simp
@@ -281,7 +280,6 @@ theorem slack_eq :
     unfold layoutBlemish Layout.mass
     simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
-    ring
   unfold slack
   rw [hbank, hpay]
   ring
@@ -322,7 +320,6 @@ theorem exactScalar_of_allocation (hr : 0 < r) (hK : 0 ≤ K)
     unfold layoutBlemish Layout.mass
     simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
-    ring
   have hpeak : 0 ≤ G.charge * (∑ j, peak L.d j ^ 2 / tag L.d j) :=
     mul_nonneg (G.charge_nonneg hr)
       (Finset.sum_nonneg fun j _ => div_nonneg (sq_nonneg _) (tag_pos L j).le)
