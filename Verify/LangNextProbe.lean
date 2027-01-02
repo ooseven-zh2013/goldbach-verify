@@ -40,11 +40,12 @@ lemma perm_mul (g a : Γ) : perm k τ (g * a) = perm k τ g * perm k τ a := by
   rw [Finset.sum_eq_single (τ a j)]
   · simp
   · intro l _ hl
-    rw [if_neg]
-    intro h
-    apply hl
-    have : τ g l = τ g (τ a j) := h.symm
-    exact (τ g).injective this
+    have hne : ¬ i = τ g l := by
+      intro h
+      apply hl
+      have h' : τ g l = τ g (τ a j) := h.symm
+      exact (τ g).injective h'
+    simp [hne]
   · simp
 
 lemma perm_one : perm k τ (1 : Γ) = 1 := by
@@ -67,8 +68,8 @@ lemma perm_mul_apply (g : Γ) (M : Matrix (Fin n) (Fin n) k) (i j : Fin n) :
       intro h
       apply hl
       have h' : τ g l = i := h.symm
-      have := congrArg (τ g)⁻¹ h'
-      simpa using this.symm
+      rw [← h']
+      simp
     simp [hne]
   · simp
 
@@ -85,12 +86,12 @@ lemma act_eq (g : Γ) (M : Matrix (Fin n) (Fin n) k) :
     act τ g M = perm k τ g * M * perm k τ g⁻¹ := by
   ext i j
   rw [mul_perm_apply, perm_mul_apply]
-  rfl
+  simp [act, map_inv]
 
 lemma act_mul_perm (g : Γ) (M : Matrix (Fin n) (Fin n) k) :
     act τ g M * perm k τ g = perm k τ g * M := by
-  rw [act_eq, ← Matrix.mul_assoc, Matrix.mul_assoc M, perm_inv_mul_perm,
-    Matrix.mul_one]
+  rw [act_eq, Matrix.mul_assoc (perm k τ g * M) (perm k τ g⁻¹) (perm k τ g),
+    perm_inv_mul_perm, Matrix.mul_one]
 
 lemma act_mul (g : Γ) (M N : Matrix (Fin n) (Fin n) k) :
     act τ g (M * N) = act τ g M * act τ g N := by
@@ -164,22 +165,19 @@ theorem windows_of_cocycle
     have htrace_cont : Continuous fun x : Γ =>
         Matrix.trace (perm k τ x * ((b a).val.val * perm k τ a)) := by
       simp only [Matrix.trace, Matrix.mul_apply]
-      apply Continuous.finset_sum
-      intro i _
-      apply Continuous.finset_sum
-      intro l _
-      exact (hperm_cont i l).mul continuous_const
+      exact Continuous.sum _ fun i _ =>
+        Continuous.sum _ fun l _ => (hperm_cont i l).mul continuous_const
     apply htrace_cont.continuousOn.congr
     intro x hx
     have hxW : x ∈ W := hgmW hx
     have hbx : (b x).val.val = 1 := by rw [hb_gm x hx]; rfl
-    calc Matrix.trace (perm k τ x * ((b a).val.val * perm k τ a))
+    show Matrix.trace ((b (x * a)).val.val * perm k τ (x * a))
+        = Matrix.trace (perm k τ x * ((b a).val.val * perm k τ a))
+    calc Matrix.trace ((b (x * a)).val.val * perm k τ (x * a))
         = Matrix.trace (act τ x (b a).val.val * perm k τ (x * a)) := by
-          rw [perm_mul, ← act_mul_perm]
-          congr 1
-          noncomm_ring
-      _ = Matrix.trace ((b (x * a)).val.val * perm k τ (x * a)) := by
           rw [hb_coc x hxW a ha, hbx, Matrix.one_mul]
+      _ = Matrix.trace (perm k τ x * ((b a).val.val * perm k τ a)) := by
+          rw [perm_mul, ← Matrix.mul_assoc, act_mul_perm, Matrix.mul_assoc]
   · -- Inertia invariance.
     intro v g hg a ha
     obtain ⟨hgm, hτg⟩ := h_inertia v g hg
@@ -208,8 +206,20 @@ theorem windows_of_cocycle
           have hyi : y i ∈ W := hy i
           refine ⟨hWmul _ hyi _ hprodW, ?_⟩
           simp only [List.map_cons, List.prod_cons]
-          rw [hprod, hb_coc _ hyi _ hprodW, perm_mul, ← act_mul_perm]
-          noncomm_ring
+          rw [hprod, hb_coc _ hyi _ hprodW, perm_mul]
+          calc ((b (y i)).val.val * perm k τ (y i))
+                * ((b ((w.map y).prod)).val.val * perm k τ ((w.map y).prod))
+              = (b (y i)).val.val
+                  * (perm k τ (y i) * (b ((w.map y).prod)).val.val)
+                  * perm k τ ((w.map y).prod) := by noncomm_ring
+            _ = (b (y i)).val.val
+                  * (act τ (y i) (b ((w.map y).prod)).val.val
+                    * perm k τ (y i))
+                  * perm k τ ((w.map y).prod) := by rw [act_mul_perm]
+            _ = ((b (y i)).val.val
+                  * act τ (y i) (b ((w.map y).prod)).val.val)
+                  * (perm k τ (y i) * perm k τ ((w.map y).prod)) := by
+                noncomm_ring
       rw [(key w).2]
     · intro i v hfr f hf
       obtain ⟨a, ha⟩ := h_fr v (y i) hfr
@@ -293,9 +303,7 @@ theorem windows_of_eta
         = act τ g (b a).val.val * (b g).val.val := by
       rw [← hy]
       have h1 : η g * y = y * η g := hη_cent g hg y
-      have h2 : (η g)⁻¹ * y = y * (η g)⁻¹ := by
-        rw [← mul_inv_eq_iff_eq_mul] at h1 ⊢
-        · exact h1
+      have h2 : (η g)⁻¹ * y = y * (η g)⁻¹ := Commute.inv_left h1
       have h3 := congrArg (fun x : L => x.val.val) h2
       simpa [b] using h3
     rw [hcomm]
@@ -304,8 +312,7 @@ theorem windows_of_eta
     obtain ⟨y', hy'⟩ := hactL g (η a)
     have hunits : (η (g * a)).val = (η g).val * y'.val := by
       apply Units.ext
-      rw [hη_coc g hg a ha, hy']
-      rfl
+      rw [Units.val_mul, hη_coc g hg a ha, hy']
     have hval : (b (g * a)).val.val = y'.val.inv * (η g).val.inv := by
       show ((η (g * a))⁻¹).val.val = _
       rw [show ((η (g * a))⁻¹).val = ((η (g * a)).val)⁻¹ from rfl, hunits]
@@ -314,8 +321,8 @@ theorem windows_of_eta
     have hy'inv : y'.val.inv = act τ g (η a).val.inv := by
       have hunit : y'.val = ⟨act τ g (η a).val.val,
           act τ g (η a).val.inv, by
-            rw [← act_mul, (η a).val.mul_inv, act_one],
-          by rw [← act_mul, (η a).val.inv_mul, act_one]⟩ := by
+            rw [← act_mul]; congr 1; exact (η a).val.mul_inv,
+          by rw [← act_mul]; congr 1; exact (η a).val.inv_mul⟩ := by
         apply Units.ext
         exact hy'
       rw [hunit]
