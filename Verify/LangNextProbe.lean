@@ -1,5 +1,4 @@
 import Mathlib
-import Conjectures.LanglandsBridges.V4CentralWeilDegreeCorrection
 
 /- T3 langlands next line probe (adelic-torus-character-weil-traces).
    Reduction: a central Weil cocycle `η` with the properties exported by
@@ -16,7 +15,7 @@ open Filter Topology
 
 noncomputable section
 
-variable {n r : ℕ} {k Γ : Type} [Field k] [Group Γ] [TopologicalSpace Γ]
+variable {n r : ℕ} {k Γ : Type} [Field k] [TopologicalSpace k] [Group Γ] [TopologicalSpace Γ]
   {L : Subgroup (Matrix (Fin n) (Fin n) k)ˣ}
   {τ : Γ →* Equiv.Perm (Fin n)} {W gm : Set Γ}
 
@@ -32,10 +31,10 @@ def act (g : Γ) (a : Matrix (Fin n) (Fin n) k) : Matrix (Fin n) (Fin n) k :=
   Matrix.of fun i j => a (τ g⁻¹ i) (τ g⁻¹ j)
 
 /-- Permutation matrix `perm g` of the frozen statement. -/
-def perm (g : Γ) : Matrix (Fin n) (Fin n) k :=
+def perm (k : Type) [Field k] (g : Γ) : Matrix (Fin n) (Fin n) k :=
   Matrix.of fun i j => if i = τ g j then 1 else 0
 
-lemma perm_mul (g a : Γ) : perm (τ := τ) (g * a) = perm g * perm a := by
+lemma perm_mul (g a : Γ) : perm (τ := τ) k (g * a) = perm k g * perm k a := by
   ext i j
   simp only [perm, Matrix.of_apply, Matrix.mul_apply, map_mul, Equiv.Perm.mul_apply]
   rw [Finset.sum_eq_single (τ a j)]
@@ -48,18 +47,18 @@ lemma perm_mul (g a : Γ) : perm (τ := τ) (g * a) = perm g * perm a := by
     exact (τ g).injective this
   · simp
 
-lemma perm_one : perm (τ := τ) (1 : Γ) = 1 := by
+lemma perm_one : perm (τ := τ) k (1 : Γ) = 1 := by
   ext i j
   simp [perm, Matrix.one_apply, eq_comm]
 
-lemma perm_mul_perm_inv (g : Γ) : perm (τ := τ) g * perm g⁻¹ = 1 := by
+lemma perm_mul_perm_inv (g : Γ) : perm (τ := τ) k g * perm k g⁻¹ = 1 := by
   rw [← perm_mul, mul_inv_cancel, perm_one]
 
-lemma perm_inv_mul_perm (g : Γ) : perm (τ := τ) g⁻¹ * perm g = 1 := by
+lemma perm_inv_mul_perm (g : Γ) : perm (τ := τ) k g⁻¹ * perm k g = 1 := by
   rw [← perm_mul, inv_mul_cancel, perm_one]
 
 lemma perm_mul_apply (g : Γ) (M : Matrix (Fin n) (Fin n) k) (i j : Fin n) :
-    (perm (τ := τ) g * M) i j = M (τ g⁻¹ i) j := by
+    (perm (τ := τ) k g * M) i j = M (τ g⁻¹ i) j := by
   simp only [perm, Matrix.of_apply, Matrix.mul_apply]
   rw [Finset.sum_eq_single (τ g⁻¹ i)]
   · simp
@@ -73,7 +72,7 @@ lemma perm_mul_apply (g : Γ) (M : Matrix (Fin n) (Fin n) k) (i j : Fin n) :
   · simp
 
 lemma mul_perm_apply (g : Γ) (M : Matrix (Fin n) (Fin n) k) (i j : Fin n) :
-    (M * perm (τ := τ) g) i j = M i (τ g j) := by
+    (M * perm (τ := τ) k g) i j = M i (τ g j) := by
   simp only [perm, Matrix.of_apply, Matrix.mul_apply]
   rw [Finset.sum_eq_single (τ g j)]
   · simp
@@ -82,23 +81,23 @@ lemma mul_perm_apply (g : Γ) (M : Matrix (Fin n) (Fin n) k) (i j : Fin n) :
   · simp
 
 lemma act_eq (g : Γ) (M : Matrix (Fin n) (Fin n) k) :
-    act (τ := τ) g M = perm g * M * perm g⁻¹ := by
+    act (τ := τ) g M = perm k g * M * perm k g⁻¹ := by
   ext i j
   rw [mul_perm_apply, perm_mul_apply]
   rfl
 
 lemma act_mul_perm (g : Γ) (M : Matrix (Fin n) (Fin n) k) :
-    act (τ := τ) g M * perm g = perm g * M := by
+    act (τ := τ) g M * perm k g = perm k g * M := by
   rw [act_eq, ← Matrix.mul_assoc, Matrix.mul_assoc M, perm_inv_mul_perm,
     Matrix.mul_one]
 
 lemma act_mul (g : Γ) (M N : Matrix (Fin n) (Fin n) k) :
     act (τ := τ) g (M * N) = act g M * act g N := by
   rw [act_eq, act_eq, act_eq]
-  calc perm g * (M * N) * perm g⁻¹
-      = perm g * M * (perm g⁻¹ * perm g) * N * perm g⁻¹ := by
+  calc perm k g * (M * N) * perm k g⁻¹
+      = perm k g * M * (perm k g⁻¹ * perm k g) * N * perm k g⁻¹ := by
         rw [perm_inv_mul_perm]; noncomm_ring
-    _ = (perm g * M * perm g⁻¹) * (perm g * N * perm g⁻¹) := by noncomm_ring
+    _ = (perm k g * M * perm k g⁻¹) * (perm k g * N * perm k g⁻¹) := by noncomm_ring
 
 lemma act_one (g : Γ) : act (τ := τ) g (1 : Matrix (Fin n) (Fin n) k) = 1 := by
   rw [act_eq, Matrix.mul_one, perm_mul_perm_inv]
@@ -109,7 +108,7 @@ lemma act_of_tau_eq_one {g : Γ} (hg : τ g = 1) (M : Matrix (Fin n) (Fin n) k) 
   simp [act, hg]
 
 lemma perm_of_tau_eq_one {g : Γ} (hg : τ g = 1) :
-    perm (τ := τ) g = 1 := by
+    perm (τ := τ) k g = 1 := by
   ext i j
   simp [perm, hg, Matrix.one_apply, eq_comm]
 
@@ -145,22 +144,22 @@ theorem windows_of_cocycle
       ∀ m, ∀ y : Fin m → Γ, (∀ i, y i ∈ W) →
         ∃ x : Fin m → L,
           (∀ w : List (Fin m), w.length ≤ n ^ 2 + 2 →
-            Matrix.trace ((w.map fun i => (x i).val.val * perm (τ := τ) (y i)).prod)
+            Matrix.trace ((w.map fun i => (x i).val.val * perm (τ := τ) k (y i)).prod)
               = tr ((w.map y).prod)) ∧
           ∀ i v, y i ∈ fr v → ∀ f, reg1 (τ := τ) (y i) f →
             f (fun _ => x i) = f (fun _ => t v) := by
   classical
-  refine ⟨fun g => Matrix.trace ((b g).val.val * perm (τ := τ) g), ?_, ?_, ?_⟩
+  refine ⟨fun g => Matrix.trace ((b g).val.val * perm (τ := τ) k g), ?_, ?_, ?_⟩
   · -- Continuity on the geometric subgroup.
     intro a ha
-    have hperm_cont : ∀ i j, Continuous fun x : Γ => perm (τ := τ) x i j := by
+    have hperm_cont : ∀ i j, Continuous fun x : Γ => perm (τ := τ) k x i j := by
       intro i j
       have h1 : Continuous τ := hτlc.continuous
       have h2 : Continuous fun σ : Equiv.Perm (Fin n) =>
           (if i = σ j then (1 : k) else 0) := continuous_of_discreteTopology
       exact h2.comp h1
     have htrace_cont : Continuous fun x : Γ =>
-        Matrix.trace (perm (τ := τ) x * ((b a).val.val * perm (τ := τ) a)) := by
+        Matrix.trace (perm (τ := τ) k x * ((b a).val.val * perm (τ := τ) k a)) := by
       simp only [Matrix.trace, Matrix.mul_apply]
       apply continuous_finset_sum
       intro i _
@@ -171,12 +170,12 @@ theorem windows_of_cocycle
     intro x hx
     have hxW : x ∈ W := hgmW hx
     have hbx : (b x).val.val = 1 := by rw [hb_gm x hx]; rfl
-    calc Matrix.trace (perm (τ := τ) x * ((b a).val.val * perm (τ := τ) a))
-        = Matrix.trace (act (τ := τ) x (b a).val.val * perm (τ := τ) (x * a)) := by
+    calc Matrix.trace (perm (τ := τ) k x * ((b a).val.val * perm (τ := τ) k a))
+        = Matrix.trace (act (τ := τ) x (b a).val.val * perm (τ := τ) k (x * a)) := by
           rw [perm_mul, ← act_mul_perm]
           congr 1
           noncomm_ring
-      _ = Matrix.trace ((b (x * a)).val.val * perm (τ := τ) (x * a)) := by
+      _ = Matrix.trace ((b (x * a)).val.val * perm (τ := τ) k (x * a)) := by
           rw [hb_coc x hxW a ha, hbx, Matrix.one_mul]
   · -- Inertia invariance.
     intro v g hg a ha
@@ -185,7 +184,7 @@ theorem windows_of_cocycle
     have hbg : (b g).val.val = 1 := by rw [hb_gm g hgm]; rfl
     have h1 : (b (g * a)).val.val = (b a).val.val := by
       rw [hb_coc g hgW a ha, hbg, Matrix.one_mul, act_of_tau_eq_one hτg]
-    have h2 : perm (τ := τ) (g * a) = perm (τ := τ) a := by
+    have h2 : perm (τ := τ) k (g * a) = perm (τ := τ) k a := by
       rw [perm_mul, perm_of_tau_eq_one hτg, Matrix.one_mul]
     simp only [h1, h2]
   · -- Word traces and the regular condition, with `x i = b (y i)`.
@@ -194,8 +193,8 @@ theorem windows_of_cocycle
     · intro w _
       have key : ∀ w : List (Fin m),
           (w.map y).prod ∈ W ∧
-          (w.map fun i => (b (y i)).val.val * perm (τ := τ) (y i)).prod
-            = (b ((w.map y).prod)).val.val * perm (τ := τ) ((w.map y).prod) := by
+          (w.map fun i => (b (y i)).val.val * perm (τ := τ) k (y i)).prod
+            = (b ((w.map y).prod)).val.val * perm (τ := τ) k ((w.map y).prod) := by
         intro w
         induction w with
         | nil =>
@@ -272,13 +271,15 @@ theorem windows_of_eta
       ∀ m, ∀ y : Fin m → Γ, (∀ i, y i ∈ W) →
         ∃ x : Fin m → L,
           (∀ w : List (Fin m), w.length ≤ n ^ 2 + 2 →
-            Matrix.trace ((w.map fun i => (x i).val.val * perm (τ := τ) (y i)).prod)
+            Matrix.trace ((w.map fun i => (x i).val.val * perm (τ := τ) k (y i)).prod)
               = tr ((w.map y).prod)) ∧
           ∀ i v, y i ∈ fr v → ∀ f, reg1 (τ := τ) (y i) f →
             f (fun _ => x i) = f (fun _ => t v) := by
   classical
-  choose t htL ht using fun v => hLtor (z v)
-  have ht' : ∀ v, (t v).val.val = Tmat u (z v) := fun v => congrArg Units.val (ht v)
+  choose t0 ht0L ht0 using fun v => hLtor (z v)
+  let t : U → L := fun v => ⟨t0 v, ht0L v⟩
+  have ht' : ∀ v, (t v).val.val = Tmat u (z v) :=
+    fun v => congrArg Units.val (ht0 v)
   -- The cocycle `b = η⁻¹`.
   set b : Γ → L := fun g => (η g)⁻¹ with hb_def
   have hb_coc : ∀ g ∈ W, ∀ a ∈ W,
