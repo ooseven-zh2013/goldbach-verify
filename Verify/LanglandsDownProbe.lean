@@ -1,7 +1,7 @@
 import Mathlib
 import Conjectures.LanglandsBridges.V4ChevalleyCentralQuotientReduction
 
-/-- Consumption probe v2. NOTE: importing both
+/- Consumption probe v2. NOTE: importing both
 V4ChevalleyCentralQuotientReduction and V4SimpleSimplyConnectedChevalley in
 one file fails (run 53269021079): both define the same
 IntegralChevalley91.* auxiliary names, so the second import is rejected with
