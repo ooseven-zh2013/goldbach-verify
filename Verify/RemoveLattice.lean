@@ -78,7 +78,7 @@ theorem exists_chiLambda_of_central {A : Type} [Group A] {n : ℕ}
         change (δ.comp (Subgroup.center A).subtype) a' = _
         rw [map_prod]
         refine Finset.prod_congr rfl fun i _ => ?_
-        rw [Subgroup.coe_zpow, map_zpow]
+        rw [map_zpow]
       rw [hprod, toAdd_prod]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [toAdd_zpow, hlift i]
