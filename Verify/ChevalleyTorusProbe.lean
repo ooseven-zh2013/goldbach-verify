@@ -111,8 +111,15 @@ lemma exists_restriction {r : ℕ} {B : Type} [Field B]
     have hprod : MvPolynomial.eval (fun i => (d i).val) (∏ i, MvPolynomial.X i) =
         ∏ i, (d i).val := by simp [MvPolynomial.eval_prod]
     simp only [MvPolynomial.eval_add, MvPolynomial.eval_mul, MvPolynomial.eval_pow, hprod,
-      hf d, hg d, ← pow_add, Nat.sub_add_cancel (Nat.le_max_left kf kg),
-      Nat.sub_add_cancel (Nat.le_max_right kf kg)]
+      hf d, hg d]
+    have h1 : (∏ i, (d i).val) ^ (max kf kg - kf) * (∏ i, (d i).val) ^ kf =
+        (∏ i, (d i).val) ^ max kf kg := by
+      rw [← pow_add, Nat.sub_add_cancel (Nat.le_max_left kf kg)]
+    have h2 : (∏ i, (d i).val) ^ (max kf kg - kg) * (∏ i, (d i).val) ^ kg =
+        (∏ i, (d i).val) ^ max kf kg := by
+      rw [← pow_add, Nat.sub_add_cancel (Nat.le_max_right kf kg)]
+    nth_rewrite 1 [← h1]
+    nth_rewrite 1 [← h2]
     ring
   | mul_X f v ih =>
     obtain ⟨k, P, h⟩ := ih
@@ -126,17 +133,26 @@ lemma exists_restriction {r : ℕ} {B : Type} [Field B]
         have hdi : (d i).val ≠ 0 := Units.ne_zero _
         simp only [MvPolynomial.eval_mul, MvPolynomial.eval_prod, MvPolynomial.eval_X, h d,
           coord_diagUnit]
-        simp only [Bool.false_eq_true, if_false, if_true]
-        field_simp
+        simp only [Bool.false_eq_true, ite_false, ite_true]
+        have hinv : (∏ t, (d t).val) * (d i).inv =
+            ∏ t ∈ Finset.univ.erase i, (d t).val := by
+          rw [← hprod]
+          calc ((d i).val * ∏ t ∈ Finset.univ.erase i, (d t).val) * (d i).inv
+              = (∏ t ∈ Finset.univ.erase i, (d t).val) * ((d i).val * (d i).inv) := by ring
+            _ = ∏ t ∈ Finset.univ.erase i, (d t).val := by
+                rw [Units.mul_inv, mul_one]
         rw [pow_succ]
-        linear_combination (∏ t, (d t).val) ^ k *
-          MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv) f * hprod
+        linear_combination (-((∏ t, (d t).val) ^ k *
+          MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv) f)) * hinv
       · refine ⟨k, P * MvPolynomial.X i, fun d => ?_⟩
         simp only [MvPolynomial.eval_mul, MvPolynomial.eval_X, h d, coord_diagUnit]
-        simp only [if_true]
+        simp only [ite_true]
         ring
     · refine ⟨0, 0, fun d => ?_⟩
-      simp [coord_diagUnit, hij]
+      have hz : MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv)
+          (0 : MvPolynomial (Bool × Fin r × Fin r) B) = 0 := by simp
+      simp only [hz, pow_zero, one_mul, MvPolynomial.eval_mul,
+        MvPolynomial.eval_X, coord_diagUnit, hij, ite_false, mul_zero]
 
 /-- Clause 1 (vanishing ideal is prime) for the diagonal torus. -/
 lemma van_prime {r : ℕ} {B : Type} [Field B] [Infinite B]
@@ -158,7 +174,9 @@ lemma van_prime {r : ℕ} {B : Type} [Field B] [Infinite B]
     obtain ⟨d, rfl⟩ := hg
     have := hPf d
     rw [h0] at this
-    simp only [MvPolynomial.eval_zero] at this
+    replace this : (0 : B) = (∏ i, (d i).val) ^ kf *
+        MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv) f := by
+      simpa using this
     have hprod : (∏ i, (d i).val) ^ kf ≠ 0 :=
       pow_ne_zero _ (Finset.prod_ne_zero_iff.mpr fun i _ => Units.ne_zero _)
     exact (mul_eq_zero.mp this.symm).resolve_left hprod
@@ -169,13 +187,15 @@ lemma van_prime {r : ℕ} {B : Type} [Field B] [Infinite B]
     obtain ⟨d, rfl⟩ := hg
     have := hPh d
     rw [h0] at this
-    simp only [MvPolynomial.eval_zero] at this
+    replace this : (0 : B) = (∏ i, (d i).val) ^ kh *
+        MvPolynomial.eval (coord (diagUnit d).val (diagUnit d).inv) h := by
+      simpa using this
     have hprod : (∏ i, (d i).val) ^ kh ≠ 0 :=
       pow_ne_zero _ (Finset.prod_ne_zero_iff.mpr fun i _ => Units.ne_zero _)
     exact (mul_eq_zero.mp this.symm).resolve_left hprod
   have hne : Pf * Ph * (∏ i, MvPolynomial.X i) ≠ 0 :=
     mul_ne_zero (mul_ne_zero hPf0 hPh0)
-      (Finset.prod_ne_zero_iff.mpr fun i _ => MvPolynomial.X_ne_zero)
+      (Finset.prod_ne_zero_iff.mpr fun i _ => MvPolynomial.X_ne_zero i)
   obtain ⟨x, hx⟩ : ∃ x : Fin r → B,
       MvPolynomial.eval x (Pf * Ph * (∏ i, MvPolynomial.X i)) ≠ 0 := by
     by_contra hcon
@@ -214,7 +234,8 @@ lemma mem_diagHom_range_of_diagonal {r : ℕ} {B : Type} [Field B]
   have hdiag : ∀ i, g.val i i ≠ 0 := by
     intro i hi
     have h1 : (g.val * g.inv) i i = 1 := by
-      rw [Units.val_mul, Units.mul_inv]; simp
+      have := congrFun (congrFun g.val_inv i) i
+      simpa [Matrix.one_apply_eq] using this
     rw [Matrix.mul_apply] at h1
     rw [Finset.sum_eq_single i (fun k _ hk => by rw [hg i k (Ne.symm hk)]; simp)
       (fun h => absurd (Finset.mem_univ i) h)] at h1
@@ -224,8 +245,8 @@ lemma mem_diagHom_range_of_diagonal {r : ℕ} {B : Type} [Field B]
   apply Units.ext
   ext i j
   by_cases h : i = j
-  · subst h; simp [diagUnit, Matrix.diagonal_apply]
-  · simp [diagUnit, Matrix.diagonal_apply, h, hg i j h]
+  · subst h; simp [diagHom, diagUnit, Matrix.diagonal_apply]
+  · simp [diagHom, diagUnit, Matrix.diagonal_apply, h, hg i j h]
 
 /-- The `D = ∅` pure-torus model, positive rank. -/
 theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed B] :
@@ -235,6 +256,7 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
         (g ∈ G ↔ ∀ f ∈ S,
           MvPolynomial.eval₂ (Int.castRingHom B) (coord g.val g.inv) f = 0) := by
   classical
+  letI := Classical.decEq (MvPolynomial (Bool × Fin r × Fin r) ℤ)
   refine ⟨fun i => Pi.single i 1, diagHom.range,
     (Finset.univ.filter fun p : Fin r × Fin r => p.1 ≠ p.2).image
       (fun p => MvPolynomial.X (true, p.1, p.2)), ?_, ?_⟩
@@ -244,8 +266,9 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
     · intro g hg
       apply mem_diagHom_range_of_diagonal
       intro i j hij
-      have hvan : ∀ x ∈ diagHom.range,
-          MvPolynomial.eval (coord x.val x.inv) (MvPolynomial.X (true, i, j)) = 0 := by
+      have hvan : ∀ x ∈ (diagHom (r := r) (B := B)).range,
+          MvPolynomial.eval (coord x.val x.inv)
+            (MvPolynomial.X (true, i, j) : MvPolynomial (Bool × Fin r × Fin r) B) = 0 := by
         intro x hx
         obtain ⟨d, rfl⟩ := hx
         simp [coord_diagUnit, hij]
@@ -273,15 +296,21 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
           · subst hab; simp [Matrix.diagonal_apply, Matrix.sub_apply, Matrix.one_apply_eq]
           · simp [Matrix.diagonal_apply, hab, Matrix.sub_apply, Matrix.one_apply_ne hab]
         rw [hsub, Matrix.diagonal_pow] at hentry
-        simp only [Matrix.diagonal_apply, if_true, Matrix.zero_apply] at hentry
+        simp only [Matrix.diagonal_apply, ite_true, Matrix.zero_apply, Pi.pow_apply] at hentry
         have : (d i).val - 1 = 0 :=
           pow_eq_zero_iff (Nat.pos_iff_ne_zero.mp hr) |>.mp hentry
         have hd1 : (d i).val = 1 := by linear_combination this
         simp [hval, Matrix.diagonal_apply, hd1]
       · simp [hval, Matrix.diagonal_apply, h, Matrix.one_apply_ne h]
     · intro a
-      exact ⟨a, fun j => by
-        simp [Pi.single_apply, Finset.sum_ite_eq, Finset.mem_univ]⟩
+      refine ⟨a, fun j => ?_⟩
+      have hsum : (∑ i, a i * Pi.single i (1 : ℤ) j) = a j := by
+        rw [Finset.sum_eq_single j]
+        · simp [Pi.single_apply]
+        · intro i _ hij
+          simp [Pi.single_apply, Ne.symm hij]
+        · simp
+      exact hsum.symm
     · intro t
       refine ⟨diagUnit t, ⟨t, rfl⟩, ?_⟩
       ext i j
@@ -305,8 +334,9 @@ theorem torus_model_pos {r : ℕ} (hr : 0 < r) (B : Type) [Field B] [IsAlgClosed
       -- off-diagonal entries of A vanish via the pin coefficient condition
       have hoff : ∀ i j, i ≠ j → A i j = 0 := by
         intro i j hij
-        have hvan : ∀ x ∈ diagHom.range,
-            MvPolynomial.eval (coord x.val x.inv) (MvPolynomial.X (true, i, j)) = 0 := by
+        have hvan : ∀ x ∈ (diagHom (r := r) (B := B)).range,
+            MvPolynomial.eval (coord x.val x.inv)
+              (MvPolynomial.X (true, i, j) : MvPolynomial (Bool × Fin r × Fin r) B) = 0 := by
           intro x hx
           obtain ⟨d, rfl⟩ := hx
           simp [coord_diagUnit, hij]
@@ -377,15 +407,22 @@ theorem torus_model_zero (B : Type) [Field B] [IsAlgClosed B] :
         rw [hx]
         simp [coord]
       have := hg _ hvan
-      simp only [MvPolynomial.eval_sub, MvPolynomial.eval_X, MvPolynomial.eval_one,
-        sub_eq_zero] at this
+      simp only [MvPolynomial.eval_sub, MvPolynomial.eval_X] at this
+      replace this : coord g.val g.inv (true, 0, 0) = 1 := by
+        have h1 : MvPolynomial.eval (coord g.val g.inv)
+            (1 : MvPolynomial (Bool × Fin 1 × Fin 1) B) = 1 := by simp
+        rw [h1, sub_eq_zero] at this
+        exact this
       rw [Subgroup.mem_bot]
       apply Units.ext
       ext i j
       fin_cases i <;> fin_cases j
       simpa [coord] using this
     · intro N _ _
-      exact eq_bot_of_le (fun g hg => g.val.property)
+      rw [Subgroup.eq_bot_iff_forall]
+      intro g _
+      apply Subtype.ext
+      exact Subgroup.mem_bot.mp g.property
     · intro a
       exact ⟨0, fun j => j.elim0⟩
     · intro t
@@ -488,7 +525,7 @@ let model:=fun {R:Type} [Field R] {s:ℕ} (G:Subgroup (M R s)ˣ)
       T w (fun i=>t i / ev t a ^ b i)))
 ∃ (w:Fin n→ X) (G:Subgroup (M B n)ˣ) (S:Finset (MvPolynomial (Z n) ℤ)),
 0 < n ∧ model G w ∅ ∧ ∀ g:(M B n)ˣ,
-  (g∈G ↔ ∀ f∈S,MvPolynomial.eval₂ (Int.castRingHom B) (coord g.val g.inv) f=0 := by
+  (g∈G ↔ ∀ f∈S,MvPolynomial.eval₂ (Int.castRingHom B) (coord g.val g.inv) f=0) := by
   intro r B _ _ _
   exact torus_model r B
 
